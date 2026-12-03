@@ -1,0 +1,26 @@
+[2026-11-28 23:20:01] Session paper_20261128_232001 — phases: xcheck h1 h2 h3 h3deep h1w goapi analyze
+[2026-11-28 23:20:01] Pre-flight checks
+[2026-11-28 23:20:02] Pre-flight OK
+[2026-11-28 23:20:03] Phase xcheck: 246267 steps ≈ 5 s per run
+[2026-11-28 23:20:35] Phase xcheck: rep 1/10
+[2026-11-28 23:21:08] Phase xcheck: rep 2/10
+[2026-11-28 23:21:40] Phase xcheck: rep 3/10
+[2026-11-28 23:22:13] Phase xcheck: rep 4/10
+[2026-11-28 23:22:46] Phase xcheck: rep 5/10
+[2026-11-28 23:23:18] Phase xcheck: rep 6/10
+[2026-11-28 23:23:50] Phase xcheck: rep 7/10
+[2026-11-28 23:24:23] Phase xcheck: rep 8/10
+[2026-11-28 23:24:55] Phase xcheck: rep 9/10
+[2026-11-28 23:25:28] Phase xcheck: rep 10/10
+[2026-11-28 23:25:28] Phase xcheck: done
+[2026-11-28 23:25:28] Phase h1: starting (--hypothesis H1 --iterations 100)
+[2026-11-28 23:50:56] Phase h1: done — 300 rows
+[2026-11-28 23:50:56] Phase h2: starting (--hypothesis H2 --iterations 50)
+[2026-11-29 01:13:49] Phase h2: done — 1050 rows
+[2026-11-29 01:13:49] Phase h3: starting (--hypothesis H3 --iterations 50)
+[2026-11-29 01:49:16] Phase h3: done — 450 rows
+[2026-11-29 01:49:16] Phase h3deep: starting (--hypothesis H3 --workload synth --depth 64 --size-mb 1 --iterations 50)
+[2026-11-29 02:24:52] Phase h3deep: done — 450 rows
+[2026-11-29 02:24:52] Phase h1w: starting (--hypothesis H1W --iterations 30)
+[2026-11-29 03:27:12] Phase h1w: done — 630 rows
+[2026-11-29 03:27:12] ERROR: hey not installed (go install github.com/rakyll/hey@latest)
