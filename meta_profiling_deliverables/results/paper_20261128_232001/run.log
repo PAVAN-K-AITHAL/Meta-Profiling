@@ -24,3 +24,12 @@
 [2026-11-29 02:24:52] Phase h1w: starting (--hypothesis H1W --iterations 30)
 [2026-11-29 03:27:12] Phase h1w: done — 630 rows
 [2026-11-29 03:27:12] ERROR: hey not installed (go install github.com/rakyll/hey@latest)
+[2026-12-03 15:54:38] Session paper_20261128_232001 — phases: goapi analyze
+[2026-12-03 15:54:38] Pre-flight checks
+[2026-12-03 15:54:39] Pre-flight OK
+[2026-12-03 15:54:39] Phase goapi: starting
+[2026-12-03 16:56:09] Phase goapi: done — 600 rows
+[2026-12-03 16:56:09] Analysis of /home/user/Desktop/Meta-Profiling/meta_profiling_deliverables/results/paper_20261128_232001
+[2026-12-03 16:56:13] Report: /home/user/Desktop/Meta-Profiling/meta_profiling_deliverables/results/paper_20261128_232001/report.md
+[2026-12-03 16:56:13] Finished. Session directory: /home/user/Desktop/Meta-Profiling/meta_profiling_deliverables/results/paper_20261128_232001
+[2026-12-03 16:56:13] Resume or add phases with: sudo bash run_paper_experiments.sh --session paper_20261128_232001 <phase>
