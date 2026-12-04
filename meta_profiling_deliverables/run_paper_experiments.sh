@@ -20,6 +20,9 @@
 #   h3deep  call-graph modes on synth_wl depth 64          50 blocks   ~1 h
 #   h1w     7 workloads (stack depth × working set)        30 blocks   ~1 h 30 min
 #   goapi   Go API: perf record's cost + H4 at -c 20M/500K/100K  100 iters  ~2 h
+#   h2synth sampling-period sweep on synth_wl depth 3, 1 MB   30 blocks   ~1 h 20 min
+#           (checks whether H2's 1M > 500K inversion is a dummy_workload quirk)
+#   xcheck2 wall-clock check at -c 2M/1M/500K/100K (same synth_wl as xcheck) ~15 min
 #   analyze report + figures from everything in the session
 #
 # A phase whose CSV already exists in the session is skipped, so after a
@@ -38,12 +41,12 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --session)      SESSION="$2"; shift 2 ;;
         --iterations=*) ITERS_OVERRIDE="${1#*=}"; shift ;;
-        check|pilot|xcheck|h1|h2|h3|h3deep|h1w|goapi|analyze) PHASES+=("$1"); shift ;;
+        check|pilot|xcheck|xcheck2|h1|h2|h2synth|h3|h3deep|h1w|goapi|analyze) PHASES+=("$1"); shift ;;
         all)            PHASES+=(xcheck h1 h2 h3 h3deep h1w goapi analyze); shift ;;
-        *) echo "Unknown argument: $1" >&2; sed -n 2,26p "$0"; exit 2 ;;
+        *) echo "Unknown argument: $1" >&2; sed -n 2,30p "$0"; exit 2 ;;
     esac
 done
-[ ${#PHASES[@]} -eq 0 ] && { sed -n 2,26p "$0"; exit 2; }
+[ ${#PHASES[@]} -eq 0 ] && { sed -n 2,30p "$0"; exit 2; }
 
 if [ "${EUID}" -ne 0 ]; then
     echo "ERROR: run as root: sudo bash $0 $*" >&2
@@ -149,9 +152,11 @@ run_goapi_phase() {
 # fixed amount of work (depth 3, 1 MB) and is timed with no profiler and with
 # perf record -g at each period, in alternating order.
 run_xcheck_phase() {
-    local csv="${OUT}/xcheck.csv"
+    local name="${1:-xcheck}"
+    local periods="${2:-100000 500000 20000000}"
+    local csv="${OUT}/${name}.csv"
     if [ -f "${csv}" ]; then
-        log "Phase xcheck: ${csv} exists — skipping"
+        log "Phase ${name}: ${csv} exists — skipping"
         return
     fi
     local dir="${SCRIPT_DIR}/dummy_workload_test" bin
@@ -171,12 +176,12 @@ run_xcheck_phase() {
     local probe steps
     probe=$(run_once 20000)
     steps=$(echo "20000 * 5 / ${probe}" | bc)
-    log "Phase xcheck: ${steps} steps ≈ 5 s per run"
+    log "Phase ${name}: ${steps} steps ≈ 5 s per run (periods: ${periods})"
 
     echo "rep,config_c,seconds,lost_events,throttle_events" > "${csv}.partial"
     local rep c secs q
     for rep in $(seq 1 10); do
-        for c in $(printf '%s\n' 0 100000 500000 20000000 | shuf); do
+        for c in $(printf '%s\n' 0 ${periods} | shuf); do
             if [ "${c}" = 0 ]; then
                 secs=$(run_once "${steps}")
                 echo "${rep},0,${secs},," >> "${csv}.partial"
@@ -194,10 +199,10 @@ run_xcheck_phase() {
             fi
             sleep 2
         done
-        log "Phase xcheck: rep ${rep}/10"
+        log "Phase ${name}: rep ${rep}/10"
     done
     mv "${csv}.partial" "${csv}"
-    log "Phase xcheck: done"
+    log "Phase ${name}: done"
 }
 
 analyze() {
@@ -208,7 +213,7 @@ analyze() {
         [ -e "$f" ] || continue
         case "$(basename "$f")" in
             goapi.csv)  goapi="$f" ;;
-            xcheck.csv) args+=(--xcheck "$f") ;;
+            xcheck*.csv) args+=(--xcheck "$f") ;;
             *)          args+=("$f") ;;
         esac
     done
@@ -235,12 +240,15 @@ for phase in "${PHASES[@]}"; do
             ;;
         h1)     run_dummy_phase h1 --hypothesis H1 --iterations "$(iters 100)" ;;
         h2)     run_dummy_phase h2 --hypothesis H2 --iterations "$(iters 50)" ;;
+        h2synth) run_dummy_phase h2synth --hypothesis H2 --workload synth --depth 3 \
+                    --size-mb 1 --iterations "$(iters 30)" ;;
         h3)     run_dummy_phase h3 --hypothesis H3 --iterations "$(iters 50)" ;;
         h3deep) run_dummy_phase h3deep --hypothesis H3 --workload synth --depth 64 \
                     --size-mb 1 --iterations "$(iters 50)" ;;
         h1w)    run_dummy_phase h1w --hypothesis H1W --iterations "$(iters 30)" ;;
         goapi)  run_goapi_phase ;;
         xcheck) run_xcheck_phase ;;
+        xcheck2) run_xcheck_phase xcheck2 "2000000 1000000 500000 100000" ;;
         analyze) analyze ;;
     esac
 done

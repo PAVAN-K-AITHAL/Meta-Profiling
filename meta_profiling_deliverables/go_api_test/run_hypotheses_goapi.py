@@ -277,8 +277,9 @@ def run_h4(api_pid, writer, iterations, periods):
     """Measure Go API WITH and WITHOUT profiler (constant work).
 
     This measures the APPLICATION's own counters to capture total impact,
-    including cache pollution from perf record. One baseline per block,
-    then one profiled run per sampling period (order shuffled per block).
+    including cache pollution from perf record. One baseline and one
+    profiled run per sampling period per block, all in shuffled order, so the
+    baseline is not always the block's first run (no position confound).
     """
     print(f"\n{'='*70}")
     print(f"  H4: Production Negligibility ({iterations} iterations)")
@@ -290,23 +291,20 @@ def run_h4(api_pid, writer, iterations, periods):
     for i in range(iterations):
         print(f"  H4 iter {i+1}/{iterations} (fail: {failures})    ", end='\r')
 
-        # ---- Phase A: BASELINE (no profiler) ----
-        warmup()
-        base_results = measure_constant_work(int(api_pid))
-        if not base_results:
-            failures += 1
-            continue
-
-        writer.write_row("H4", "off", 0, i+1,
-                         "baseline", base_results, REQUESTS_PER_ITER)
-
-        time.sleep(2)  # cooldown
-
-        # ---- Phase B: PROFILED (perf record active), each period ----
-        shuffled = list(periods)
-        random.shuffle(shuffled)
-        for c_val in shuffled:
+        order = [0] + list(periods)       # 0 = baseline, no profiler
+        random.shuffle(order)
+        for c_val in order:
             warmup()
+            if c_val == 0:
+                base_results = measure_constant_work(int(api_pid))
+                if base_results:
+                    writer.write_row("H4", "off", 0, i+1,
+                                     "baseline", base_results, REQUESTS_PER_ITER)
+                else:
+                    failures += 1
+                time.sleep(2)  # cooldown
+                continue
+
             perf_pid = start_perf_record(api_pid, f"-g -c {c_val}")
             if not perf_pid:
                 # Never record a "profiled" row with no profiler running

@@ -27,7 +27,8 @@ Tests:
   H3  paired Wilcoxon signed-rank of each call-graph mode vs no call graph
   H1W per-sample cost vs stack depth (OLS slope = cycles per frame) and
       Kruskal-Wallis across workloads
-  Go  paired overhead of task-clock / wall time / cycles, TOST at ±1%
+  Go  paired overhead of task-clock / wall time / cycles, TOST at ±1% (and a
+      figure of the overhead per period)
   Holm-Bonferroni over every p-value in the report.
 
 Usage:
@@ -341,24 +342,58 @@ def aic_linear_vs_power(xs, ys):
 
 
 def section_h2(w, pv):
-    x = w[w.hypothesis == "H2"]
-    if x.empty:
+    xs_all = w[w.hypothesis == "H2"]
+    if xs_all.empty:
         return []
     out = ["## H2 — Sampling period sweep (-g)", ""]
+    for wl, x in xs_all.groupby("workload"):
+        out += _section_h2_workload(x, wl, pv, multi=xs_all.workload.nunique() > 1)
+    return out
+
+
+def _section_h2_workload(x, wl, pv, multi):
+    out = [f"### {wl}", ""] if multi else [f"Workload: `{wl}`", ""]
     valid = x[~x.invalid]
     rows = []
     for c, g in sorted(x.groupby("config_c"), key=lambda kv: -kv[0]):
         gv = g[~g.invalid]
         rows.append((int(c), len(g), len(gv), gv))
-    out += ["| -c | Runs (valid) | Samples/s | Slowdown % | perf record % of core | "
-            "Cycles/sample on CPU 6 | perf record cycles/sample |",
-            "|---|---|---|---|---|---|---|"]
+    out += ["| -c | Runs (valid) | Samples/s | Slowdown % | Time stolen % | IPC loss % | "
+            "perf record % of core | Cycles/sample on CPU 6 | perf record cycles/sample |",
+            "|---|---|---|---|---|---|---|---|---|"]
     for c, n, nv, gv in rows:
         sps = gv.samples.mean() / WINDOW_S if nv else math.nan
         out.append(f"| {fmt(c)} | {n} ({nv}) | {fmt(sps)} | {ci_str(gv.slowdown_pct)} | "
+                   f"{ci_str(gv.stolen_pct)} | {ci_str(gv.ipc_loss_pct)} | "
                    f"{ci_str(gv.tool_core_pct, '', 2)} | {ci_fmt(gv.cyc_per_sample)} | "
                    f"{ci_fmt(gv.tool_cyc_per_sample)} |")
     out.append("")
+    out.append("Slowdown ≈ time stolen + IPC loss. Time stolen is CPU time perf takes from "
+               "the workload; IPC loss is the workload's own code running slower afterwards.")
+    out.append("")
+
+    # Monotonicity: more samples must not cost less. Flag adjacent periods
+    # whose 95% CIs say the opposite, and say which component moved.
+    inv = []
+    for (c_hi, _, nv_hi, g_hi), (c_lo, _, nv_lo, g_lo) in zip(rows, rows[1:]):
+        if not (nv_hi and nv_lo):
+            continue
+        _, lo_hi, _ = boot_ci(g_hi.slowdown_pct)   # fewer samples
+        _, _, hi_lo = boot_ci(g_lo.slowdown_pct)   # more samples
+        if hi_lo < lo_hi:
+            inv.append(f"-c {fmt(c_lo)} ({g_lo.slowdown_pct.mean():.2f}%) < -c {fmt(c_hi)} "
+                       f"({g_hi.slowdown_pct.mean():.2f}%): time stolen "
+                       f"{g_hi.stolen_pct.mean():.2f}% → {g_lo.stolen_pct.mean():.2f}%, IPC loss "
+                       f"{g_hi.ipc_loss_pct.mean():.2f}% → {g_lo.ipc_loss_pct.mean():.2f}%")
+    if inv:
+        out.append("⚠️ **Non-monotonic:** a shorter period (more samples) cost *less* than a "
+                   "longer one, outside the CIs:")
+        out += [f"- {s}" for s in inv]
+        out.append("")
+        out.append("If time stolen still rises while IPC loss moves the other way, the "
+                   "inversion is in how the workload's own code reacts to the interrupts "
+                   "(caches, branch predictor), not in perf's work.")
+        out.append("")
 
     # Cliff: perf record saturates its core (>= 50% of CPU 7) or drops
     # samples in at least 20% of runs — it no longer delivers the requested rate
@@ -375,7 +410,7 @@ def section_h2(w, pv):
         out.append("")
         valid = valid[~valid.config_c.isin([c for c, _ in cliff])]
 
-    out += ["### Scaling fits (valid runs, cliff excluded)", "",
+    out += [f"**Scaling fits — {wl}** (valid runs, cliff excluded)", "",
             "| Cost | Exponent b [95% CI] | R² (log-log) | AIC linear | AIC power | Reading |",
             "|---|---|---|---|---|---|"]
     for name, col in (("Slowdown % (CPU 6)", "slowdown_pct"),
@@ -396,7 +431,7 @@ def section_h2(w, pv):
                    f"{a[0]:.1f} | {a[1]:.1f} | {reading} |" if a else
                    f"| {name} | {b:.3f} [{lo:.3f}, {hi:.3f}] | {r2:.4f} | — | — | {reading} |")
         if se > 0:
-            pv.add("H2 exponent = 1", name, 2 * stats.t.sf(abs((b - 1) / se), n - 2))
+            pv.add("H2 exponent = 1", f"{wl} {name}", 2 * stats.t.sf(abs((b - 1) / se), n - 2))
     out.append("")
     out.append("b = 1 means cost is proportional to the number of samples; "
                "lower AIC is the better model.")
@@ -469,14 +504,25 @@ def section_h1w(w, pv):
     return out
 
 
-def section_xcheck(path, pv):
+def section_xcheck(paths, pv):
     """Wall-clock cross-check: fixed work timed with and without perf record."""
-    if not path:
+    if not paths:
         return []
-    x = pd.read_csv(path)
     out = ["## Wall-clock cross-check (no PMU counters involved)", "",
            "synth_wl (depth 3, 1 MB) does a fixed amount of work on CPU 6; each run is "
-           "timed with no profiler and with perf record -g at each period.", "",
+           "timed with no profiler and with perf record -g at each period.", ""]
+    for path in paths:
+        out += _xcheck_table(path, pv, len(paths) > 1)
+    out.append("*Implied slowdown* = 1 − t(no profiler) / t(profiled): directly comparable "
+               "to the counter-based slowdown at the same period.")
+    out.append("")
+    return out
+
+
+def _xcheck_table(path, pv, multi):
+    x = pd.read_csv(path)
+    name = os.path.basename(path)
+    out = ([f"### `{name}`", ""] if multi else []) + [
            "| -c | Runs | Seconds | Extra time vs. no profiler | Implied slowdown |",
            "|---|---|---|---|---|"]
     base = x[x.config_c == 0].set_index("rep").seconds
@@ -491,52 +537,66 @@ def section_xcheck(path, pv):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             p = stats.wilcoxon(extra.dropna()).pvalue if extra.notna().sum() >= 5 else math.nan
-        pv.add("Wall-clock check", f"-c {int(c)} extra time > 0", p)
+        pv.add("Wall-clock check", f"{name} -c {int(c)} extra time > 0", p)
         out.append(f"| {fmt(c)} | {len(g)} | {ci_str(g.seconds)} | {ci_str(extra, '%', 2)} | "
                    f"{ci_str(implied, '%', 2)} |")
-    out.append("")
-    out.append("*Implied slowdown* = 1 − t(no profiler) / t(profiled): directly comparable "
-               "to the counter-based slowdown at the same period.")
     out.append("")
     return out
 
 
-def section_goapi(paths, pv, margins):
-    if not paths:
-        return []
-    g = load(paths)
-    out = ["## Go API — constant work (1,000 requests per run)", ""]
+GO_METRICS = (("cpu", "task_clock_ms", "CPU time"), ("wall", "duration_ns", "Wall time"),
+              ("cyc", "cycles", "Cycles"))
+
+
+def goapi_pairs(g):
+    """H4 rows of the Go API CSV: each profiled run joined to its block's
+    baseline, with the overhead of every metric in %. Invalid runs dropped."""
     base = g[(g.hypothesis == "H4") & (g.run_type == "baseline")]
     prof = g[(g.hypothesis == "H4") & (g.run_type == "profiled")]
     if base.empty or prof.empty:
+        return None, 0
+    j = prof.merge(base, on=["session_id", "iteration"], suffixes=("", "_b"))
+    bad = (j.lost_events.fillna(0) > 0) | (j.throttle_events.fillna(0) > 0)
+    j = j[~bad].copy()
+    for key, col, _ in GO_METRICS:
+        j[f"ov_{key}"] = (100 * (j[col] / j[f"{col}_b"] - 1)
+                          if col in j and j[col].notna().any() else math.nan)
+    return j, int(bad.sum())
+
+
+def section_goapi(g, pv, margins):
+    if g is None:
+        return []
+    out = ["## Go API — constant work (1,000 requests per run)", ""]
+    j, n_bad = goapi_pairs(g)
+    if j is None:
         out.append("No H4 baseline/profiled pairs.")
     else:
-        j = prof.merge(base, on=["session_id", "iteration"], suffixes=("", "_b"))
-        j["invalid"] = (j.lost_events.fillna(0) > 0) | (j.throttle_events.fillna(0) > 0)
-        out.append(f"Excluded for lost samples or throttling: {int(j.invalid.sum())} of {len(j)}")
+        base = g[(g.hypothesis == "H4") & (g.run_type == "baseline")]
+        cv = base.task_clock_ms.std() / base.task_clock_ms.mean() * 100
+        out.append(f"Excluded for lost samples or throttling: {n_bad} of {len(j) + n_bad}. "
+                   f"Baseline run-to-run variation of CPU time: CV {cv:.2f}% "
+                   f"(N = {len(base)}), which sets the width of the CIs below.")
         out.append("")
-        j = j[~j.invalid]
-        out += ["| -c | Pairs | CPU time overhead % | Wall time overhead % | Cycles overhead % | " +
+        out += ["| -c | Pairs | CPU time overhead % | CPU time median % | Wall time overhead % | "
+                "Cycles overhead % | " +
                 " | ".join(f"TOST p CPU time (Δ={d}%)" for d in margins) + " |",
-                "|---|---|---|---|---|" + "---|" * len(margins)]
+                "|---|---|---|---|---|---|" + "---|" * len(margins)]
         for c, x in sorted(j.groupby("config_c"), key=lambda kv: -kv[0]):
-            cells = {}
-            for name, col in (("cpu", "task_clock_ms"), ("wall", "duration_ns"), ("cyc", "cycles")):
-                if col in x and x[col].notna().any():
-                    cells[name] = 100 * (x[col] / x[f"{col}_b"] - 1)
-                else:
-                    cells[name] = pd.Series(dtype=float)
             tost_cells = []
             for d in margins:
-                p, _, _ = tost_one_sample(cells["cpu"], d)
+                p, _, _ = tost_one_sample(x.ov_cpu, d)
                 pv.add("Go API TOST", f"-c {int(c)} CPU time Δ={d}%", p)
                 tost_cells.append(f"{fp(p)} {'✅' if p < 0.05 else '❌'}")
-            out.append(f"| {fmt(c)} | {len(x)} | {ci_str(cells['cpu'])} | {ci_str(cells['wall'])} | "
-                       f"{ci_str(cells['cyc'])} | " + " | ".join(tost_cells) + " |")
+            out.append(f"| {fmt(c)} | {len(x)} | {ci_str(x.ov_cpu)} | {x.ov_cpu.median():.3f} | "
+                       f"{ci_str(x.ov_wall)} | {ci_str(x.ov_cyc)} | " + " | ".join(tost_cells) + " |")
         out.append("")
-        out.append("CPU time = task-clock of the API's threads; it includes time in the PMU "
+        out.append("Values are mean [95% bootstrap CI] of the per-block paired overhead. "
+                   "CPU time = task-clock of the API's threads; it includes time in the PMU "
                    "interrupt handler, which *cycles* cannot see. A gap between the CPU-time "
-                   "and cycles columns is that blind spot.")
+                   "and cycles columns is that blind spot. TOST ✅ would mean the overhead is "
+                   "shown to lie within ±Δ; ❌ means it is not shown (above Δ, or too noisy "
+                   "to tell; read the CI).")
         out.append("")
 
     t = g[(g.hypothesis == "H1") & (g.run_type == "tool_overhead")]
@@ -545,6 +605,40 @@ def section_goapi(paths, pv, margins):
                    f"{ci_str(t.task_clock_ms, ' ms', 1)} CPU time (N = {len(t)}).")
         out.append("")
     return out
+
+
+def goapi_figure(g, outdir):
+    """Paired overhead per period, one marker per metric, with 95% CIs."""
+    j, _ = goapi_pairs(g) if g is not None else (None, 0)
+    if j is None or j.empty:
+        return []
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    os.makedirs(outdir, exist_ok=True)
+    periods = sorted(j.config_c.unique(), reverse=True)   # fewest samples first
+    fig, ax = plt.subplots(figsize=(4.2, 3.2))
+    styles = {"cpu": "o", "wall": "s", "cyc": "^"}
+    n = len(GO_METRICS)
+    for k, (key, _, label) in enumerate(GO_METRICS):
+        ms, los, his = [], [], []
+        for c in periods:
+            m, lo, hi = boot_ci(j.loc[j.config_c == c, f"ov_{key}"])
+            ms.append(m); los.append(m - lo); his.append(hi - m)
+        xs = np.arange(len(periods)) + (k - (n - 1) / 2) * 0.18
+        ax.errorbar(xs, ms, yerr=[los, his], fmt=styles[key], capsize=3, label=label)
+    ax.axhline(1.0, ls="--", lw=1, color="0.4")
+    ax.annotate("1% budget", (0.5, 1.0), xytext=(0, 3), textcoords="offset points",
+                ha="center", fontsize=6, color="0.3")
+    ax.axhline(0.0, lw=0.6, color="0.6")
+    ax.set_xticks(np.arange(len(periods)))
+    ax.set_xticklabels([f"-c {fmt(c)}" for c in periods])
+    ax.set_xlabel("perf record -g sampling period")
+    ax.set_ylabel("Go API overhead vs. no profiler (%)")
+    ax.legend(fontsize=7); ax.grid(True, axis="y", alpha=0.3)
+    fig.tight_layout(); p = os.path.join(outdir, "fig_goapi_overhead.pdf")
+    fig.savefig(p); plt.close(fig)
+    return [p]
 
 
 # ---------------------------------------------------------------------------
@@ -560,19 +654,23 @@ def figures(w, outdir):
 
     x = w[(w.hypothesis == "H2") & ~w.invalid]
     if not x.empty:
-        g = x.groupby("config_c").agg(samples=("samples", "mean"),
-                                      slow=("slowdown_pct", "mean"),
-                                      slow_sd=("slowdown_pct", "std"),
-                                      tool=("tool_core_pct", "mean"),
-                                      tool_sd=("tool_core_pct", "std")).sort_values("samples")
         fig, ax = plt.subplots(figsize=(4.2, 3.2))
-        ax.errorbar(g.samples / WINDOW_S, g.slow, yerr=g.slow_sd, marker="o", capsize=3,
-                    label="Workload slowdown (CPU 6)")
-        ax.errorbar(g.samples / WINDOW_S, g.tool, yerr=g.tool_sd, marker="s", capsize=3,
-                    label="perf record process (CPU 7, % of core)")
-        for c, r in g.iterrows():
-            ax.annotate(f"-c {fmt(c)}", (r.samples / WINDOW_S, r.slow), textcoords="offset points",
-                        xytext=(4, -10), fontsize=6)
+        multi = x.workload.nunique() > 1
+        for wl, xw in x.groupby("workload"):
+            g = xw.groupby("config_c").agg(samples=("samples", "mean"),
+                                           slow=("slowdown_pct", "mean"),
+                                           slow_sd=("slowdown_pct", "std"),
+                                           tool=("tool_core_pct", "mean"),
+                                           tool_sd=("tool_core_pct", "std")).sort_values("samples")
+            sfx = f" — {wl}" if multi else ""
+            ax.errorbar(g.samples / WINDOW_S, g.slow, yerr=g.slow_sd, marker="o", capsize=3,
+                        label="Workload slowdown (CPU 6)" + sfx)
+            ax.errorbar(g.samples / WINDOW_S, g.tool, yerr=g.tool_sd, marker="s", capsize=3,
+                        label="perf record process (CPU 7, % of core)" + sfx)
+            if wl == sorted(x.workload.unique())[0]:
+                for c, r in g.iterrows():
+                    ax.annotate(f"-c {fmt(c)}", (r.samples / WINDOW_S, r.slow),
+                                textcoords="offset points", xytext=(4, -10), fontsize=6)
         ax.set_xscale("log"); ax.set_yscale("log")
         ax.set_xlabel("Samples per second"); ax.set_ylabel("Cost (%)")
         ax.legend(fontsize=7); ax.grid(True, which="both", alpha=0.3)
@@ -620,7 +718,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("csv", nargs="*", help="CSV(s) from run_hypotheses_dummy.py")
     ap.add_argument("--goapi", nargs="*", default=[], help="CSV(s) from run_hypotheses_goapi.py")
-    ap.add_argument("--xcheck", help="xcheck.csv from run_paper_experiments.sh")
+    ap.add_argument("--xcheck", action="append", default=[],
+                    help="xcheck CSV from run_paper_experiments.sh (repeatable)")
     ap.add_argument("--output", help="Write the report here (default: print)")
     ap.add_argument("--figures", help="Directory for PDF figures")
     ap.add_argument("--window", type=float, default=5.0,
@@ -634,10 +733,17 @@ def main():
 
     pv = PValues()
     out = ["# Meta-profiling results (two-sided measurement)", ""]
+    sources = args.csv + args.xcheck + args.goapi
+    if sources:
+        out.append("Sources: " + ", ".join(f"`{os.path.basename(p)}`" for p in sources))
+        out.append("")
+    # Figure paths in the report are relative to the report, so it reads
+    # the same on every machine the session directory is copied to
+    rel_to = os.path.dirname(os.path.abspath(args.output)) if args.output else os.getcwd()
+    made = []
+    goapi = load(args.goapi) if args.goapi else None
     if args.csv:
         df = load(args.csv)
-        out.append("Sources: " + ", ".join(f"`{os.path.basename(p)}`" for p in args.csv))
-        out.append("")
         w = build_windows(df, args.window)
         out += section_quality(w, df)
         if not w.empty:
@@ -646,10 +752,14 @@ def main():
             out += section_h3(w, pv)
             out += section_h1w(w, pv)
             if args.figures:
-                made = figures(w, args.figures)
-                out += ["## Figures", ""] + [f"- `{p}`" for p in made] + [""]
+                made += figures(w, args.figures)
     out += section_xcheck(args.xcheck, pv)
-    out += section_goapi(args.goapi, pv, margins)
+    out += section_goapi(goapi, pv, margins)
+    if args.figures:
+        made += goapi_figure(goapi, args.figures)
+    if made:
+        out += ["## Figures", ""] + [f"- `{os.path.relpath(os.path.abspath(p), rel_to)}`"
+                                     for p in made] + [""]
     out += ["## Holm-Bonferroni correction (all tests above)", ""] + pv.table() + [""]
 
     text = "\n".join(out)
