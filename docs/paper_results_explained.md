@@ -267,6 +267,46 @@ sudo bash run_paper_experiments.sh --session paper_20261128_232001 h2synth xchec
 * it appears in counters but **not** in xcheck2 → measurement problem in the
   counter method at those periods. Investigate before publishing H2.
 
+### Added for the paper (2026-12-09): three follow-up experiments (~2.5 h)
+
+Reviewers at ISPASS/ICPE will ask three questions that the current data
+cannot answer. Each is now a phase in `run_paper_experiments.sh`
+(code: `dummy_workload_test/run_mechanisms.py`; same workload, pinning,
+rulers and CSV schema; analysed by new sections in `analyze_v2.py`).
+
+| Phase | Question | Design | Time |
+|---|---|---|---|
+| `nmi` | Is "uncounted" really time inside the PMU interrupt handler? This is the paper's central claim, and so far it rests only on the conservation identity. | `nmi:nmi_handler` tracepoint, traced on CPU 6 only (tracefs, 64 MB buffer on that CPU). Handler `delta_ns` summed per window and compared with that window's uncounted cycles. Configs: `-g -c 100K` traced and untraced (the cost of tracing itself), `-c 100K` without `-g` (handler time without unwinding), `-g -c 1M`. | 15 blocks, ~20 min |
+| `h5` | Does the cost (and the blind spot) depend on the sampling mechanism? How do eBPF profilers compare at production rates? | perf `-e cycles -F N` (PMU NMI), perf `-e cpu-clock -F N` (hrtimer), BCC `profile -F N -C 6`, `bpftrace profile:hz:N`, at N = 99 / 999 / 4999 Hz, two-sided as usual. | 30 blocks, ~1 h 40 min |
+| `lifecycle` | What does a complete session cost, start-up and shutdown included? The old draft's kallsyms/`seq_printf` trace was start-up cost. | `perf stat` around whole 1/3/9 s sessions of perf `-C 6`, `-p PID`, `-a`, BCC and bpftrace at 99 Hz. OLS: intercept = fixed cost per launch, slope = steady cost per second. | 15 blocks, ~35 min |
+
+Run everything still missing (H2 rerun included) in one go, into the main session:
+
+```bash
+cd ~/Desktop/Meta-Profiling && git pull
+cd meta_profiling_deliverables
+sudo apt install -y bpftrace bpfcc-tools     # for h5 and lifecycle (missing tools are skipped, not fatal)
+sudo bash common/system_harden.sh
+sudo bash run_paper_experiments.sh --session paper_20261128_232001 followup
+#   = h2synth xcheck2 nmi h5 lifecycle analyze   (~4 h 30 min)
+```
+
+**Reading the outcome:**
+* **nmi**: "Handler / uncounted" between about 70% and 100% confirms the
+  blind spot is the handler. `delta_ns` does not include NMI entry/exit
+  (PTI page-table switch, `iret`), so somewhat below 100% is expected and
+  the remainder is the entry/exit cost. Far below that: something else
+  stops the counters, and the paper's explanation has to change. Check that
+  the traced vs untraced slowdown difference is small, and that there are
+  0 trace overruns.
+* **h5**: the prediction is that the uncounted share is ≈ 0 for cpu-clock,
+  BCC and bpftrace (timer interrupts leave the counters on) and ≈ 45% only
+  for `-e cycles`. If that holds, it is a clean mechanism result. The 99 Hz
+  TOST rows give the production-rate negligibility verdict for all four tools.
+* **lifecycle**: the fixed costs, especially BCC (clang compile) and `-a`
+  (synthesizing every task), and the break-even session length go straight
+  into the paper. They replace the old kallsyms paragraph.
+
 ### Not required
 * **Go API H4:** the data is clean (0/300 excluded, no position effect). More
   iterations would not prove < 1% because the mean is ~1%. Rerun only if

@@ -291,11 +291,14 @@ class ResultsWriter:
         "lost_events", "throttle_events", "samples",
     ]
 
-    def __init__(self, output_path):
+    def __init__(self, output_path, extra_fields=()):
+        # extra_fields: phase-specific columns (run_mechanisms.py), appended
+        # after the standard ones and copied from `results` when present
         self.output_path = output_path
+        self.extra_fields = list(extra_fields)
         os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
         self.file = open(output_path, 'w', newline='')
-        self.writer = csv.DictWriter(self.file, fieldnames=self.FIELDNAMES)
+        self.writer = csv.DictWriter(self.file, fieldnames=self.FIELDNAMES + self.extra_fields)
         self.writer.writeheader()
 
     def write_row(self, hypothesis, spec, config_g, config_c,
@@ -331,6 +334,8 @@ class ResultsWriter:
             "throttle_events": results.get("throttle_events", ""),
             "samples": results.get("samples", ""),
         }
+        for k in self.extra_fields:
+            row[k] = results.get(k, "")
         self.writer.writerow(row)
         self.file.flush()
 

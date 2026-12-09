@@ -24,7 +24,17 @@
 #   h2synth sampling-period sweep on synth_wl depth 3, 1 MB   30 blocks   ~1 h 20 min
 #           (checks whether H2's 1M > 500K inversion is a dummy_workload quirk)
 #   xcheck2 wall-clock check at -c 2M/1M/500K/100K (same synth_wl as xcheck) ~15 min
+#   nmi     time perf's PMU interrupt handler (nmi:nmi_handler tracepoint)
+#           and compare it with the uncounted cycles   15 blocks   ~20 min
+#   h5      perf (cycles/NMI vs cpu-clock/hrtimer), BCC profile, bpftrace
+#           at 99/999/4999 Hz                          30 blocks   ~1 h 40 min
+#   lifecycle  start-up + shutdown cost of whole 1/3/9 s sessions (perf -C/-p/-a,
+#           BCC, bpftrace)                             15 blocks   ~35 min
 #   analyze report + figures from everything in the session
+#
+#   followup = h2synth xcheck2 nmi h5 lifecycle analyze   (~4 h 30 min)
+#           Everything still missing for the paper; run it into the
+#           existing session:  --session paper_20261128_232001 followup
 #
 # A phase whose CSV already exists in the session is skipped, so after a
 # crash re-run the same command with --session to continue. CSVs are written
@@ -42,12 +52,14 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --session)      SESSION="$2"; shift 2 ;;
         --iterations=*) ITERS_OVERRIDE="${1#*=}"; shift ;;
-        check|pilot|xcheck|xcheck2|h1|h2|h2synth|h3|h3deep|h1w|goapi|analyze) PHASES+=("$1"); shift ;;
+        check|pilot|xcheck|xcheck2|h1|h2|h2synth|h3|h3deep|h1w|goapi|nmi|h5|lifecycle|analyze)
+                        PHASES+=("$1"); shift ;;
         all)            PHASES+=(xcheck h1 h2 h3 h3deep h1w goapi analyze); shift ;;
-        *) echo "Unknown argument: $1" >&2; sed -n 2,31p "$0"; exit 2 ;;
+        followup)       PHASES+=(h2synth xcheck2 nmi h5 lifecycle analyze); shift ;;
+        *) echo "Unknown argument: $1" >&2; sed -n 2,40p "$0"; exit 2 ;;
     esac
 done
-[ ${#PHASES[@]} -eq 0 ] && { sed -n 2,31p "$0"; exit 2; }
+[ ${#PHASES[@]} -eq 0 ] && { sed -n 2,40p "$0"; exit 2; }
 
 if [ "${EUID}" -ne 0 ]; then
     echo "ERROR: run as root: sudo bash $0 $*" >&2
@@ -129,6 +141,25 @@ run_dummy_phase() {
     log "Phase ${name}: starting ($*)"
     (cd "${SCRIPT_DIR}/dummy_workload_test" && \
         python3 run_hypotheses_dummy.py "$@" --output "${csv}.partial") 2>&1 | tee -a "${dest}/${name}.log"
+    mv "${csv}.partial" "${csv}"
+    log "Phase ${name}: done — $(($(wc -l < "${csv}") - 1)) rows"
+}
+
+# Follow-up experiments (dummy_workload_test/run_mechanisms.py): same
+# workload, pinning, rulers and CSV schema as the dummy phases
+run_mech_phase() {
+    local name="$1" experiment="$2" n="$3"
+    local csv="${OUT}/${name}.csv"
+    if [ -f "${csv}" ]; then
+        log "Phase ${name}: ${csv} exists — skipping"
+        return
+    fi
+    if [ "${experiment}" != NMI ]; then
+        command -v bpftrace >/dev/null || log "WARNING: bpftrace missing — its configs are skipped (sudo apt install bpftrace)"
+        command -v "${BCC_PROFILE:-profile-bpfcc}" >/dev/null || log "WARNING: BCC profile missing — its configs are skipped (sudo apt install bpfcc-tools)"
+    fi
+    log "Phase ${name}: starting (${experiment}, ${n} blocks)"
+    (cd "${SCRIPT_DIR}/dummy_workload_test" &&         python3 run_mechanisms.py --experiment "${experiment}" --iterations "${n}"             --output "${csv}.partial") 2>&1 | tee -a "${OUT}/${name}.log"
     mv "${csv}.partial" "${csv}"
     log "Phase ${name}: done — $(($(wc -l < "${csv}") - 1)) rows"
 }
@@ -220,6 +251,7 @@ analyze() {
         case "$(basename "$f")" in
             goapi.csv)  goapi="$f" ;;
             xcheck*.csv) args+=(--xcheck "$f") ;;
+            lifecycle*.csv) args+=(--lifecycle "$f") ;;
             *)          args+=("$f") ;;
         esac
     done
@@ -255,6 +287,9 @@ for phase in "${PHASES[@]}"; do
         goapi)  run_goapi_phase ;;
         xcheck) run_xcheck_phase ;;
         xcheck2) run_xcheck_phase xcheck2 "2000000 1000000 500000 100000" ;;
+        nmi)    run_mech_phase nmi NMI "$(iters 15)" ;;
+        h5)     run_mech_phase h5 H5 "$(iters 30)" ;;
+        lifecycle) run_mech_phase lifecycle LC "$(iters 15)" ;;
         analyze) analyze ;;
     esac
 done

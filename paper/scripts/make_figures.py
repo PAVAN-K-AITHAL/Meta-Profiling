@@ -1,290 +1,288 @@
 #!/usr/bin/env python3
-"""Regenerate every figure and number in paper/main.tex from the raw CSV.
+"""Regenerate every figure and number in paper/main.tex from a session.
 
-Usage:
-    python paper/scripts/make_figures.py \
-        meta_profiling_deliverables/results/archive_bpftrace/hypotheses_dummy_20260715_161841.csv
+  python paper/scripts/make_figures.py \
+      [meta_profiling_deliverables/results/paper_20261128_232001]
 
-Writes PDFs to paper/figures/ and a plain-text summary of every statistic
-quoted in the paper to paper/figures/numbers.txt.
+Uses analyze_v2.build_windows, so every metric is defined exactly as in the
+session's report.md. Writes paper/figures/*.pdf and paper/figures/numbers.txt
+(every statistic quoted in the text, for checking).
 """
 import os
 import sys
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-CSV = sys.argv[1] if len(sys.argv) > 1 else (
-    "meta_profiling_deliverables/results/archive_bpftrace/"
-    "hypotheses_dummy_20260715_161841.csv")
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "figures")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "meta_profiling_deliverables", "common"))
+import analyze_v2 as A  # noqa: E402
+
+SESSION = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+    ROOT, "meta_profiling_deliverables", "results", "paper_20261128_232001")
+OUT = os.path.join(HERE, "..", "figures")
 os.makedirs(OUT, exist_ok=True)
-rng = np.random.default_rng(2026)
 
-# Validated reference palette (dataviz skill, light mode)
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
-INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+import matplotlib  # noqa: E402
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
 
+# Validated categorical order (dataviz palette); text stays in ink colours
+BLUE, ORANGE, GREEN, YELLOW, PINK, DKGREEN, PURPLE = (
+    "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2")
+INK, MUTED = "#191919", "#6b6b6b"
 plt.rcParams.update({
-    "font.family": "serif", "font.size": 8, "axes.titlesize": 8,
-    "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7,
-    "legend.fontsize": 7, "axes.edgecolor": INK2, "axes.labelcolor": INK,
-    "xtick.color": INK2, "ytick.color": INK2, "axes.grid": True,
-    "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
-    "axes.spines.top": False, "axes.spines.right": False,
-    "lines.linewidth": 1.5, "pdf.fonttype": 42, "savefig.bbox": "tight",
-})
+    "font.size": 7, "axes.labelsize": 7, "xtick.labelsize": 6.5, "ytick.labelsize": 6.5,
+    "legend.fontsize": 6.5, "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "grid.color": "#e6e6e6", "grid.linewidth": 0.6, "axes.axisbelow": True,
+    "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
+    "lines.linewidth": 1.5, "lines.markersize": 4, "pdf.fonttype": 42, "ps.fonttype": 42,
+    "savefig.bbox": "tight", "savefig.pad_inches": 0.02})
+COL_W = 3.45  # inches, IEEE column
 
-df = pd.read_csv(CSV)
-tool = df[df.run_type == "tool_overhead"]
-log = open(os.path.join(OUT, "numbers.txt"), "w")
+NUM = []
 
 
 def say(*a):
-    print(*a)
-    print(*a, file=log)
+    line = " ".join(str(x) for x in a)
+    NUM.append(line)
+    print(line)
 
 
-def boot(x, f=np.mean, B=10000):
-    x = np.asarray(x, float)
-    idx = rng.integers(0, len(x), (B, len(x)))
-    return np.percentile(f(x[idx], axis=1), [2.5, 97.5])
+def ci(x, d=3):
+    m, lo, hi = A.boot_ci(x)
+    return f"{m:.{d}f} [{lo:.{d}f}, {hi:.{d}f}]"
 
 
-# ---------------------------------------------------------------- H1 / H4
-h1 = df[df.hypothesis == "H1"]
-t1 = h1[h1.run_type == "tool_overhead"].set_index("iteration")
-w1 = h1[h1.run_type == "workload_baseline"].set_index("iteration")
-j = t1.join(w1, lsuffix="_t", rsuffix="_w", how="inner")
-say(f"H1 paired windows: {len(j)}")
-metrics = [("cycles", "Cycles"), ("branch_misses", "Branch misses"),
-           ("cache_misses", "Cache misses (LLC)"),
-           ("page_faults", "Page faults"),
-           ("context_switches", "Context switches")]
-for m, _ in metrics:
-    x = t1[m].astype(float)
-    lo, hi = boot(x)
-    say(f"H1 tool {m}: mean={x.mean():.4g} CI95=[{lo:.4g},{hi:.4g}] "
-        f"sd={x.std(ddof=1):.4g} cv={x.std(ddof=1)/x.mean():.3f} "
-        f"median={x.median():.4g} p95={x.quantile(.95):.4g} "
-        f"min={x.min():.4g} max={x.max():.4g}")
-    w = w1[m].astype(float)
-    say(f"H1 workload {m}: mean={w.mean():.4g} median={w.median():.4g} "
-        f"cv={w.std(ddof=1)/w.mean():.3f}")
+def save(fig, name):
+    p = os.path.join(OUT, name)
+    fig.savefig(p)
+    plt.close(fig)
+    say(f"  -> {name}")
 
-forest = []
-for m, label in metrics:
-    r = (j[m + "_t"] / j[m + "_w"] * 100).astype(float)
-    n = len(r)
-    se = r.std(ddof=1) / np.sqrt(n)
-    tcrit = stats.t.ppf(0.95, n - 1)
-    rom = j[m + "_t"].mean() / j[m + "_w"].mean() * 100
-    idx = rng.integers(0, n, (10000, n))
-    rom_b = j[m + "_t"].values[idx].mean(1) / j[m + "_w"].values[idx].mean(1) * 100
-    rom_ci = np.percentile(rom_b, [5, 95])
-    p_ni = stats.t.cdf((r.mean() - 1.0) / se, n - 1)
-    forest.append((label, r.mean(), r.mean() - tcrit * se, r.mean() + tcrit * se,
-                   rom, rom_ci[0], rom_ci[1], r.median(), r.quantile(.95)))
-    say(f"H4 {m}: mean-of-ratios={r.mean():.4f}% 90%CI=[{r.mean()-tcrit*se:.4f},"
-        f"{r.mean()+tcrit*se:.4f}] ratio-of-means={rom:.4f}% 90%CI=[{rom_ci[0]:.4f},"
-        f"{rom_ci[1]:.4f}] median={r.median():.4f}% p95={r.quantile(.95):.4f}% "
-        f"max={r.max():.4f}% NI(1%) p={p_ni:.3g}")
 
-# Figure: H4 forest plot (log x)
-fig, ax = plt.subplots(figsize=(3.4, 1.9))
-ys = np.arange(len(forest))[::-1]
-for y, (label, mr, lo, hi, rom, rlo, rhi, med, p95) in zip(ys, forest):
-    ax.plot([lo, hi], [y + 0.14] * 2, color=BLUE, lw=2, solid_capstyle="round")
-    ax.plot(mr, y + 0.14, "o", ms=4.5, color=BLUE, mec="white", mew=0.8)
-    ax.plot([rlo, rhi], [y - 0.14] * 2, color=ORANGE, lw=2, solid_capstyle="round")
-    ax.plot(rom, y - 0.14, "s", ms=4.5, color=ORANGE, mec="white", mew=0.8)
-ax.axvline(1.0, color=INK, lw=1, ls="--")
-ax.text(1.08, ys[0] + 0.45, r"$\Delta$ = 1%", color=INK, fontsize=7, va="center")
-ax.set_xscale("log")
-ax.set_yticks(ys)
-ax.set_yticklabels([f[0] for f in forest])
-ax.set_xlabel("perf record cost / workload cost (%), log scale")
-ax.set_ylim(-0.6, len(forest) - 0.3)
-ax.plot([], [], "o-", color=BLUE, label="Mean of per-window ratios (90% CI)")
-ax.plot([], [], "s-", color=ORANGE, label="Ratio of means (90% bootstrap CI)")
-ax.legend(loc="lower left", bbox_to_anchor=(-0.02, 1.0), ncol=1, frameon=False, handlelength=1.6)
+# ---------------------------------------------------------------- data
+csvs = [os.path.join(SESSION, f) for f in sorted(os.listdir(SESSION))
+        if f.endswith(".csv") and not f.startswith(("goapi", "xcheck", "lifecycle"))]
+df = A.load(csvs)
+w = A.build_windows(df, 5.0)
+w = w[~w.invalid]
+say(f"Session {os.path.basename(SESSION)}: {len(w)} valid profiled windows from "
+    f"{', '.join(os.path.basename(c) for c in csvs)}")
+GHZ = (w.window_cycles / 5e9).median()
+say(f"Clock (counted u+k cycles in baseline window / 5 s): {GHZ:.4f} GHz")
+
+# ---------------------------------------------------------------- H1
+say("\n== H1: perf record -g -c 100K on dummy_workload")
+h1 = w[w.hypothesis == "H1"]
+own = h1.t_cycles + h1.kernel_added + h1.uncounted
+say(f"N = {len(h1)}")
+say(f"slowdown % = {ci(h1.slowdown_pct)}")
+say(f"time stolen % = {ci(h1.stolen_pct)};  IPC loss % = {ci(h1.ipc_loss_pct)}")
+say(f"samples/s = {h1.samples.mean() / 5:.0f}")
+say(f"perf record process cycles/window = {h1.t_cycles.mean()/1e6:.2f} M "
+    f"({h1.tool_core_pct.mean():.2f}% of a core)")
+say(f"kernel counted on CPU6 = {h1.kernel_added.mean()/1e6:.1f} M; uncounted = {h1.uncounted.mean()/1e6:.1f} M")
+say(f"perf own work total = {own.mean()/1e9:.3f} B cycles = {100*own.mean()/h1.window_cycles.mean():.2f}% of a core")
+say(f"share seen by old method = {100*h1.t_cycles.mean()/own.mean():.2f}%  "
+    f"(underestimate x{own.mean()/h1.t_cycles.mean():.0f})")
+unc_share = 100 * h1.uncounted / h1.user_lost
+say(f"uncounted share of lost user cycles = {ci(unc_share, 1)}%")
+say(f"uncounted share of perf's own work = {100*h1.uncounted.mean()/own.mean():.1f}%")
+say(f"cycles lost per sample = {h1.cyc_per_sample.mean():.0f}; perf process cycles/sample = "
+    f"{h1.tool_cyc_per_sample.mean():.0f}")
+say(f"per-sample cost in us at {GHZ:.2f} GHz = {h1.cyc_per_sample.mean()/GHZ/1e3:.2f} us")
+for d in (1.0, 0.5):
+    p, lo, hi = A.tost_one_sample(h1.slowdown_pct, d)
+    say(f"H4 TOST dummy -c100K delta={d}: p={p:.3g}, 90% CI [{lo:.3f}, {hi:.3f}]")
+cv = h1.drop_duplicates(A.KEY_BLOCK).b_instructions_u
+say(f"baseline CV instructions:u = {100*cv.std()/cv.mean():.4f}%")
+gap = (w.user_lost - w.kernel_added - w.uncounted).abs() / w.window_cycles * 100
+say(f"conservation |lost-kernel-uncounted|/window: median {gap.median():.5f}%, max {gap.max():.4f}%")
+same = w[(w.workload == "dummy_workload") & (w.config_g == "on") & (w.config_c == 100000)]
+for hyp, g in same.groupby("hypothesis"):
+    say(f"stability {hyp}: slowdown {g.slowdown_pct.mean():.3f}%  (N={len(g)})")
+say(f"total windows (all phases, valid): {len(w)}; excluded {int(A.build_windows(df, 5.0).invalid.sum())}")
+
+# ---------------------------------------------------------------- Fig: cost breakdown (H1W)
+say("\n== H1W cross-workload, -g -c 100K")
+h1w = w[w.hypothesis == "H1W"].copy()
+order = ["dummy_workload", "synth_d1_s1", "synth_d1_s256", "synth_d16_s1", "synth_d64_s1",
+         "synth_d120_s1", "synth_d120_s256"]
+names = {"dummy_workload": "dummy loop", "synth_d1_s1": "depth 1, 1 MB",
+         "synth_d1_s256": "depth 1, 256 MB", "synth_d16_s1": "depth 16, 1 MB",
+         "synth_d64_s1": "depth 64, 1 MB", "synth_d120_s1": "depth 120, 1 MB",
+         "synth_d120_s256": "depth 120, 256 MB"}
+rows = []
+for wl in order:
+    g = h1w[h1w.workload == wl]
+    if g.empty:
+        continue
+    core = g.window_cycles.mean() / 100
+    rows.append(dict(wl=wl, proc=g.t_cycles.mean() / core, kern=g.kernel_added.mean() / core,
+                     unc=g.uncounted.mean() / core, ipc=g.ipc_loss_pct.mean(),
+                     slow=g.slowdown_pct.mean(), cps=g.cyc_per_sample.mean(),
+                     tcs=g.tool_cyc_per_sample.mean(), unc_sh=(100 * g.uncounted / g.user_lost).mean()))
+    say(f"{wl:16s} slowdown {g.slowdown_pct.mean():6.2f}%  cyc/sample {g.cyc_per_sample.mean():7.0f}  "
+        f"tool cyc/sample {g.tool_cyc_per_sample.mean():6.0f}  uncounted share {rows[-1]['unc_sh']:.1f}%  "
+        f"tool core {g.tool_core_pct.mean():.2f}%  IPC loss {g.ipc_loss_pct.mean():.2f}%")
+r = pd.DataFrame(rows)
+groups = [x.cyc_per_sample.dropna().values for _, x in h1w.groupby("workload")]
+H, p = stats.kruskal(*groups)
+say(f"Kruskal-Wallis cyc/sample across 7 workloads: H={H:.1f}, p={p:.3g}")
+s1 = h1w[(h1w.size_mb == 1) & h1w.depth.notna()]
+lr = stats.linregress(s1.depth, s1.cyc_per_sample)
+q = stats.t.ppf(0.975, len(s1) - 2)
+say(f"depth fit (1 MB): cyc/sample = {lr.intercept:.0f} + {lr.slope:.2f}*depth, slope CI "
+    f"[{lr.slope-q*lr.stderr:.2f}, {lr.slope+q*lr.stderr:.2f}], R2={lr.rvalue**2:.4f}, p={lr.pvalue:.3g}, n={len(s1)}")
+lt = stats.linregress(s1.depth, s1.tool_cyc_per_sample)
+say(f"tool cyc/sample vs depth slope {lt.slope:.2f}, R2={lt.rvalue**2:.4f}")
+say(f"per frame in ns: {lr.slope/GHZ:.1f} ns")
+
+fig, ax = plt.subplots(figsize=(COL_W, 2.15))
+y = np.arange(len(r))[::-1]
+left = np.zeros(len(r))
+segs = (("proc", "perf record process (CPU 7)", BLUE), ("kern", "perf kernel work, counted (CPU 6)", ORANGE),
+        ("unc", "PMU handler, uncounted (CPU 6)", PURPLE), ("ipc", "workload IPC loss (pollution)", YELLOW))
+for key, label, color in segs:
+    vals = r[key].clip(lower=0).values
+    ax.barh(y, vals, left=left, color=color, label=label, height=0.62,
+            edgecolor="white", linewidth=0.8)
+    left += vals
+ax.set_yticks(y)
+ax.set_yticklabels([names[x] for x in r.wl])
+ax.set_xlabel("Cost at -g -c 100K (% of one core)")
 ax.grid(axis="y", visible=False)
-fig.savefig(os.path.join(OUT, "fig_h4_forest.pdf"))
-plt.close(fig)
+ax.legend(loc="upper center", bbox_to_anchor=(0.42, -0.22), ncol=2, frameon=False,
+          handlelength=1.2, columnspacing=1.0)
+save(fig, "fig_breakdown.pdf")
 
-# drift / stationarity
-for m in ["cycles"]:
-    rho, p = stats.spearmanr(t1.index, t1[m])
-    say(f"H1 drift tool {m}: spearman rho={rho:.3f} p={p:.3g}")
-say(f"H1 tool cycles lag-1 autocorr={pd.Series(t1.cycles.values).autocorr(1):.3f}")
-say(f"Workload effective clock = {w1.cycles.mean()/5/1e9:.4f} GHz")
+# ---------------------------------------------------------------- Fig: depth
+fig, ax = plt.subplots(figsize=(COL_W, 1.9))
+for size, color, mk in ((1, BLUE, "o"), (256, ORANGE, "s")):
+    s = h1w[(h1w.size_mb == size) & h1w.depth.notna()]
+    if s.empty:
+        continue
+    g = s.groupby("depth").cyc_per_sample.agg(["mean", "std"])
+    ax.errorbar(g.index, g["mean"] / 1e3, yerr=g["std"] / 1e3, fmt=mk, color=color, capsize=2,
+                label=f"{size} MB working set", zorder=3)
+xs = np.array([0, 125])
+ax.plot(xs, (lr.intercept + lr.slope * xs) / 1e3, color=MUTED, lw=1, ls="--", zorder=2,
+        label=f"fit: {lr.intercept/1e3:.1f}K + {lr.slope:.1f} cycles/frame")
+ax.set_xlabel("Call-stack depth (frames)")
+ax.set_ylabel("Workload cycles lost\nper sample (K)")
+ax.legend(frameon=False, loc="upper left")
+save(fig, "fig_depth.pdf")
 
-# ---------------------------------------------------------------- H2
-h2 = tool[tool.hypothesis == "H2"]
-g = h2.groupby("config_c")
-summ = []
-for c, s in g:
-    lo, hi = boot(s.cycles)
-    mlo, mhi = boot(s.cycles, np.median)
-    clo, chi = boot(s.context_switches)
-    summ.append((c, s.cycles.mean(), lo, hi, s.cycles.median(), mlo, mhi,
-                 s.context_switches.mean(), clo, chi, len(s),
-                 s.cycles.std(ddof=1), s.cache_misses.mean(),
-                 s.branch_misses.mean(), s.page_faults.mean()))
-    say(f"H2 c={c}: n={len(s)} mean={s.cycles.mean():.4g} CI=[{lo:.4g},{hi:.4g}] "
-        f"sd={s.cycles.std(ddof=1):.4g} median={s.cycles.median():.4g} "
-        f"cs={s.context_switches.mean():.3g} cm={s.cache_misses.mean():.4g} "
-        f"bm={s.branch_misses.mean():.4g} pf={s.page_faults.mean():.4g}")
-summ = np.array(summ, dtype=float)
-x = 1.0 / h2.config_c.values.astype(float)
-y = h2.cycles.values.astype(float)
-lr = stats.linregress(x, y)
-n = len(y)
-k = g.ngroups
-X1 = np.column_stack([np.ones_like(x), x])
-b1, *_ = np.linalg.lstsq(X1, y, rcond=None)
-rss1 = ((y - X1 @ b1) ** 2).sum()
-sspe = sum(((s.cycles - s.cycles.mean()) ** 2).sum() for _, s in g)
-F_lof = ((rss1 - sspe) / (k - 2)) / (sspe / (n - k))
-say(f"H2 OLS cycles~1/c: R2={lr.rvalue**2:.3f} slope p={lr.pvalue:.3g}")
-say(f"H2 lack-of-fit F({k-2},{n-k})={F_lof:.1f} p={stats.f.sf(F_lof, k-2, n-k):.3g}")
-ll = stats.linregress(np.log10(1 / summ[:, 0]), np.log10(summ[:, 1]))
-say(f"H2 log-log elasticity of mean cycles vs frequency={ll.slope:.3f} (R2={ll.rvalue**2:.3f})")
-say(f"H2 spearman cycles vs frequency rho={stats.spearmanr(x, y)[0]:.3f}")
-piv = h2.pivot_table(index="iteration", columns="config_c", values="cycles")
-cs_sorted = sorted(piv.columns)
-for a, b in zip(cs_sorted[:-1], cs_sorted[1:]):
-    pp = piv[[a, b]].dropna()
-    w = stats.wilcoxon(pp[a], pp[b])
-    say(f"H2 adjacent {a} vs {b}: mean diff={np.mean(pp[a]-pp[b]):.4g} "
-        f"median diff={np.median(pp[a]-pp[b]):.4g} wilcoxon p={w.pvalue:.3g}")
-for nm, s in [("H2", h2)]:
-    lrc = stats.linregress(s.context_switches, s.cycles)
-    say(f"{nm} cycles~cs: R2={lrc.rvalue**2:.3f} slope={lrc.slope:.4g}")
+# ---------------------------------------------------------------- H2 + xcheck
+say("\n== H2 sweep (dummy_workload, -g)")
+h2 = w[(w.hypothesis == "H2") & (w.workload == "dummy_workload")]
+g2 = h2.groupby("config_c").agg(rate=("samples", "mean"), slow=("slowdown_pct", "mean"),
+                                stolen=("stolen_pct", "mean"), ipc=("ipc_loss_pct", "mean"),
+                                tool=("tool_core_pct", "mean"), cps=("cyc_per_sample", "mean"),
+                                unc=("uncounted", "mean"), lost=("user_lost", "mean"))
+g2["rate"] /= 5
+for c, x in g2.sort_values("rate").iterrows():
+    say(f"-c {int(c):>9d}: {x.rate:9.1f} samples/s  slowdown {x.slow:7.3f}%  stolen {x.stolen:6.3f}%  "
+        f"IPC loss {x.ipc:6.3f}%  tool core {x.tool:5.2f}%  cyc/sample {x.cps:7.0f}  unc share {100*x.unc/x.lost:5.1f}%")
+fitm = h2[h2.config_c > 5000]
+b = A.fit_power(fitm.samples.values, fitm.slowdown_pct.values)
+say(f"power fit slowdown ~ samples^b (excl. -c 5K): b={b[0]:.3f} [{b[1]:.3f}, {b[2]:.3f}], R2={b[3]:.4f}")
+bt = A.fit_power(fitm.samples.values, fitm.t_cycles.values)
+say(f"power fit perf record cycles: b={bt[0]:.3f} [{bt[1]:.3f}, {bt[2]:.3f}], R2={bt[3]:.4f}")
+xc = pd.read_csv(os.path.join(SESSION, "xcheck.csv"))
+base = xc[xc.config_c == 0].set_index("rep").seconds
+xpts = []
+for c, g in xc[xc.config_c > 0].groupby("config_c"):
+    imp = 100 * (1 - base.reindex(g.rep).values / g.seconds.values)
+    say(f"xcheck -c {int(c)}: implied slowdown {ci(imp, 2)}%")
+    xpts.append((c, imp.mean()))
+sd1 = w[(w.hypothesis == "H1W") & (w.workload == "synth_d1_s1")].slowdown_pct
+say(f"counter slowdown synth_d1_s1 (closest to xcheck synth d3 1MB) = {ci(sd1, 2)}%")
 
-fig, axes = plt.subplots(1, 2, figsize=(3.45, 1.75), sharex=True)
-cvals = summ[:, 0]
-ax = axes[0]
-ax.fill_between(cvals, summ[:, 2] / 1e6, summ[:, 3] / 1e6, color=BLUE, alpha=0.18, lw=0)
-ax.plot(cvals, summ[:, 1] / 1e6, "o-", color=BLUE, ms=4, mec="white", mew=0.8, label="Mean (95% CI)")
-ax.plot(cvals, summ[:, 4] / 1e6, "s--", color=ORANGE, ms=3.5, lw=1.2, mec="white", mew=0.6, label="Median")
-ax.set_xscale("log")
-ax.set_ylabel("Cycles (M) per 5 s")
-ax.set_title("(a) Profiler CPU cost", loc="left")
-ax.set_ylim(0, 4.3)
-ax.legend(frameon=False, loc="lower left", handlelength=1.6)
-ax = axes[1]
-ax.fill_between(cvals, summ[:, 8], summ[:, 9], color=BLUE, alpha=0.18, lw=0)
-ax.plot(cvals, summ[:, 7], "o-", color=BLUE, ms=4, mec="white", mew=0.8)
-ax.set_xscale("log")
-ax.set_ylabel("Context switches per 5 s")
-ax.set_title("(b) Profiler wake-ups", loc="left")
-ax.set_ylim(0, 66)
-for a in axes:
-    a.set_xticks([1e3, 1e4, 1e5, 1e6])
-    a.set_xlabel("Sampling period -c")
-fig.tight_layout(w_pad=1.0)
-fig.savefig(os.path.join(OUT, "fig_h2_sweep.pdf"))
-plt.close(fig)
+fig, ax = plt.subplots(figsize=(COL_W, 2.2))
+g = g2.sort_values("rate")
+ax.plot(g.rate, g.slow, "o-", color=BLUE, label="workload slowdown (CPU 6)", zorder=3)
+ax.plot(g.rate, g.tool, "s-", color=ORANGE, label="perf record process, % of core (CPU 7)", zorder=3)
+xr = [(2.1e9 / c, v) for c, v in xpts]
+ax.plot([a for a, _ in xr], [v for _, v in xr], "x", color=INK, ms=6, mew=1.4,
+        label="stopwatch (no counters), synth_wl", zorder=4)
+offsets = {20_000_000: (4, -9), 1_000_000: (-14, 6), 500_000: (3, -10),
+           100_000: (5, -9), 5_000: (-6, -14)}
+for c, x in g.iterrows():
+    if c in offsets:
+        ax.annotate(f"-c {A.fmt(c).replace('.00', '')}", (x.rate, x.slow), xytext=offsets[c],
+                    textcoords="offset points", fontsize=5.5, color=MUTED)
+ax.axvspan(g.rate.iloc[-2] * 1.05, g.rate.max() * 1.6, color="#f2f2f2", zorder=0)
+ax.text(g.rate.max() * 1.25, 0.04, "perf record\nsaturated", fontsize=5.5, color=MUTED, ha="right")
+ax.set_xscale("log"); ax.set_yscale("log")
+ax.set_xlabel("Samples per second"); ax.set_ylabel("Cost (%)")
+ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.45, -0.22), ncol=1,
+          handlelength=1.4)
+save(fig, "fig_h2.pdf")
 
 # ---------------------------------------------------------------- H3
-h3 = tool[tool.hypothesis == "H3"].sort_values("timestamp").copy()
-h3["first"] = h3.groupby("iteration").cumcount() == 0
-on = h3[h3.config_g == "on"].set_index("iteration")
-off = h3[h3.config_g == "off"].set_index("iteration")
-pj = on.join(off, lsuffix="_on", rsuffix="_off", how="inner")
-say(f"H3 paired blocks: {len(pj)}")
-for m, _ in metrics:
-    a = pj[m + "_on"].astype(float)
-    b = pj[m + "_off"].astype(float)
-    d = a - b
-    tt = stats.ttest_rel(a, b)
-    wx = stats.wilcoxon(a, b)
-    idx = rng.integers(0, len(a), (10000, len(a)))
-    A = a.values[idx].mean(1)
-    Bm = b.values[idx].mean(1)
-    infl = np.percentile((A - Bm) / Bm * 100, [2.5, 97.5])
-    attr = np.percentile((A - Bm) / A * 100, [2.5, 97.5])
-    dlo, dhi = boot(d)
-    say(f"H3 {m}: on={a.mean():.4g} off={b.mean():.4g} diff={d.mean():.4g} "
-        f"CI=[{dlo:.4g},{dhi:.4g}] inflation={(a.mean()/b.mean()-1)*100:.1f}% "
-        f"CI=[{infl[0]:.1f},{infl[1]:.1f}] share={(1-b.mean()/a.mean())*100:.1f}% "
-        f"CI=[{attr[0]:.1f},{attr[1]:.1f}] median diff={d.median():.4g} "
-        f"paired-t p={tt.pvalue:.3g} wilcoxon p={wx.pvalue:.3g} "
-        f"dz={d.mean()/d.std(ddof=1):.3f} P(on>off)={(d>0).mean():.3f}")
-for gname in ["on", "off"]:
-    s = h3[h3.config_g == gname]
-    p = stats.mannwhitneyu(s[s["first"]].cycles, s[~s["first"]].cycles).pvalue
-    say(f"H3 order effect g={gname}: first={s[s['first']].cycles.mean():.4g} "
-        f"second={s[~s['first']].cycles.mean():.4g} MWU p={p:.3g}")
-for gname, s in [("on", on), ("off", off), ("H1", t1)]:
-    lrc = stats.linregress(s.context_switches, s.cycles)
-    say(f"wakeup model {gname}: cycles = {lrc.intercept:.4g} + {lrc.slope:.4g}*cs "
-        f"R2={lrc.rvalue**2:.3f} spearman={stats.spearmanr(s.context_switches, s.cycles)[0]:.3f}")
-
-# Figure: H3 ECDF of cycles, with/without -g
-fig, axes = plt.subplots(1, 2, figsize=(3.45, 1.75))
-ax = axes[0]
-for s, col, lab in [(on.cycles, BLUE, "with -g"), (off.cycles, ORANGE, "without -g")]:
-    v = np.sort(s.values / 1e6)
-    ax.step(v, np.arange(1, len(v) + 1) / len(v), where="post", color=col, lw=1.5, label=lab)
-ax.set_xscale("log")
-ax.set_xlabel("Cycles (M) per 5 s, log")
-ax.set_ylabel("Fraction of windows")
-ax.set_title("(a) ECDF of cost", loc="left")
-ax.legend(frameon=False, loc="upper left", handlelength=1.4)
-ax = axes[1]
-rng2 = np.random.default_rng(7)
-for s, col, lab in [(off, ORANGE, "without -g"), (on, BLUE, "with -g")]:
-    jit = rng2.uniform(-0.3, 0.3, len(s))
-    ax.scatter(s.context_switches + jit, s.cycles / 1e6, s=4, color=col,
-               alpha=0.35, lw=0, label=lab)
-for s, col in [(on, BLUE), (off, ORANGE)]:
-    lrc = stats.linregress(s.context_switches, s.cycles)
-    xs = np.array([5, 25])
-    ax.plot(xs, (lrc.intercept + lrc.slope * xs) / 1e6, color=col, lw=1.2)
-ax.set_xlabel("Context switches per 5 s")
-ax.set_ylabel("Cycles (M)")
-ax.set_title("(b) Cost vs. wake-ups", loc="left")
-ax.set_ylim(0, 12.5)
+say("\n== H3 call-graph modes (-c 100K)")
+h3 = w[w.hypothesis == "H3"]
+modes = ["off", "on", "lbr", "dwarf"]
+mname = {"off": "none", "on": "FP", "lbr": "LBR", "dwarf": "DWARF"}
+wls = [("dummy_workload", "dummy loop (shallow)", BLUE), ("synth_d64_s1", "depth 64", ORANGE)]
+for wl, _, _ in wls:
+    for m in modes:
+        g = h3[(h3.workload == wl) & (h3.config_g == m)]
+        say(f"{wl:15s} {m:5s}: slowdown {g.slowdown_pct.mean():6.2f}%  tool core {g.tool_core_pct.mean():5.2f}%  "
+            f"tool cyc/sample {g.tool_cyc_per_sample.mean():6.0f}  unc share {(100*g.uncounted/g.user_lost).mean():5.1f}%  N={len(g)}")
+fig, axes = plt.subplots(1, 2, figsize=(COL_W, 1.75))
+xw = np.arange(len(modes))
+for i, (wl, lab, color) in enumerate(wls):
+    for ax, col in ((axes[0], "slowdown_pct"), (axes[1], "tool_core_pct")):
+        vals = [h3[(h3.workload == wl) & (h3.config_g == m)][col].mean() for m in modes]
+        ax.bar(xw + (i - 0.5) * 0.38, vals, 0.36, color=color, label=lab,
+               edgecolor="white", linewidth=0.6)
+for ax, t in ((axes[0], "Workload slowdown (%)"), (axes[1], "perf record, % of core")):
+    ax.set_xticks(xw); ax.set_xticklabels([mname[m] for m in modes], rotation=0)
+    ax.set_ylabel(t); ax.grid(axis="x", visible=False)
+h, l = axes[0].get_legend_handles_labels()
+fig.legend(h, l, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.07), ncol=2)
 fig.tight_layout(w_pad=1.0)
-fig.savefig(os.path.join(OUT, "fig_h3_ablation.pdf"))
-plt.close(fig)
+save(fig, "fig_h3.pdf")
 
-# Cross-session consistency of the nominally identical -g -c 100K config
-h2c = h2[h2.config_c == 100000].cycles
-kw = stats.kruskal(t1.cycles, h2c, on.cycles)
-say(f"Same-config sessions: H1={t1.cycles.mean():.4g} H2@100K={h2c.mean():.4g} "
-    f"H3-on={on.cycles.mean():.4g} Kruskal p={kw.pvalue:.3g}")
+# ---------------------------------------------------------------- Go API
+say("\n== Go API (1,000 POST requests per run)")
+go = A.load([os.path.join(SESSION, "goapi.csv")])
+j, nbad = A.goapi_pairs(go)
+gb = go[(go.hypothesis == "H4") & (go.run_type == "baseline")]
+say(f"excluded {nbad}; baseline CPU-time CV {100*gb.task_clock_ms.std()/gb.task_clock_ms.mean():.2f}% (N={len(gb)})")
+gor = []
+for c, x in sorted(j.groupby("config_c"), key=lambda kv: -kv[0]):
+    cpu, wall, cyc = A.boot_ci(x.ov_cpu), A.boot_ci(x.ov_wall), A.boot_ci(x.ov_cyc)
+    p1, lo1, hi1 = A.tost_one_sample(x.ov_cpu, 1.0)
+    say(f"-c {int(c)}: CPU {cpu[0]:.2f}% [{cpu[1]:.2f}, {cpu[2]:.2f}] median {x.ov_cpu.median():.2f}  "
+        f"wall {wall[0]:.2f}% [{wall[1]:.2f}, {wall[2]:.2f}]  cycles {cyc[0]:.2f}% [{cyc[1]:.2f}, {cyc[2]:.2f}]  "
+        f"TOST(1%) p={p1:.3f} 90%CI [{lo1:.2f}, {hi1:.2f}]  cycles/CPU-time ratio {cyc[0]/cpu[0]:.2f}  N={len(x)}")
+    gor.append((c, cpu, cyc, wall))
+t = go[(go.hypothesis == "H1") & (go.run_type == "tool_overhead")]
+say(f"perf record process per 1,000 requests: {t.cycles.mean()/1e6:.1f} M cycles, {t.task_clock_ms.mean():.1f} ms")
 
+fig, ax = plt.subplots(figsize=(COL_W, 1.9))
+labels = [f"-c {A.fmt(c).replace('.00', '')}\n(~{2.1e9/c:,.0f}/s)" for c, *_ in gor]
+xg = np.arange(len(gor))
+for k, (idx, lab, color, mk) in enumerate(((1, "CPU time (task-clock)", BLUE, "o"),
+                                           (3, "wall time", GREEN, "s"),
+                                           (2, "cycles (PMU)", ORANGE, "^"))):
+    m = np.array([r_[idx][0] for r_ in gor]); lo = np.array([r_[idx][1] for r_ in gor])
+    hi = np.array([r_[idx][2] for r_ in gor])
+    ax.errorbar(xg + (k - 1) * 0.16, m, yerr=[m - lo, hi - m], fmt=mk, color=color, capsize=2,
+                label=lab, zorder=3)
+ax.axhline(1.0, ls="--", lw=0.8, color=INK)
+ax.text(len(gor) - 0.55, 1.3, "1% budget", fontsize=5.5, color=INK, ha="right")
+ax.set_xticks(xg); ax.set_xticklabels(labels)
+ax.set_ylabel("Go API overhead (%)"); ax.grid(axis="x", visible=False)
+ax.legend(frameon=False, loc="upper left")
+save(fig, "fig_goapi.pdf")
 
-def tost(a, b, frac):
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
-    d = b.mean() - a.mean()
-    delta = frac * a.mean()
-    va, vb = a.var(ddof=1) / len(a), b.var(ddof=1) / len(b)
-    se = np.sqrt(va + vb)
-    dfw = (va + vb) ** 2 / (va ** 2 / (len(a) - 1) + vb ** 2 / (len(b) - 1))
-    p = max(stats.t.sf((d + delta) / se, dfw), stats.t.cdf((d - delta) / se, dfw))
-    tc = stats.t.ppf(0.95, dfw)
-    return p, (d - tc * se) / a.mean() * 100, (d + tc * se) / a.mean() * 100
-
-
-for nm, b in [("H2@100K", h2c), ("H3-on", on.cycles)]:
-    for f in (0.05, 0.10):
-        p, lo, hi = tost(t1.cycles, b, f)
-        say(f"TOST H1 vs {nm} margin={f:.0%}: p={p:.3g} 90%CI of diff=[{lo:.2f}%,{hi:.2f}%]")
-
-# Quantisation audit
-for m, q in [("cycles", 50000), ("cache_misses", 100), ("branch_misses", 100)]:
-    say(f"Quantisation: {m} multiples of {q}: {(tool[m] % q == 0).mean():.3f}; "
-        f"distinct values={tool[m].nunique()}")
-for c in [500000, 1000000]:
-    s = h2[h2.config_c == c].cycles
-    say(f"H2 c={c}: share of windows at <=5 quanta (<=250K cycles) = {(s<=250000).mean():.3f}")
-log.close()
+with open(os.path.join(OUT, "numbers.txt"), "w", encoding="utf-8") as f:
+    f.write("\n".join(NUM) + "\n")
+print(f"\nnumbers -> {os.path.join(OUT, 'numbers.txt')}")

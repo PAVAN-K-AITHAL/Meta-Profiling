@@ -29,6 +29,11 @@ Tests:
       Kruskal-Wallis across workloads
   Go  paired overhead of task-clock / wall time / cycles, TOST at ±1% (and a
       figure of the overhead per period)
+  NMI handler time from the nmi:nmi_handler tracepoint vs uncounted cycles
+      (is "uncounted" really time in the PMU interrupt handler?)
+  H5  sampling mechanism and eBPF profilers at 99/999/4999 Hz: per-sample
+      cost, uncounted share, TOST at 99 Hz, NMI vs hrtimer (Wilcoxon)
+  LC  lifecycle: fixed per-launch cost and steady cost per second (OLS)
   Holm-Bonferroni over every p-value in the report.
 
 Usage:
@@ -151,7 +156,12 @@ class PValues:
 NUMERIC = ["cycles", "cycles_u", "cycles_k", "instructions_u", "cache_misses",
            "branch_misses", "page_faults", "context_switches", "task_clock_ms",
            "duration_ns", "lost_events", "throttle_events", "samples",
-           "requests_served", "depth", "size_mb", "config_c", "iteration"]
+           "requests_served", "depth", "size_mb", "config_c", "iteration",
+           # run_mechanisms.py NMI phase
+           "nmi_count", "nmi_trace_s", "nmi_ns_per_s", "nmi_ns_mean", "nmi_ns_p50",
+           "nmi_ns_p99", "trace_overrun"]
+NMI_COLS = ["nmi_count", "nmi_trace_s", "nmi_ns_per_s", "nmi_ns_mean", "nmi_ns_p50",
+            "nmi_ns_p99", "trace_overrun"]
 
 
 def load(paths):
@@ -178,8 +188,9 @@ def build_windows(df, window_s):
 
     cols = ["cycles", "cycles_u", "cycles_k", "instructions_u", "cache_misses",
             "context_switches"]
+    extra = [c for c in NMI_COLS if c in prof.columns]
     w = prof[KEY_WINDOW + ["depth", "size_mb", "lost_events", "throttle_events",
-                           "samples"] + cols].rename(columns={c: f"p_{c}" for c in cols})
+                           "samples"] + extra + cols].rename(columns={c: f"p_{c}" for c in cols})
     b = base[KEY_BLOCK + cols].rename(columns={c: f"b_{c}" for c in cols})
     t = tool[KEY_WINDOW + ["cycles", "task_clock_ms", "cache_misses"]].rename(
         columns={"cycles": "t_cycles", "task_clock_ms": "t_task_ms",
@@ -209,6 +220,10 @@ def build_windows(df, window_s):
     # so counted cycles / period is the in-window sample count.
     w["samples_file"] = w.samples
     w["samples"] = (w.p_cycles_u + w.p_cycles_k) / w.config_c
+    # H5 samples at a fixed frequency (config_c = Hz): timer- and
+    # frequency-mode sampling delivers config_c samples per second
+    hz = w.hypothesis == "H5"
+    w.loc[hz, "samples"] = w.loc[hz, "config_c"] * window_s
     s = w.samples.where(w.samples > 0)
     w["cyc_per_sample"] = w.user_lost / s
     w["tool_cyc_per_sample"] = w.t_cycles / s
@@ -711,6 +726,187 @@ def figures(w, outdir):
 
 
 # ---------------------------------------------------------------------------
+# Follow-up experiments (run_mechanisms.py)
+# ---------------------------------------------------------------------------
+
+def section_nmi(w, pv):
+    """Handler time measured by the nmi:nmi_handler tracepoint vs uncounted."""
+    x = w[(w.hypothesis == "NMI") & ~w.invalid]
+    if x.empty:
+        return []
+    out = ["## NMI — Is \"uncounted\" the time inside the PMU interrupt handler?", "",
+           "perf's NMI handler was timed with the `nmi:nmi_handler` tracepoint on CPU 6 "
+           "(`delta_ns` = time in the handler function). It is compared with the "
+           "uncounted cycles of the same window, converted to ns at the window's clock rate. "
+           "`delta_ns` excludes NMI entry/exit (PTI CR3 switches, iret), so a ratio "
+           "a little below 100% is expected.", "",
+           "| Config | -c | N | NMIs/s (trace) | Samples/s | Handler mean ns | p50 / p99 ns | "
+           "Handler time, % of core | Uncounted, % of core | Handler / uncounted | Trace overruns |",
+           "|---|---|---|---|---|---|---|---|---|---|---|"]
+    x = x.copy()
+    ghz = x.window_cycles / (WINDOW_S * 1e9)               # cycles per ns
+    x["unc_ns_per_s"] = x.uncounted / WINDOW_S / ghz
+    x["handler_vs_unc"] = 100 * x.nmi_ns_per_s / x.unc_ns_per_s
+    for (g, c), t in x[x.nmi_count.notna()].groupby(["config_g", "config_c"]):
+        out.append(
+            f"| {g} | {fmt(c)} | {len(t)} | {fmt((t.nmi_count / t.nmi_trace_s).mean())} | "
+            f"{fmt(t.samples.mean() / WINDOW_S)} | {ci_str(t.nmi_ns_mean, '', 0)} | "
+            f"{t.nmi_ns_p50.median():.0f} / {t.nmi_ns_p99.median():.0f} | "
+            f"{ci_str(t.nmi_ns_per_s / 1e7, '%', 2)} | {ci_str(t.unc_ns_per_s / 1e7, '%', 2)} | "
+            f"{ci_str(t.handler_vs_unc, '%', 1)} | {int(t.trace_overrun.fillna(0).sum())} |")
+    out.append("")
+    # what the tracepoint itself adds (same period, traced vs not, same block)
+    a = x[(x.config_g == "on_traced") & (x.config_c == 100000)].set_index(["session_id", "iteration"])
+    b = x[(x.config_g == "on") & (x.config_c == 100000)].set_index(["session_id", "iteration"])
+    j = a.join(b, rsuffix="_untraced", how="inner")
+    if len(j) >= 5:
+        d = j.slowdown_pct - j.slowdown_pct_untraced
+        du = 100 * (j.uncounted / j.uncounted_untraced - 1)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            p = stats.wilcoxon(d.dropna()).pvalue
+        pv.add("NMI tracing cost", "-g -c 100K traced vs untraced slowdown", p)
+        out.append(f"Cost of the tracing itself (-g -c 100K, {len(j)} paired windows): slowdown "
+                   f"{ci_str(d, ' pp')} (Wilcoxon p = {fp(p)}); uncounted cycles change "
+                   f"{ci_str(du, '%', 1)}. If the uncounted change is small, the handler times "
+                   f"above describe the untraced runs too.")
+        out.append("")
+    on = x[(x.config_g == "on_traced") & (x.config_c == 100000)]
+    off = x[(x.config_g == "off_traced") & (x.config_c == 100000)]
+    if len(on) and len(off):
+        out.append(f"Handler time with vs without call-graph unwinding (-c 100K): "
+                   f"{on.nmi_ns_mean.mean():.0f} vs {off.nmi_ns_mean.mean():.0f} ns per NMI, "
+                   f"so frame-pointer unwinding of this workload's stack takes "
+                   f"~{on.nmi_ns_mean.mean() - off.nmi_ns_mean.mean():.0f} ns per sample inside the NMI.")
+        out.append("")
+    return out
+
+
+H5_ORDER = ["perf_cycles", "perf_cpuclock", "bcc", "bpftrace"]
+H5_NAMES = {"perf_cycles": "perf -e cycles (PMU NMI)", "perf_cpuclock": "perf -e cpu-clock (hrtimer)",
+            "bcc": "BCC profile (hrtimer + BPF)", "bpftrace": "bpftrace profile:hz (hrtimer + BPF)"}
+
+
+def section_h5(w, pv, margins):
+    x = w[(w.hypothesis == "H5") & ~w.invalid].copy()
+    if x.empty:
+        return []
+    out = ["## H5 — Sampling mechanism and eBPF profilers (frequency mode, -g / stacks)", ""]
+    x["_o"] = x.config_g.map({t: i for i, t in enumerate(H5_ORDER)}).fillna(9)
+    x = x.sort_values(["_o", "config_c"])
+    groups = [((g, f"{int(c)} Hz"), t) for (g, c), t in x.groupby(["config_g", "config_c"], sort=False)]
+    out += summary_table(groups, "Cost per tool and rate (samples = rate × window)")
+    out.append("Prediction: only the PMU-overflow configuration (perf -e cycles) leaves "
+               "uncounted cycles; timer-driven sampling runs its handler with the counters on, "
+               "so its cost appears as counted kernel cycles.")
+    out.append("")
+
+    out += ["### Negligibility at continuous-profiling rate (99 Hz): TOST on slowdown", "",
+            "| Tool | Mean slowdown | 90% CI | " +
+            " | ".join(f"TOST p (Δ={d})" for d in margins) + " |",
+            "|---|---|---|" + "---|" * len(margins)]
+    for tool, t in x[x.config_c == 99].groupby("config_g", sort=False):
+        cells, ci = [], (math.nan, math.nan)
+        for d in margins:
+            p, lo, hi = tost_one_sample(t.slowdown_pct, d)
+            ci = (lo, hi)
+            cells.append(f"{fp(p)} {'✅' if p < 0.05 else '❌'}")
+            pv.add("H5 TOST 99 Hz", f"{tool} slowdown Δ={d}pp", p)
+        out.append(f"| {H5_NAMES.get(tool, tool)} | {t.slowdown_pct.mean():.3f}% | "
+                   f"[{ci[0]:.3f}, {ci[1]:.3f}] | " + " | ".join(cells) + " |")
+    out.append("")
+
+    out += ["### Paired comparisons of cycles lost per sample (same block, same rate)", "",
+            "| Rate | Comparison | Pairs | Δ cycles/sample | Wilcoxon p |", "|---|---|---|---|---|"]
+    for hz in sorted(x.config_c.unique()):
+        r = x[x.config_c == hz].set_index(["session_id", "iteration"])
+        for a, b in (("perf_cycles", "perf_cpuclock"), ("perf_cpuclock", "bcc"),
+                     ("perf_cpuclock", "bpftrace"), ("bcc", "bpftrace")):
+            ra, rb = r[r.config_g == a], r[r.config_g == b]
+            j = ra.join(rb, rsuffix="_b", how="inner")
+            if len(j) < 5:
+                continue
+            d = j.cyc_per_sample - j.cyc_per_sample_b
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                p = stats.wilcoxon(d.dropna()).pvalue
+            pv.add("H5 Wilcoxon", f"{int(hz)} Hz {a} vs {b} cycles/sample", p)
+            out.append(f"| {int(hz)} Hz | {a} − {b} | {len(j)} | {ci_fmt(d)} | {fp(p)} |")
+    out.append("")
+    return out
+
+
+def section_lifecycle(paths, pv):
+    if not paths:
+        return []
+    df = pd.concat([pd.read_csv(p) for p in paths], ignore_index=True)
+    for c in ("duration_s", "wall_s", "rc", "task_clock_ms", "cycles", "instructions"):
+        df[c] = pd.to_numeric(df[c], errors="coerce")
+    bad = df.rc.fillna(1) != 0
+    df = df[~bad]
+    out = ["## Lifecycle — fixed cost of starting and stopping a profiler", "",
+           f"Whole sessions counted by perf stat (profiler process tree on CPU 7); "
+           f"{int(bad.sum())} runs with a non-zero exit code excluded. "
+           "OLS of cost on session length: the intercept is the fixed per-launch cost "
+           "(start-up + shutdown), the slope the steady cost per second of sampling at 99 Hz.", "",
+           "| Tool | N | CPU ms, 1 / 3 / 9 s sessions | Fixed cost, CPU ms [95% CI] | "
+           "Steady cost, CPU ms per s [95% CI] | Fixed cost, cycles | Break-even session length | "
+           "Wall time beyond session |",
+           "|---|---|---|---|---|---|---|---|"]
+    for tool, t in df.groupby("tool"):
+        t = t.dropna(subset=["task_clock_ms"])
+        if t.duration_s.nunique() < 2 or len(t) < 4:
+            continue
+        r = stats.linregress(t.duration_s, t.task_clock_ms)
+        rc = stats.linregress(t.duration_s, t.cycles) if t.cycles.notna().all() else None
+        q = stats.t.ppf(0.975, len(t) - 2)
+        per_s = " / ".join(f"{t[t.duration_s == d].task_clock_ms.mean():.0f}"
+                           for d in sorted(t.duration_s.unique()))
+        be = r.intercept / r.slope if r.slope > 0 else math.nan
+        extra = (t.wall_s - t.duration_s).mean()
+        out.append(f"| {tool} | {len(t)} | {per_s} | {r.intercept:.1f} "
+                   f"[{r.intercept - q*r.intercept_stderr:.1f}, {r.intercept + q*r.intercept_stderr:.1f}] | "
+                   f"{r.slope:.2f} [{r.slope - q*r.stderr:.2f}, {r.slope + q*r.stderr:.2f}] | "
+                   f"{fmt(rc.intercept) if rc else '—'} | {be:.0f} s | {extra:.2f} s |")
+    out.append("")
+    out.append("*Break-even* = session length at which the steady cost equals the fixed "
+               "cost; shorter (or more frequently restarted) sessions are dominated by "
+               "start-up and shutdown.")
+    out.append("")
+    return out
+
+
+def h5_figure(w, outdir):
+    x = w[(w.hypothesis == "H5") & ~w.invalid] if not w.empty else w
+    if x.empty:
+        return []
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    os.makedirs(outdir, exist_ok=True)
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.8))
+    for tool in [t for t in H5_ORDER if t in set(x.config_g)]:
+        g = x[x.config_g == tool]
+        rates = sorted(g.config_c.unique())
+        for ax, col in ((axes[0], "cyc_per_sample"), (axes[1], None)):
+            ms, lo, hi = [], [], []
+            for hz in rates:
+                v = g[g.config_c == hz]
+                y = v[col] if col else 100 * v.uncounted / v.user_lost.where(v.user_lost > 0)
+                m, l, h = boot_ci(y)
+                ms.append(m); lo.append(m - l); hi.append(h - m)
+            ax.errorbar(rates, ms, yerr=[lo, hi], marker="o", capsize=3, label=H5_NAMES[tool])
+    axes[0].set_ylabel("Workload cycles lost per sample")
+    axes[1].set_ylabel("Uncounted share of lost cycles (%)")
+    for ax in axes:
+        ax.set_xscale("log"); ax.set_xlabel("Sampling rate (Hz)"); ax.grid(True, alpha=0.3)
+    axes[0].legend(fontsize=6)
+    fig.tight_layout(); p = os.path.join(outdir, "fig_h5_mechanisms.pdf")
+    fig.savefig(p); plt.close(fig)
+    return [p]
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -720,6 +916,8 @@ def main():
     ap.add_argument("--goapi", nargs="*", default=[], help="CSV(s) from run_hypotheses_goapi.py")
     ap.add_argument("--xcheck", action="append", default=[],
                     help="xcheck CSV from run_paper_experiments.sh (repeatable)")
+    ap.add_argument("--lifecycle", action="append", default=[],
+                    help="lifecycle CSV from run_mechanisms.py (repeatable)")
     ap.add_argument("--output", help="Write the report here (default: print)")
     ap.add_argument("--figures", help="Directory for PDF figures")
     ap.add_argument("--window", type=float, default=5.0,
@@ -733,7 +931,7 @@ def main():
 
     pv = PValues()
     out = ["# Meta-profiling results (two-sided measurement)", ""]
-    sources = args.csv + args.xcheck + args.goapi
+    sources = args.csv + args.xcheck + args.goapi + args.lifecycle
     if sources:
         out.append("Sources: " + ", ".join(f"`{os.path.basename(p)}`" for p in sources))
         out.append("")
@@ -751,10 +949,14 @@ def main():
             out += section_h2(w, pv)
             out += section_h3(w, pv)
             out += section_h1w(w, pv)
+            out += section_nmi(w, pv)
+            out += section_h5(w, pv, margins)
             if args.figures:
                 made += figures(w, args.figures)
+                made += h5_figure(w, args.figures)
     out += section_xcheck(args.xcheck, pv)
     out += section_goapi(goapi, pv, margins)
+    out += section_lifecycle(args.lifecycle, pv)
     if args.figures:
         made += goapi_figure(goapi, args.figures)
     if made:

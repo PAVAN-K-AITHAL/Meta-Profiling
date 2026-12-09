@@ -1,56 +1,78 @@
-H1 paired windows: 999
-H1 tool cycles: mean=2.169e+06 CI95=[2.065e+06,2.279e+06] sd=1.743e+06 cv=0.804 median=1.55e+06 p95=6.3e+06 min=2e+05 max=1.2e+07
-H1 workload cycles: mean=1.001e+10 median=1.001e+10 cv=0.001
-H1 tool branch_misses: mean=3457 CI95=[3233,3681] sd=3603 cv=1.042 median=2300 p95=1.151e+04 min=300 max=2.44e+04
-H1 workload branch_misses: mean=8.984e+05 median=8.13e+05 cv=0.190
-H1 tool cache_misses: mean=4345 CI95=[4149,4552] sd=3221 cv=0.741 median=3100 p95=1.23e+04 min=1600 max=2.2e+04
-H1 workload cache_misses: mean=9.876e+06 median=5.1e+04 cv=1.744
-H1 tool page_faults: mean=144.9 CI95=[143.2,146.4] sd=26.26 cv=0.181 median=148 p95=172 min=1 max=194
-H1 workload page_faults: mean=1.315e+04 median=1110 cv=1.654
-H1 tool context_switches: mean=8.866 CI95=[8.634,9.112] sd=3.83 cv=0.432 median=7 p95=18 min=6 max=25
-H1 workload context_switches: mean=53.44 median=44 cv=1.141
-H4 cycles: mean-of-ratios=0.0216% 90%CI=[0.0207,0.0225] ratio-of-means=0.0216% 90%CI=[0.0208,0.0226] median=0.0155% p95=0.0629% max=0.1199% NI(1%) p=0
-H4 branch_misses: mean-of-ratios=0.3953% 90%CI=[0.3738,0.4168] ratio-of-means=0.3842% 90%CI=[0.3629,0.4058] median=0.2622% p95=1.3550% max=2.8434% NI(1%) p=5.9e-251
-H4 cache_misses: mean-of-ratios=5.2829% 90%CI=[5.0347,5.5312] ratio-of-means=0.0439% 90%CI=[0.0399,0.0487] median=5.7778% p95=13.9292% max=40.9091% NI(1%) p=1
-H4 page_faults: mean-of-ratios=15.2450% 90%CI=[14.5280,15.9619] ratio-of-means=1.1014% 90%CI=[1.0103,1.2071] median=13.3333% p95=33.0428% max=120.4724% NI(1%) p=1
-H4 context_switches: mean-of-ratios=19.4413% 90%CI=[18.9713,19.9113] ratio-of-means=16.5814% 90%CI=[15.5887,17.6489] median=16.6667% p95=40.4762% max=57.1429% NI(1%) p=1
-H1 drift tool cycles: spearman rho=-0.039 p=0.215
-H1 tool cycles lag-1 autocorr=-0.141
-Workload effective clock = 2.0013 GHz
-H2 c=1000: n=1000 mean=3.708e+06 CI=[3.595e+06,3.82e+06] sd=1.796e+06 median=3.45e+06 cs=59.9 cm=8652 bm=5191 pf=121.9
-H2 c=10000: n=1000 mean=3.822e+06 CI=[3.706e+06,3.939e+06] sd=1.858e+06 median=3.6e+06 cs=39.7 cm=8627 bm=5526 pf=128.1
-H2 c=50000: n=1000 mean=2.557e+06 CI=[2.48e+06,2.635e+06] sd=1.242e+06 median=2.35e+06 cs=11.5 cm=4963 bm=3379 pf=143.7
-H2 c=100000: n=1000 mean=2.173e+06 CI=[2.078e+06,2.272e+06] sd=1.596e+06 median=1.65e+06 cs=8.7 cm=4367 bm=3539 pf=141.6
-H2 c=500000: n=1000 mean=4.908e+05 CI=[4.512e+05,5.321e+05] sd=6.591e+05 median=2.5e+05 cs=5.36 cm=935.2 bm=1497 pf=24.85
-H2 c=1000000: n=1000 mean=3.476e+05 CI=[3.266e+05,3.699e+05] sd=3.524e+05 median=2.5e+05 cs=5.11 cm=691.6 bm=1300 pf=12.84
-H2 OLS cycles~1/c: R2=0.158 slope p=1.64e-226
-H2 lack-of-fit F(4,5994)=1032.1 p=0
-H2 log-log elasticity of mean cycles vs frequency=0.360 (R2=0.771)
-H2 spearman cycles vs frequency rho=0.770
-H2 adjacent 1000 vs 10000: mean diff=-1.138e+05 median diff=-5e+04 wilcoxon p=0.0206
-H2 adjacent 10000 vs 50000: mean diff=1.264e+06 median diff=1.15e+06 wilcoxon p=9.24e-92
-H2 adjacent 50000 vs 100000: mean diff=3.842e+05 median diff=6e+05 wilcoxon p=9.23e-30
-H2 adjacent 100000 vs 500000: mean diff=1.682e+06 median diff=1.35e+06 wilcoxon p=6.68e-143
-H2 adjacent 500000 vs 1000000: mean diff=1.433e+05 median diff=0 wilcoxon p=0.000242
-H2 cycles~cs: R2=0.372 slope=5.566e+04
-H3 paired blocks: 1000
-H3 cycles: on=2.083e+06 off=1.046e+06 diff=1.038e+06 CI=[9.334e+05,1.143e+06] inflation=99.2% CI=[88.5,110.6] share=49.8% CI=[46.9,52.5] median diff=5.5e+05 paired-t p=1.6e-69 wilcoxon p=1.16e-98 dz=0.604 P(on>off)=0.790
-H3 branch_misses: on=3365 off=1961 diff=1404 CI=[1191,1624] inflation=71.6% CI=[60.0,83.6] share=41.7% CI=[37.5,45.5] median diff=400 paired-t p=6.39e-34 wilcoxon p=4.19e-25 dz=0.399 P(on>off)=0.596
-H3 cache_misses: on=4502 off=2109 diff=2394 CI=[2189,2606] inflation=113.5% CI=[102.8,124.7] share=53.2% CI=[50.7,55.5] median diff=1400 paired-t p=5.02e-89 wilcoxon p=6.25e-130 dz=0.702 P(on>off)=0.877
-H3 page_faults: on=148 off=102 diff=46.04 CI=[43.72,48.31] inflation=45.1% CI=[42.3,47.9] share=31.1% CI=[29.7,32.4] median diff=61 paired-t p=6.72e-203 wilcoxon p=2.68e-118 dz=1.233 P(on>off)=0.867
-H3 context_switches: on=8.924 off=6.169 diff=2.755 CI=[2.519,3.004] inflation=44.7% CI=[40.6,48.8] share=30.9% CI=[28.9,32.8] median diff=1 paired-t p=1.39e-86 wilcoxon p=1.97e-148 dz=0.690 P(on>off)=0.847
-H3 order effect g=on: first=2.034e+06 second=2.133e+06 MWU p=0.255
-H3 order effect g=off: first=1.039e+06 second=1.052e+06 MWU p=0.314
-wakeup model on: cycles = -1.069e+06 + 3.532e+05*cs R2=0.692 spearman=0.679
-wakeup model off: cycles = -6.459e+05 + 2.742e+05*cs R2=0.084 spearman=0.229
-wakeup model H1: cycles = -1.283e+06 + 3.893e+05*cs R2=0.732 spearman=0.670
-Same-config sessions: H1=2.169e+06 H2@100K=2.173e+06 H3-on=2.083e+06 Kruskal p=1.01e-05
-TOST H1 vs H2@100K margin=5%: p=0.0812 90%CI of diff=[-5.49%,5.86%]
-TOST H1 vs H2@100K margin=10%: p=0.00222 90%CI of diff=[-5.49%,5.86%]
-TOST H1 vs H3-on margin=5%: p=0.381 90%CI of diff=[-9.70%,1.83%]
-TOST H1 vs H3-on margin=10%: p=0.0419 90%CI of diff=[-9.70%,1.83%]
-Quantisation: cycles multiples of 50000: 1.000; distinct values=207
-Quantisation: cache_misses multiples of 100: 1.000; distinct values=206
-Quantisation: branch_misses multiples of 100: 1.000; distinct values=191
-H2 c=500000: share of windows at <=5 quanta (<=250K cycles) = 0.666
-H2 c=1000000: share of windows at <=5 quanta (<=250K cycles) = 0.692
+Session paper_20261128_232001: 1209 valid profiled windows from h1.csv, h1w.csv, h2.csv, h3.csv, h3deep.csv
+Clock (counted u+k cycles in baseline window / 5 s): 2.0968 GHz
+
+== H1: perf record -g -c 100K on dummy_workload
+N = 100
+slowdown % = 9.864 [9.858, 9.869]
+time stolen % = 9.542 [9.538, 9.546];  IPC loss % = 0.356 [0.353, 0.358]
+samples/s = 20065
+perf record process cycles/window = 23.26 M (0.23% of a core)
+kernel counted on CPU6 = 545.4 M; uncounted = 451.7 M
+perf own work total = 1.020 B cycles = 9.73% of a core
+share seen by old method = 2.28%  (underestimate x44)
+uncounted share of lost user cycles = 45.3 [45.3, 45.3]%
+uncounted share of perf's own work = 44.3%
+cycles lost per sample = 9939; perf process cycles/sample = 232
+per-sample cost in us at 2.10 GHz = 4.74 us
+H4 TOST dummy -c100K delta=1.0: p=1, 90% CI [9.859, 9.868]
+H4 TOST dummy -c100K delta=0.5: p=1, 90% CI [9.859, 9.868]
+baseline CV instructions:u = 0.0085%
+conservation |lost-kernel-uncounted|/window: median 0.00000%, max 0.0000%
+stability H1: slowdown 9.864%  (N=100)
+stability H1W: slowdown 9.841%  (N=30)
+stability H2: slowdown 9.835%  (N=50)
+stability H3: slowdown 9.852%  (N=50)
+total windows (all phases, valid): 1209; excluded 1
+
+== H1W cross-workload, -g -c 100K
+dummy_workload   slowdown   9.84%  cyc/sample    9899  tool cyc/sample    229  uncounted share 45.6%  tool core 0.23%  IPC loss 0.37%
+synth_d1_s1      slowdown  10.98%  cyc/sample    9792  tool cyc/sample    200  uncounted share 44.0%  tool core 0.20%  IPC loss 1.73%
+synth_d1_s256    slowdown   9.98%  cyc/sample    9511  tool cyc/sample    262  uncounted share 45.2%  tool core 0.26%  IPC loss 0.90%
+synth_d16_s1     slowdown  12.26%  cyc/sample   11247  tool cyc/sample    448  uncounted share 51.1%  tool core 0.43%  IPC loss 1.79%
+synth_d64_s1     slowdown  16.10%  cyc/sample   15903  tool cyc/sample   1232  uncounted share 65.4%  tool core 1.14%  IPC loss 1.93%
+synth_d120_s1    slowdown  20.14%  cyc/sample   21278  tool cyc/sample   2189  uncounted share 74.1%  tool core 1.93%  IPC loss 2.08%
+synth_d120_s256  slowdown  19.30%  cyc/sample   20893  tool cyc/sample   2193  uncounted share 75.0%  tool core 1.94%  IPC loss 1.41%
+Kruskal-Wallis cyc/sample across 7 workloads: H=204.0, p=2.73e-41
+depth fit (1 MB): cyc/sample = 9704 + 96.54*depth, slope CI [96.30, 96.77], R2=0.9998, p=5.69e-223, n=120
+tool cyc/sample vs depth slope 16.69, R2=0.9998
+per frame in ns: 46.0 ns
+  -> fig_breakdown.pdf
+  -> fig_depth.pdf
+
+== H2 sweep (dummy_workload, -g)
+-c  20000000:     104.8 samples/s  slowdown   0.084%  stolen  0.057%  IPC loss  0.027%  tool core  0.00%  cyc/sample   11417  unc share  56.5%
+-c   2000000:    1045.4 samples/s  slowdown   1.358%  stolen  0.659%  IPC loss  0.703%  tool core  0.01%  cyc/sample   13175  unc share  43.3%
+-c   1000000:    2085.5 samples/s  slowdown   2.628%  stolen  1.225%  IPC loss  1.421%  tool core  0.03%  cyc/sample   12272  unc share  44.2%
+-c    500000:    4153.0 samples/s  slowdown   1.942%  stolen  2.147%  IPC loss -0.210%  tool core  0.05%  cyc/sample   10805  unc share  45.2%
+-c    100000:   20067.3 samples/s  slowdown   9.835%  stolen  9.524%  IPC loss  0.344%  tool core  0.23%  cyc/sample    9920  unc share  45.3%
+-c     50000:   38533.7 samples/s  slowdown  18.216%  stolen 17.204%  IPC loss  1.223%  tool core  0.41%  cyc/sample    9331  unc share  47.3%
+-c     20000:   89266.8 samples/s  slowdown  34.587%  stolen 32.131%  IPC loss  3.765%  tool core  0.67%  cyc/sample    7627  unc share  46.4%
+-c     10000:  152477.2 samples/s  slowdown  63.223%  stolen 58.852%  IPC loss 11.194%  tool core  1.23%  cyc/sample    8173  unc share  46.5%
+-c      7500:  184173.4 samples/s  slowdown  78.716%  stolen 73.559%  IPC loss 20.026%  tool core  1.64%  cyc/sample    8380  unc share  46.5%
+-c      5000:  256155.0 samples/s  slowdown  87.474%  stolen 83.184%  IPC loss 82.999%  tool core 85.18%  cyc/sample    7394  unc share  46.9%
+power fit slowdown ~ samples^b (excl. -c 5K): b=0.849 [0.830, 0.868], R2=0.9450
+power fit perf record cycles: b=0.877 [0.863, 0.892], R2=0.9684
+xcheck -c 100000: implied slowdown 11.04 [10.97, 11.12]%
+xcheck -c 500000: implied slowdown 3.06 [2.95, 3.23]%
+xcheck -c 20000000: implied slowdown 0.18 [0.08, 0.35]%
+counter slowdown synth_d1_s1 (closest to xcheck synth d3 1MB) = 10.98 [10.96, 11.01]%
+  -> fig_h2.pdf
+
+== H3 call-graph modes (-c 100K)
+dummy_workload  off  : slowdown   7.93%  tool core  0.14%  tool cyc/sample    137  unc share  33.4%  N=50
+dummy_workload  on   : slowdown   9.85%  tool core  0.23%  tool cyc/sample    227  unc share  45.3%  N=50
+dummy_workload  lbr  : slowdown  11.17%  tool core  0.35%  tool cyc/sample    355  unc share  53.4%  N=50
+dummy_workload  dwarf: slowdown   9.26%  tool core  6.87%  tool cyc/sample   6991  unc share  43.5%  N=50
+synth_d64_s1    off  : slowdown   8.56%  tool core  0.10%  tool cyc/sample     99  unc share  29.7%  N=50
+synth_d64_s1    on   : slowdown  16.04%  tool core  1.13%  tool cyc/sample   1213  unc share  65.5%  N=50
+synth_d64_s1    lbr  : slowdown  16.69%  tool core  1.15%  tool cyc/sample   1254  unc share  67.0%  N=50
+synth_d64_s1    dwarf: slowdown  10.55%  tool core  9.05%  tool cyc/sample   9194  unc share  42.4%  N=49
+  -> fig_h3.pdf
+
+== Go API (1,000 POST requests per run)
+excluded 0; baseline CPU-time CV 3.81% (N=100)
+-c 20000000: CPU 1.15% [0.28, 2.03] median 0.65  wall 1.20% [0.70, 1.71]  cycles 0.22% [-0.54, 1.00]  TOST(1%) p=0.634 90%CI [0.41, 1.90]  cycles/CPU-time ratio 0.19  N=100
+-c 500000: CPU 4.74% [3.90, 5.60] median 4.33  wall 4.58% [4.04, 5.13]  cycles 2.24% [1.50, 2.99]  TOST(1%) p=1.000 90%CI [4.00, 5.48]  cycles/CPU-time ratio 0.47  N=100
+-c 100000: CPU 15.47% [14.48, 16.45] median 15.68  wall 14.33% [13.81, 14.84]  cycles 7.71% [6.90, 8.54]  TOST(1%) p=1.000 90%CI [14.66, 16.28]  cycles/CPU-time ratio 0.50  N=100
+perf record process per 1,000 requests: 189.9 M cycles, 91.6 ms
+  -> fig_goapi.pdf
