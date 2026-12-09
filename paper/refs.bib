@@ -1,0 +1,239 @@
+% ---------------------------------------------------------------------------
+% Bibliography for "Profiling the Profiler".
+% Entries marked  note = {VERIFY ...}  could not be fully checked against the
+% publisher's page while redrafting; confirm volume/pages before submission.
+% Entries removed from the July draft: Piotrowski (AsiaBSDCon) -- could not be
+% verified and was cited for a claim it does not support; Weaver "ongoing"
+% web page -- replaced by the peer-reviewed ISPASS'15 paper; "Using eBPF for
+% Database Workload Tracing" and arXiv:2304.08569 -- were never cited in text.
+% ---------------------------------------------------------------------------
+
+@inproceedings{anderson1997dcpi,
+  author    = {Jennifer M. Anderson and Lance M. Berc and Jeffrey Dean and Sanjay Ghemawat and Monika R. Henzinger and Shun-Tak A. Leung and Richard L. Sites and Mark T. Vandevoorde and Carl A. Waldspurger and William E. Weihl},
+  title     = {Continuous Profiling: Where Have All the Cycles Gone?},
+  booktitle = {Proc. 16th ACM Symposium on Operating Systems Principles (SOSP)},
+  pages     = {1--14},
+  year      = {1997}
+}
+
+@article{ren2010gwp,
+  author  = {Gang Ren and Eric Tune and Tipp Moseley and Yixin Shi and Silvius Rus and Robert Hundt},
+  title   = {Google-Wide Profiling: A Continuous Profiling Infrastructure for Data Centers},
+  journal = {IEEE Micro},
+  volume  = {30},
+  number  = {4},
+  pages   = {65--79},
+  year    = {2010}
+}
+
+@inproceedings{chen2016autofdo,
+  author    = {Dehao Chen and David Xinliang Li and Tipp Moseley},
+  title     = {{AutoFDO}: Automatic Feedback-Directed Optimization for Warehouse-Scale Applications},
+  booktitle = {Proc. IEEE/ACM International Symposium on Code Generation and Optimization (CGO)},
+  pages     = {12--23},
+  year      = {2016}
+}
+
+@inproceedings{ahn2024blocked,
+  author    = {Minwoo Ahn and Jeongmin Han and Youngjin Kwon and Jinkyu Jeong},
+  title     = {Identifying On-/Off-{CPU} Bottlenecks Together with Blocked Samples},
+  booktitle = {Proc. 18th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  pages     = {893--910},
+  year      = {2024}
+}
+
+@inproceedings{curtsinger2015coz,
+  author    = {Charlie Curtsinger and Emery D. Berger},
+  title     = {{Coz}: Finding Code that Counts with Causal Profiling},
+  booktitle = {Proc. 25th ACM Symposium on Operating Systems Principles (SOSP)},
+  pages     = {184--197},
+  year      = {2015}
+}
+
+@inproceedings{li2025tintin,
+  author    = {Ao Li and Marion Sudvarg and Zihan Li and Sanjoy Baruah and Chris Gill and Ning Zhang},
+  title     = {Tintin: A Unified Hardware Performance Profiling Infrastructure to Uncover and Manage Uncertainty},
+  booktitle = {Proc. 19th USENIX Symposium on Operating Systems Design and Implementation (OSDI)},
+  year      = {2025}
+}
+
+@inproceedings{jia2024trapless,
+  author    = {Jinghao Jia and Michael V. Le and Salman Ahmed and Dan Williams and Hani Jamjoom and Tianyin Xu},
+  title     = {Fast (Trapless) Kernel Probes Everywhere},
+  booktitle = {Proc. USENIX Annual Technical Conference (ATC)},
+  pages     = {379--386},
+  year      = {2024}
+}
+
+@inproceedings{tang2024scaler,
+  author    = {Jiaxun Tang and others},
+  title     = {Scaler: Efficient and Effective Cross Flow Analysis},
+  booktitle = {Proc. 39th IEEE/ACM International Conference on Automated Software Engineering (ASE)},
+  year      = {2024},
+  doi       = {10.1145/3691620.3695473},
+  note      = {VERIFY full author list (arXiv:2409.00854)}
+}
+
+@inproceedings{naas2026ebpfio,
+  author    = {Mohammed Islam Naas and Pierre Olivier and others},
+  title     = {Dissecting Storage {I/O} Tracing Overhead of {eBPF}: A Component-Level Analysis},
+  booktitle = {Proc. 6th Workshop on Challenges and Opportunities of Efficient and Performant Storage Systems (CHEOPS)},
+  pages     = {1--8},
+  year      = {2026},
+  doi       = {10.1145/3805687.3806254},
+  note      = {VERIFY full author list}
+}
+
+@article{gebai2018survey,
+  author  = {Mohamad Gebai and Michel R. Dagenais},
+  title   = {Survey and Analysis of Kernel and Userspace Tracers on {Linux}: Design, Implementation, and Overhead},
+  journal = {ACM Computing Surveys},
+  volume  = {51},
+  number  = {2},
+  year    = {2018},
+  note    = {VERIFY issue/article number}
+}
+
+@inproceedings{weaver2015selfmon,
+  author    = {Vincent M. Weaver},
+  title     = {Self-Monitoring Overhead of the {Linux} perf\_event Performance Counter Interface},
+  booktitle = {Proc. IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS)},
+  pages     = {102--111},
+  year      = {2015}
+}
+
+@inproceedings{weaver2013nondeterminism,
+  author    = {Vincent M. Weaver and Dan Terpstra and Shirley Moore},
+  title     = {Non-Determinism and Overcount on Modern Hardware Performance Counter Implementations},
+  booktitle = {Proc. IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS)},
+  pages     = {215--224},
+  year      = {2013}
+}
+
+@inproceedings{zaparanuks2009accuracy,
+  author    = {Dmitrijs Zaparanuks and Milan Jovic and Matthias Hauswirth},
+  title     = {Accuracy of Performance Counter Measurements},
+  booktitle = {Proc. IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS)},
+  pages     = {23--32},
+  year      = {2009}
+}
+
+@techreport{nowak2014pmu,
+  author      = {Andrzej Nowak and Georgios Bitzes},
+  title       = {The Overhead of Profiling Using {PMU} Hardware Counters},
+  institution = {CERN openlab},
+  year        = {2014},
+  note        = {VERIFY report number}
+}
+
+@inproceedings{mytkowicz2009wrongdata,
+  author    = {Todd Mytkowicz and Amer Diwan and Matthias Hauswirth and Peter F. Sweeney},
+  title     = {Producing Wrong Data Without Doing Anything Obviously Wrong!},
+  booktitle = {Proc. 14th International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS)},
+  pages     = {265--276},
+  year      = {2009}
+}
+
+@inproceedings{mytkowicz2010profilers,
+  author    = {Todd Mytkowicz and Amer Diwan and Matthias Hauswirth and Peter F. Sweeney},
+  title     = {Evaluating the Accuracy of {Java} Profilers},
+  booktitle = {Proc. 31st ACM SIGPLAN Conference on Programming Language Design and Implementation (PLDI)},
+  pages     = {187--197},
+  year      = {2010}
+}
+
+@inproceedings{georges2007rigorous,
+  author    = {Andy Georges and Dries Buytaert and Lieven Eeckhout},
+  title     = {Statistically Rigorous {Java} Performance Evaluation},
+  booktitle = {Proc. 22nd ACM SIGPLAN Conference on Object-Oriented Programming, Systems, Languages, and Applications (OOPSLA)},
+  pages     = {57--76},
+  year      = {2007}
+}
+
+@inproceedings{kalibera2013rigorous,
+  author    = {Tomas Kalibera and Richard Jones},
+  title     = {Rigorous Benchmarking in Reasonable Time},
+  booktitle = {Proc. ACM SIGPLAN International Symposium on Memory Management (ISMM)},
+  pages     = {63--74},
+  year      = {2013}
+}
+
+@inproceedings{hoefler2015scientific,
+  author    = {Torsten Hoefler and Roberto Belli},
+  title     = {Scientific Benchmarking of Parallel Computing Systems: Twelve Ways to Tell the Masses When Reporting Performance Results},
+  booktitle = {Proc. International Conference for High Performance Computing, Networking, Storage and Analysis (SC)},
+  pages     = {73:1--73:12},
+  year      = {2015}
+}
+
+@inproceedings{barrett2017warmup,
+  author    = {Edd Barrett and Carl Friedrich Bolz-Tereick and Rebecca Killick and Sarah Mount and Laurence Tratt},
+  title     = {Virtual Machine Warmup Blows Hot and Cold},
+  booktitle = {Proc. ACM SIGPLAN Conference on Object-Oriented Programming, Systems, Languages, and Applications (OOPSLA)},
+  pages     = {52:1--52:27},
+  year      = {2017}
+}
+
+@article{schuirmann1987tost,
+  author  = {Donald J. Schuirmann},
+  title   = {A Comparison of the Two One-Sided Tests Procedure and the Power Approach for Assessing the Equivalence of Average Bioavailability},
+  journal = {Journal of Pharmacokinetics and Biopharmaceutics},
+  volume  = {15},
+  number  = {6},
+  pages   = {657--680},
+  year    = {1987}
+}
+
+@article{lakens2017equivalence,
+  author  = {Dani{\"e}l Lakens},
+  title   = {Equivalence Tests: A Practical Primer for $t$ Tests, Correlations, and Meta-Analyses},
+  journal = {Social Psychological and Personality Science},
+  volume  = {8},
+  number  = {4},
+  pages   = {355--362},
+  year    = {2017}
+}
+
+@article{holm1979,
+  author  = {Sture Holm},
+  title   = {A Simple Sequentially Rejective Multiple Test Procedure},
+  journal = {Scandinavian Journal of Statistics},
+  volume  = {6},
+  number  = {2},
+  pages   = {65--70},
+  year    = {1979}
+}
+
+@book{gregg2020sysperf,
+  author    = {Brendan Gregg},
+  title     = {Systems Performance: Enterprise and the Cloud},
+  edition   = {2nd},
+  publisher = {Addison-Wesley},
+  year      = {2020}
+}
+
+@book{gregg2019bpf,
+  author    = {Brendan Gregg},
+  title     = {{BPF} Performance Tools},
+  publisher = {Addison-Wesley},
+  year      = {2019}
+}
+
+@misc{linux_perf_event_open,
+  author       = {{Linux man-pages project}},
+  title        = {perf\_event\_open(2) -- {Linux} Programmer's Manual},
+  howpublished = {\url{https://man7.org/linux/man-pages/man2/perf_event_open.2.html}}
+}
+
+@misc{linux_sysctl_kernel,
+  author       = {{The Linux Kernel documentation}},
+  title        = {Documentation for /proc/sys/kernel/ (perf\_event\_max\_sample\_rate, perf\_cpu\_time\_max\_percent)},
+  howpublished = {\url{https://docs.kernel.org/admin-guide/sysctl/kernel.html}}
+}
+
+@misc{mcvoy1996lmbench,
+  author       = {Larry McVoy and Carl Staelin},
+  title        = {lmbench: Portable Tools for Performance Analysis},
+  howpublished = {Proc. USENIX Annual Technical Conference},
+  year         = {1996}
+}

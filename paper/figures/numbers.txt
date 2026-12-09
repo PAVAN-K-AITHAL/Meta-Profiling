@@ -1,0 +1,56 @@
+H1 paired windows: 999
+H1 tool cycles: mean=2.169e+06 CI95=[2.065e+06,2.279e+06] sd=1.743e+06 cv=0.804 median=1.55e+06 p95=6.3e+06 min=2e+05 max=1.2e+07
+H1 workload cycles: mean=1.001e+10 median=1.001e+10 cv=0.001
+H1 tool branch_misses: mean=3457 CI95=[3233,3681] sd=3603 cv=1.042 median=2300 p95=1.151e+04 min=300 max=2.44e+04
+H1 workload branch_misses: mean=8.984e+05 median=8.13e+05 cv=0.190
+H1 tool cache_misses: mean=4345 CI95=[4149,4552] sd=3221 cv=0.741 median=3100 p95=1.23e+04 min=1600 max=2.2e+04
+H1 workload cache_misses: mean=9.876e+06 median=5.1e+04 cv=1.744
+H1 tool page_faults: mean=144.9 CI95=[143.2,146.4] sd=26.26 cv=0.181 median=148 p95=172 min=1 max=194
+H1 workload page_faults: mean=1.315e+04 median=1110 cv=1.654
+H1 tool context_switches: mean=8.866 CI95=[8.634,9.112] sd=3.83 cv=0.432 median=7 p95=18 min=6 max=25
+H1 workload context_switches: mean=53.44 median=44 cv=1.141
+H4 cycles: mean-of-ratios=0.0216% 90%CI=[0.0207,0.0225] ratio-of-means=0.0216% 90%CI=[0.0208,0.0226] median=0.0155% p95=0.0629% max=0.1199% NI(1%) p=0
+H4 branch_misses: mean-of-ratios=0.3953% 90%CI=[0.3738,0.4168] ratio-of-means=0.3842% 90%CI=[0.3629,0.4058] median=0.2622% p95=1.3550% max=2.8434% NI(1%) p=5.9e-251
+H4 cache_misses: mean-of-ratios=5.2829% 90%CI=[5.0347,5.5312] ratio-of-means=0.0439% 90%CI=[0.0399,0.0487] median=5.7778% p95=13.9292% max=40.9091% NI(1%) p=1
+H4 page_faults: mean-of-ratios=15.2450% 90%CI=[14.5280,15.9619] ratio-of-means=1.1014% 90%CI=[1.0103,1.2071] median=13.3333% p95=33.0428% max=120.4724% NI(1%) p=1
+H4 context_switches: mean-of-ratios=19.4413% 90%CI=[18.9713,19.9113] ratio-of-means=16.5814% 90%CI=[15.5887,17.6489] median=16.6667% p95=40.4762% max=57.1429% NI(1%) p=1
+H1 drift tool cycles: spearman rho=-0.039 p=0.215
+H1 tool cycles lag-1 autocorr=-0.141
+Workload effective clock = 2.0013 GHz
+H2 c=1000: n=1000 mean=3.708e+06 CI=[3.595e+06,3.82e+06] sd=1.796e+06 median=3.45e+06 cs=59.9 cm=8652 bm=5191 pf=121.9
+H2 c=10000: n=1000 mean=3.822e+06 CI=[3.706e+06,3.939e+06] sd=1.858e+06 median=3.6e+06 cs=39.7 cm=8627 bm=5526 pf=128.1
+H2 c=50000: n=1000 mean=2.557e+06 CI=[2.48e+06,2.635e+06] sd=1.242e+06 median=2.35e+06 cs=11.5 cm=4963 bm=3379 pf=143.7
+H2 c=100000: n=1000 mean=2.173e+06 CI=[2.078e+06,2.272e+06] sd=1.596e+06 median=1.65e+06 cs=8.7 cm=4367 bm=3539 pf=141.6
+H2 c=500000: n=1000 mean=4.908e+05 CI=[4.512e+05,5.321e+05] sd=6.591e+05 median=2.5e+05 cs=5.36 cm=935.2 bm=1497 pf=24.85
+H2 c=1000000: n=1000 mean=3.476e+05 CI=[3.266e+05,3.699e+05] sd=3.524e+05 median=2.5e+05 cs=5.11 cm=691.6 bm=1300 pf=12.84
+H2 OLS cycles~1/c: R2=0.158 slope p=1.64e-226
+H2 lack-of-fit F(4,5994)=1032.1 p=0
+H2 log-log elasticity of mean cycles vs frequency=0.360 (R2=0.771)
+H2 spearman cycles vs frequency rho=0.770
+H2 adjacent 1000 vs 10000: mean diff=-1.138e+05 median diff=-5e+04 wilcoxon p=0.0206
+H2 adjacent 10000 vs 50000: mean diff=1.264e+06 median diff=1.15e+06 wilcoxon p=9.24e-92
+H2 adjacent 50000 vs 100000: mean diff=3.842e+05 median diff=6e+05 wilcoxon p=9.23e-30
+H2 adjacent 100000 vs 500000: mean diff=1.682e+06 median diff=1.35e+06 wilcoxon p=6.68e-143
+H2 adjacent 500000 vs 1000000: mean diff=1.433e+05 median diff=0 wilcoxon p=0.000242
+H2 cycles~cs: R2=0.372 slope=5.566e+04
+H3 paired blocks: 1000
+H3 cycles: on=2.083e+06 off=1.046e+06 diff=1.038e+06 CI=[9.334e+05,1.143e+06] inflation=99.2% CI=[88.5,110.6] share=49.8% CI=[46.9,52.5] median diff=5.5e+05 paired-t p=1.6e-69 wilcoxon p=1.16e-98 dz=0.604 P(on>off)=0.790
+H3 branch_misses: on=3365 off=1961 diff=1404 CI=[1191,1624] inflation=71.6% CI=[60.0,83.6] share=41.7% CI=[37.5,45.5] median diff=400 paired-t p=6.39e-34 wilcoxon p=4.19e-25 dz=0.399 P(on>off)=0.596
+H3 cache_misses: on=4502 off=2109 diff=2394 CI=[2189,2606] inflation=113.5% CI=[102.8,124.7] share=53.2% CI=[50.7,55.5] median diff=1400 paired-t p=5.02e-89 wilcoxon p=6.25e-130 dz=0.702 P(on>off)=0.877
+H3 page_faults: on=148 off=102 diff=46.04 CI=[43.72,48.31] inflation=45.1% CI=[42.3,47.9] share=31.1% CI=[29.7,32.4] median diff=61 paired-t p=6.72e-203 wilcoxon p=2.68e-118 dz=1.233 P(on>off)=0.867
+H3 context_switches: on=8.924 off=6.169 diff=2.755 CI=[2.519,3.004] inflation=44.7% CI=[40.6,48.8] share=30.9% CI=[28.9,32.8] median diff=1 paired-t p=1.39e-86 wilcoxon p=1.97e-148 dz=0.690 P(on>off)=0.847
+H3 order effect g=on: first=2.034e+06 second=2.133e+06 MWU p=0.255
+H3 order effect g=off: first=1.039e+06 second=1.052e+06 MWU p=0.314
+wakeup model on: cycles = -1.069e+06 + 3.532e+05*cs R2=0.692 spearman=0.679
+wakeup model off: cycles = -6.459e+05 + 2.742e+05*cs R2=0.084 spearman=0.229
+wakeup model H1: cycles = -1.283e+06 + 3.893e+05*cs R2=0.732 spearman=0.670
+Same-config sessions: H1=2.169e+06 H2@100K=2.173e+06 H3-on=2.083e+06 Kruskal p=1.01e-05
+TOST H1 vs H2@100K margin=5%: p=0.0812 90%CI of diff=[-5.49%,5.86%]
+TOST H1 vs H2@100K margin=10%: p=0.00222 90%CI of diff=[-5.49%,5.86%]
+TOST H1 vs H3-on margin=5%: p=0.381 90%CI of diff=[-9.70%,1.83%]
+TOST H1 vs H3-on margin=10%: p=0.0419 90%CI of diff=[-9.70%,1.83%]
+Quantisation: cycles multiples of 50000: 1.000; distinct values=207
+Quantisation: cache_misses multiples of 100: 1.000; distinct values=206
+Quantisation: branch_misses multiples of 100: 1.000; distinct values=191
+H2 c=500000: share of windows at <=5 quanta (<=250K cycles) = 0.666
+H2 c=1000000: share of windows at <=5 quanta (<=250K cycles) = 0.692

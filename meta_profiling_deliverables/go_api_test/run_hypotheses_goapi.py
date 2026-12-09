@@ -88,7 +88,10 @@ def get_api_pid():
 
 
 def hey_cmd(n):
-    return f"hey -n {n} -c {CONCURRENCY} -q 500 {API_URL}"
+    # /compute is registered as POST only (microservice/main.go). Without -m POST
+    # hey sends GET and every request is rejected with 405 before any work runs.
+    # Superseded by suite/ (E3), which also checks that every response is 200.
+    return f"hey -n {n} -c {CONCURRENCY} -q 500 -m POST {API_URL}"
 
 
 def send_requests(n):

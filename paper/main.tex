@@ -1,0 +1,702 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+
+% Items that must be replaced once the perf-stat re-run (Sec. VII) completes.
+\newcommand{\pending}[1]{\textcolor{red}{[\textbf{Pending:} #1]}}
+\newcommand{\perfrec}{\texttt{perf record}}
+\newcommand{\perfstat}{\texttt{perf stat}}
+
+\begin{document}
+
+\title{Profiling the Profiler: A Meta-Profiling Methodology\\and a 12,000-Window Study of \texttt{perf record}'s Own Cost}
+
+\author{
+\IEEEauthorblockN{Pavan K Aithal, P Rishikesh, N Parthiv Kumar, P Vishnupranav Reddy, Prafullata Kiran Auradkar}
+\IEEEauthorblockA{Department of Computer Science and Engineering, PES University, Bengaluru, India\\
+\{pavanaithal333, rishikesh.23p, nparthivkumar2023, vishnupranav1710\}@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Continuous profiling is routinely left running in production on the
+strength of the claim that it is ``low overhead'', yet that claim usually
+rests on a single aggregate percentage that mixes where the cost is paid,
+and on a measuring instrument whose own footprint goes unexamined. We
+present a meta-profiling methodology (instrumentation of instrumentation)
+that places the workload, the profiler under test, and the outer measuring
+instrument (the ``ruler'') on separate isolated cores, with the ruler on a
+different socket and last-level cache. We make explicit which components of
+profiler cost a given ruler can and cannot see. We use the testbed to test
+four pre-specified hypotheses about \perfrec{} with formal statistics:
+paired tests, lack-of-fit tests, and equivalence/non-inferiority tests.
+Over 9,000 profiler windows and 2,997 baseline windows (1,000 replicates
+per configuration), the \perfrec{} process consumed $2.17$\,M cycles per
+5\,s window at \texttt{-g -c 100K}, i.e.\ $0.022\%$ (90\% CI upper bound
+$0.023\%$) of the co-located workload's cycles. Profiler cost does not
+scale linearly with sampling rate: a $1000\times$ rate increase raised cost
+only $10.7\times$ (elasticity $0.36$), with a plateau between
+\texttt{-c 1K} and \texttt{-c 10K}. Call-graph recording doubled the
+profiler process's cost ($+99\%$, 95\% CI $[88, 111]\%$), and wake-up
+count alone explained 73\% of cycle variance. An audit of our own ruler
+found three ways it biases results: overflow quantization, coupling of
+ruler interrupts into the profiler's input, and a ratio-estimator artifact
+that alone flips the verdict on cache misses from ``negligible'' to ``5\%''.
+We report these lessons as a contribution and describe the corrected
+counting-mode ruler.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Profiling overhead, perf, eBPF, meta-profiling, observer effect, equivalence testing, performance counters
+\end{IEEEkeywords}
+
+% ===========================================================================
+\section{Introduction}
+% ===========================================================================
+
+Sampling profilers, tracers, and hardware-counter samplers now run
+continuously across production fleets, feeding flame graphs, feedback-directed
+optimization~\cite{chen2016autofdo}, and causal profilers~\cite{curtsinger2015coz,ahn2024blocked}.
+This practice is defensible only if the instrumentation is cheap enough not to
+distort the system it observes~\cite{gregg2020sysperf}. Whether overhead exists
+is not in question: every sample costs an interrupt, a ring-buffer write, and
+eventually a user-space copy. The useful questions are \emph{how much},
+\emph{where it is paid}, \emph{what drives it}, and \emph{whether the
+``negligible'' verdict survives a test that can actually establish negligibility}.
+
+Fleet operators have long targeted overhead budgets of a few percent or
+less~\cite{anderson1997dcpi,ren2010gwp}. Those budgets come from operational
+telemetry, not from a controlled experiment that a third party can
+falsify. We see three recurring weaknesses in how overhead is reported.
+
+\textbf{(1) One number for several costs.} A single delta between
+instrumented and uninstrumented runs merges cost paid on the
+\emph{workload's} CPU (the overflow interrupt and in-kernel stack walk), cost
+paid by the \emph{profiler process} (draining and writing samples), and
+one-off \emph{startup} cost (symbol and process-map synthesis). These scale
+with different knobs, so the merged number cannot guide configuration.
+
+\textbf{(2) Statistics that cannot support the claim.} A non-significant
+difference test is routinely read as ``no overhead''. Failing to reject a
+null of no difference is not evidence of equivalence; establishing
+negligibility needs an equivalence or non-inferiority test against a stated
+margin~\cite{schuirmann1987tost,lakens2017equivalence}. Benchmarking practice
+in systems has repeatedly shown that unreported variance and uncontrolled
+confounds can reverse conclusions~\cite{georges2007rigorous,mytkowicz2009wrongdata,kalibera2013rigorous,hoefler2015scientific}.
+
+\textbf{(3) The ruler is not audited.} The tool used to measure the profiler
+(a wrapper around \perfstat{}, an eBPF counter, a timer) itself consumes
+cycles, fires interrupts, and occupies PMU counters. When the quantity of
+interest is a fraction of a percent, the ruler's own footprint and resolution
+can be of the same order~\cite{weaver2013nondeterminism,zaparanuks2009accuracy}.
+
+\textbf{Contributions.} This paper makes four contributions:
+\begin{enumerate}
+\item A three-layer, NUMA-aware \emph{meta-profiling} testbed, together with an
+explicit cost-accounting model (Sec.~\ref{sec:model}) that states which
+components of profiler cost a given ruler placement captures and which it
+cannot see.
+\item A pre-specified, falsifiable hypothesis framework (H1--H4) and a
+1,000-replicate-per-configuration campaign (11,997 measurement windows over
+29\,h) that tests it with paired tests, lack-of-fit tests, bootstrap
+intervals, and non-inferiority/equivalence tests.
+\item Mechanism-level findings for \perfrec{}: cost is driven by profiler
+wake-ups rather than by sampling rate directly, its response to sampling
+period is strongly sub-linear with a plateau, and call-graph recording
+doubles the profiler process's own cost.
+\item A \emph{ruler audit}: three concrete ways our own first-generation
+eBPF ruler biased or limited the results. Practitioners repeating such
+studies will face the same pitfalls, and the audit motivates the
+counting-mode ruler we describe.
+\end{enumerate}
+
+\textbf{Scope.} All quantitative results in this version come from a
+memory-bound microbenchmark on one dual-socket Broadwell-EP server, measured
+with the first-generation eBPF ruler. The production-workload test (H4 on a Go
+REST service) and the cross-workload test (H1) are designed and implemented
+but not yet run at scale. We state this wherever it limits a claim.
+
+% ===========================================================================
+\section{Background: Where \texttt{perf record} Pays}
+\label{sec:model}
+% ===========================================================================
+
+In sampling mode, \perfrec{} opens a PMU event with an overflow period $c$
+(\texttt{-c})~\cite{linux_perf_event_open}. Each overflow raises a
+non-maskable interrupt (NMI) on the CPU where the event counts. The kernel
+handler formats a sample and appends it to a per-CPU, memory-mapped ring
+buffer, and with \texttt{-g} it also walks the call stack (frame pointers by
+default) and appends the call chain. When the buffer passes a watermark, the
+kernel wakes the user-space \perfrec{} process, which copies the data and
+writes it to \texttt{perf.data}. At start-up, \perfrec{} also synthesizes
+metadata: it reads \texttt{/proc/kallsyms} and walks \texttt{/proc/<pid>/}
+for existing tasks. The kernel throttles sampling when interrupt time
+exceeds a budget (\texttt{perf\_event\_max\_sample\_rate},
+\texttt{perf\_cpu\_time\_max\_percent})~\cite{linux_sysctl_kernel}.
+
+We therefore decompose the total cost of running \perfrec{} for a window
+$T$ as
+\begin{equation}
+\begin{split}
+C ={}& \underbrace{N_s\,(c_{\mathrm{nmi}} + g\,c_{\mathrm{unw}}) + C_{\mathrm{poll}}}_{\text{on workload CPU}}\\[2pt]
+     &+ \underbrace{N_w\,c_{\mathrm{wake}} + B\,c_{\mathrm{copy}}}_{\text{on profiler CPU}}
+      + \underbrace{C_{\mathrm{start}}}_{\text{per launch}},
+\end{split}
+\label{eq:model}
+\end{equation}
+where $N_s$ is the number of samples, $g\in\{0,1\}$ indicates \texttt{-g},
+$C_{\mathrm{poll}}$ is cache and TLB pollution inflicted on the workload,
+$N_w$ is the number of profiler wake-ups, and $B$ the bytes drained.
+$C_{\mathrm{start}}$ is paid once per profiler launch.
+
+\textbf{What our ruler sees.} The outer ruler in this study counts events
+attributed to the \perfrec{} \emph{process}, which runs on its own CPU.
+It therefore measures the \emph{profiler-CPU term}
+$N_w c_{\mathrm{wake}} + B c_{\mathrm{copy}}$ (plus residual start-up work
+that leaks into the window). It does \emph{not} see the NMI and unwinding
+cost, which executes in interrupt context on the workload's CPU, nor
+the workload slowdown due to pollution. Both are measurable with a
+workload-side ruler (Sec.~\ref{sec:future}). All ``overhead'' figures
+below should be read as the profiler process's own resource consumption.
+This is the cost an operator pays for the profiler's own cores and cgroup;
+it is not the slowdown experienced by the application.
+
+% ===========================================================================
+\section{Related Work}
+% ===========================================================================
+
+\textbf{Continuous profiling in production.} DCPI~\cite{anderson1997dcpi}
+established low-overhead continuous sampling, and Google-Wide
+Profiling~\cite{ren2010gwp} scaled it to a fleet, reporting overhead from
+operational telemetry under strict budgets. AutoFDO~\cite{chen2016autofdo}
+consumes such profiles for optimization. These systems motivate our question
+but do not attempt isolated, falsifiable overhead measurement.
+
+\textbf{Cost of specific mechanisms.} Weaver~\cite{weaver2015selfmon}
+measured the latency of perf\_event start/stop/read operations for
+self-monitoring. Nowak and Bitzes~\cite{nowak2014pmu} measured PMU profiling
+overhead on HEP workloads. Tintin~\cite{li2025tintin} treats counter
+multiplexing error as uncertainty that it measures at run time and schedules
+to minimize. Jia et al.~\cite{jia2024trapless} remove the trap from kernel
+probes, reporting roughly $10\times$ faster probes. Naas et
+al.~\cite{naas2026ebpfio} decompose eBPF storage-tracing overhead into
+stages (loading, event construction, commit, user-space retrieval) and find it
+strongly workload-dependent. Gebai and Dagenais~\cite{gebai2018survey}
+survey the design and overhead of Linux tracers. Ahn et
+al.~\cite{ahn2024blocked} (bperf, BCOZ) and Scaler~\cite{tang2024scaler}
+show that profiler cost depends on implementation choices. Our study is
+closest in spirit to the stage-level decomposition of~\cite{naas2026ebpfio},
+applied to a sampling profiler. It differs in isolating and auditing the
+ruler, and in backing ``negligible'' with a formal test.
+
+\textbf{Measurement validity.} Hardware counters exhibit non-determinism and
+overcount~\cite{weaver2013nondeterminism,zaparanuks2009accuracy}. Mytkowicz
+et al.\ showed that innocuous setup changes bias results~\cite{mytkowicz2009wrongdata}
+and that profilers disagree~\cite{mytkowicz2010profilers}. Rigorous
+benchmarking requires confidence intervals, repetition at the right
+level, and attention to warm-up~\cite{georges2007rigorous,kalibera2013rigorous,hoefler2015scientific,barrett2017warmup}.
+For negligibility claims we follow the equivalence-testing
+literature~\cite{schuirmann1987tost,lakens2017equivalence}.
+
+% ===========================================================================
+\section{Methodology}
+% ===========================================================================
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  % Column is 8.89 cm: 3 boxes x 1.89 cm + gaps 0.75 + 1.35 cm + socket
+  % padding 2 x 0.21 cm = 8.19 cm. All boxes share one height, so their
+  % south anchors line up for the baseline arrow.
+  core/.style={draw, rounded corners=2pt, text width=1.75cm, inner sep=2pt,
+               minimum height=1.6cm, align=center, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  darr/.style={-{Stealth[length=2mm]}, thick, dashed}
+]
+\node[core] (wl) {\textbf{CPU 6} (L1)\\workload\\\texttt{lat\_mem\_rd}\\[2pt]
+  \tiny\itshape\color{red!70!black}NMI + unwind:\\not captured};
+\node[core, right=0.75cm of wl] (pr) {\textbf{CPU 7} (L2)\\profiler\\\texttt{perf record}\\[2pt]
+  \tiny\itshape\color{green!40!black}wake-up, copy,\\write: captured};
+\node[core, right=1.35cm of pr] (ru) {\textbf{CPU 14} (L3)\\outer ruler\\eBPF counter};
+\begin{scope}[on background layer]
+\node[draw, fill=blue!6, rounded corners=3pt, inner sep=6pt, fit=(wl)(pr),
+      label={[font=\scriptsize]above:Socket 0, shared 20\,MiB LLC}] (s0) {};
+\node[draw, fill=orange!8, rounded corners=3pt, inner sep=6pt, fit=(ru),
+      label={[font=\scriptsize]above:Socket 1}] (s1) {};
+\end{scope}
+\draw[arr] (wl.east) -- node[above, font=\tiny, align=center]{ring\\buf.} (pr.west);
+\draw[darr] (ru.west) -- node[above, font=\tiny, align=center]{counts\\PID} (pr.east);
+% baseline run: routed below both socket boxes so it crosses no text
+\draw[darr] (ru.south) -- ++(0,-0.6)
+  -| node[pos=0.25, below, font=\tiny]{baseline run (profiler off)} (wl.south);
+\end{tikzpicture}
+\caption{Three-layer meta-profiling testbed. The ruler runs on a different
+socket and LLC from the workload and the profiler under test. With the ruler
+attached to the profiler's process, only the profiler-CPU terms of
+Eq.~\eqref{eq:model} are observed.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Testbed and isolation}
+Experiments ran on a dual-socket Intel Xeon E5-2620\,v4 (Broadwell-EP,
+2.10\,GHz, $2\times8$ cores, Hyper-Threading on, 20\,MiB L3 per socket).
+The kernel was booted with \texttt{isolcpus=6,7,14,15}. Our hardening
+script disables Turbo Boost and ASLR, sets Transparent Huge Pages to
+\texttt{never}, selects the \texttt{performance} governor, steers IRQs to
+non-isolated CPUs, and stops NTP. No per-session record of its execution was
+preserved for this campaign \pending{confirm hardening was applied}. The HT
+siblings of the isolated cores (CPUs 22, 23, 30, 31) were \emph{not} removed
+from the scheduler, which we treat as a threat (Sec.~\ref{sec:threats}). Fig.~\ref{fig:arch} shows the layer placement. The
+workload (Layer~1) and the profiler (Layer~2) deliberately share the Socket-0
+LLC, as they would in deployment. The ruler (Layer~3) sits on Socket~1, so its
+cache footprint cannot pollute the L3 of the measured layers.
+
+\subsection{Layers}
+\textbf{Workload.} LMbench \texttt{lat\_mem\_rd -t 128M 512}~\cite{mcvoy1996lmbench}
+in an endless loop pinned to CPU~6. This pointer-chasing benchmark sweeps
+array sizes from L1-resident up to 128\,MiB. It is therefore cache-hierarchy
+sensitive but \emph{not stationary}: its miss rate depends on the phase of the
+sweep (Sec.~\ref{sec:h4}). The workload CPU accumulated
+$10.006\times10^9$ cycles per 5\,s window (CV $0.15\%$).
+
+\textbf{Profiler under test.} \texttt{perf record [-g] -e cycles:k -c $P$ -C 6},
+pinned to CPU~7, with $P \in \{10^3, 10^4, 5{\times}10^4, 10^5,
+5{\times}10^5, 10^6\}$. The event counts \emph{kernel-mode} cycles on CPU~6.
+The sample stream is therefore driven by the kernel activity on that CPU (page
+faults, timer and other interrupts), not by the user-space pointer chase.
+We return to this choice in Sec.~\ref{sec:threats}.
+
+\textbf{Outer ruler.} A bpftrace program attached hardware-overflow and
+software-tracepoint probes, filtered in BPF by PID \emph{and} CPU, to count
+\perfrec{}'s cycles, cache misses, and branch misses (overflow periods
+$5{\times}10^4$, $100$, and $100$ events, with counts reconstructed as
+overflows $\times$ period). It counted page faults and context switches
+exactly. Workload baselines used a CPU-filtered variant on CPU~6 (periods
+$10^5$, $10^3$, $10^3$), taken while no profiler was running.
+
+\subsection{Protocol}
+Each measurement is a 5\,s window. Each H1 iteration measured a workload
+baseline, then launched \perfrec{}, waited 1\,s for start-up to settle,
+measured the profiler process for 5\,s, and stopped it with SIGINT. H2 and H3
+used a \emph{randomized block} design. Each block took one workload baseline,
+then ran every configuration (six periods for H2; with and without
+\texttt{-g} for H3) in a freshly shuffled order, with 1--2\,s cool-downs. We
+ran 1,000 iterations/blocks per hypothesis: 9,000 profiler windows and 2,997
+baseline windows (one baseline per hypothesis failed), collected
+consecutively over 29\,h (H1: 4.4\,h; H2: 17.6\,h; H3: 7.1\,h).
+
+\subsection{Hypotheses and pre-specified analyses}
+\textbf{H1 (constant absolute cost).} At fixed configuration
+(\texttt{-g -c 100K}), the profiler's absolute cost does not depend on the
+workload. \emph{Test:} Welch's ANOVA across workloads, plus TOST with a
+$\pm10\%$ margin.
+
+\textbf{H2 (linear scaling).} Profiler cost is linear in sampling frequency
+$1/c$. \emph{Test:} OLS on $1/c$ with a lack-of-fit $F$ test using the
+replicate pure error, plus paired Wilcoxon tests between adjacent periods
+within blocks.
+
+\textbf{H3 (call-graph dominance).} \texttt{-g} accounts for at least half
+of the profiler's cost. \emph{Test:} paired $t$ and Wilcoxon signed-rank tests
+within blocks. The share $1-\bar C_{\text{off}}/\bar C_{\text{on}}$ is
+reported with a percentile-bootstrap CI (10,000 resamples).
+
+\textbf{H4 (negligibility).} The profiler's cost is below 1\% of the
+workload's. Because the ratio $R=C_{\text{tool}}/C_{\text{wl}}$ is
+non-negative, the relevant hypothesis is one-sided, so we use a
+\emph{non-inferiority} test of $H_0\colon \mathbb{E}[R]\ge\Delta$ against
+$H_1\colon \mathbb{E}[R]<\Delta$, with $\Delta=1\%$. This is one of
+the two one-sided tests of TOST~\cite{schuirmann1987tost}. A
+$100(1-2\alpha)\%$ CI whose upper bound lies below $\Delta$ is equivalent.
+For the application-level variant (cost with versus without profiler) the
+difference can be negative and a full two-sided TOST applies.
+
+All tests use $\alpha=0.05$ with Holm correction~\cite{holm1979} within each
+hypothesis family. Because overhead distributions are heavily right-skewed
+(skewness $2.7$ for H1 cycles), we report medians and bootstrap intervals
+alongside means. Every statistic in this paper is regenerated from the raw
+CSV by a single script in our artifact.
+
+\textbf{Deviations from the plan.} The original analysis script compared
+\texttt{-g} on/off with unpaired Welch/Mann--Whitney tests, and computed H4
+by pairing rows by array index. We re-analyzed the data with the paired
+designs and iteration-keyed joins described above. The cross-workload part of
+H1 and the Go-service part of H4 were not run (Sec.~\ref{sec:future}).
+
+% ===========================================================================
+\section{Results}
+% ===========================================================================
+
+\begin{table}[t]
+\centering
+\caption{\perfrec{} \texttt{-g -c 100K} process cost per 5\,s window ($N{=}1000$) and workload baseline ($N{=}999$). 95\% CIs are percentile bootstrap.}
+\label{tab:h1}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Metric & Mean & 95\% CI & Median & P95 & Workload mean \\
+\midrule
+Cycles            & 2.17\,M & [2.07, 2.28]\,M & 1.55\,M & 6.30\,M & 10.006\,G \\
+Cache misses      & 4.35\,K & [4.15, 4.55]\,K & 3.10\,K & 12.3\,K & 9.88\,M$^\dagger$ \\
+Branch misses     & 3.46\,K & [3.23, 3.68]\,K & 2.30\,K & 11.5\,K & 898\,K \\
+Page faults       & 144.9   & [143.2, 146.4]  & 148     & 172     & 13.2\,K$^\dagger$ \\
+Context switches  & 8.87    & [8.63, 9.11]    & 7       & 18      & 53.4 \\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\footnotesize $^\dagger$Bimodal across \texttt{lat\_mem\_rd} sweep phases; medians 51\,K and 1,110.}
+\end{tabular}
+\end{table}
+
+\subsection{H1: absolute cost of the profiler process}
+Table~\ref{tab:h1} reports the profiler's own consumption. At
+\texttt{-g -c 100K} the \perfrec{} process used $2.17$\,M cycles per 5\,s
+($0.43$\,M cycles/s, i.e.\ $0.021\%$ of one 2.1\,GHz core). The distribution
+is strongly right-skewed (CV $0.80$, median $1.55$\,M, maximum $12.0$\,M), so
+a typical window costs less than the mean while about one window in ten
+costs more than $4$\,M cycles. Cost showed no drift over the 1,000 iterations
+(Spearman $\rho=-0.04$, $p=0.21$) and weak negative lag-1 autocorrelation
+($-0.14$).
+
+\textbf{Stability across sessions.} The same configuration was measured in
+three separate sessions (H1, H2 at 100K, H3 with \texttt{-g}), with means of
+$2.17$, $2.17$, and $2.08$\,M cycles. A Kruskal--Wallis test detects a
+difference ($p=10^{-5}$), as it will for almost any difference at $N=1000$.
+TOST nonetheless establishes equivalence within $\pm10\%$ (H1 vs.\ H2:
+$p=0.002$; H1 vs.\ H3: $p=0.042$) but not within $\pm5\%$ for H3 (90\% CI of
+the difference $[-9.7, +1.8]\%$). This is a compact illustration of why we
+test equivalence rather than reading significance: the sessions differ
+detectably, yet by less than 10\%.
+
+\textbf{Verdict.} The workload-independence claim of H1 is \emph{not tested}:
+only one workload was measured.
+
+\subsection{H2: response to sampling period}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_h2_sweep.pdf}
+\caption{H2. (a) Profiler cycles per 5\,s window versus sampling period
+($N{=}1000$ per point; shaded 95\% bootstrap CI of the mean). (b) Profiler
+wake-ups (context switches). Cost is flat from \texttt{-c 1K} to
+\texttt{10K}, then falls faster than wake-ups do.}
+\label{fig:h2}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{H2: profiler cost by sampling period ($N{=}1000$ each, \texttt{-g}). Cycles in millions per 5\,s window.}
+\label{tab:h2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+\texttt{-c} & Mean & 95\% CI & Median & Ctx.\ sw. & Cycles/wake \\
+\midrule
+1K   & 3.71 & [3.60, 3.82] & 3.45 & 59.9 & 62\,K \\
+10K  & 3.82 & [3.71, 3.94] & 3.60 & 39.7 & 96\,K \\
+50K  & 2.56 & [2.48, 2.64] & 2.35 & 11.5 & 223\,K \\
+100K & 2.17 & [2.08, 2.27] & 1.65 & 8.7  & 250\,K \\
+500K & 0.49 & [0.45, 0.53] & 0.25$^\ast$ & 5.4 & 92\,K \\
+1M   & 0.35 & [0.33, 0.37] & 0.25$^\ast$ & 5.1 & 68\,K \\
+\bottomrule
+\multicolumn{6}{@{}l@{}}{\footnotesize $^\ast$At the ruler's resolution floor (5 quanta of 50\,K cycles); see Sec.~\ref{sec:audit}.}
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:h2} and Table~\ref{tab:h2} show the sweep. Cost increases
+monotonically with frequency overall (Spearman $\rho=0.77$), but the linear
+model in $1/c$ explains only $R^2=0.16$ of the variance, and the lack-of-fit
+test rejects linearity decisively ($F_{4,5994}=1032$, $p<10^{-15}$).
+\textbf{H2 is rejected.} A $1000\times$ increase in sampling rate
+(\texttt{-c 1M} to \texttt{1K}) raised mean cost only $10.7\times$. A
+log--log fit of the means gives an elasticity of $0.36$.
+
+The curve has three regions. \emph{(i) Plateau}: \texttt{-c 1K} and
+\texttt{10K} cost the same to within 3\% (one ruler quantum in the median),
+and the 10K mean is nominally \emph{higher} (paired Wilcoxon $p=0.021$). A
+$10\times$ increase in requested rate buys nothing. Kernel sample-rate
+throttling~\cite{linux_sysctl_kernel} is the natural explanation, but we did
+not record per-window sample or throttle counts, so this remains a hypothesis
+\pending{confirm with \texttt{perf report --stats} throttle/lost counts}.
+\emph{(ii) Transition}: the two largest adjacent drops are 10K$\to$50K
+($-1.26$\,M, $p<10^{-90}$) and 100K$\to$500K ($-1.68$\,M, $p<10^{-140}$).
+\emph{(iii) Floor}: at 500K and 1M two thirds of windows sit at the ruler's
+resolution floor, so the residual difference there cannot be interpreted.
+
+\textbf{Practical reading.} For this configuration, periods of
+$\ge 5{\times}10^5$ cut the profiler's own cost by $4$--$6\times$
+relative to 100K. Shortening the period below 10K adds no profiler-side
+cost but, if throttling is confirmed, also adds no samples.
+
+\subsection{H3: call-graph recording}
+
+\begin{table}[t]
+\centering
+\caption{H3: paired \texttt{-g} ablation at \texttt{-c 100K} (1,000 blocks). Share $=1-\bar C_{\mathrm{off}}/\bar C_{\mathrm{on}}$. All Wilcoxon $p<10^{-24}$.}
+\label{tab:h3}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Metric & With & Without & Increase [95\% CI] & Share & $d_z$ \\
+\midrule
+Cycles       & 2.08\,M & 1.05\,M & +99\% [88, 111] & 49.8\% & 0.60 \\
+Cache misses & 4.50\,K & 2.11\,K & +114\% [103, 125] & 53.2\% & 0.70 \\
+Branch miss. & 3.37\,K & 1.96\,K & +72\% [60, 84] & 41.7\% & 0.40 \\
+Page faults  & 148     & 102     & +45\% [42, 48] & 31.1\% & 1.23 \\
+Ctx.\ sw.    & 8.92    & 6.17    & +45\% [41, 49] & 30.9\% & 0.69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_h3_ablation.pdf}
+\caption{H3. (a) ECDF of profiler cycles with and without \texttt{-g}
+(1,000 paired blocks). (b) Per-window cycles versus wake-ups; lines are OLS
+fits. With \texttt{-g}, wake-ups explain 69\% of cycle variance.}
+\label{fig:h3}
+\end{figure}
+
+Table~\ref{tab:h3} and Fig.~\ref{fig:h3} report the paired ablation.
+Enabling \texttt{-g} roughly doubled the profiler process's cycles ($+99\%$,
+95\% CI $[88,111]\%$). It accounts for $49.8\%$ (CI $[46.9, 52.5]\%$) of the
+cost, and the with-\texttt{-g} run was more expensive in 79\% of blocks. The
+effect is consistent across all five metrics (all $p<10^{-24}$ after Holm). It
+is moderate in standardized terms ($d_z=0.60$ for cycles) because
+window-to-window variance is large. Configuration order within a block had
+no detectable effect (Mann--Whitney $p=0.26$ and $0.31$). The pre-registered
+threshold of ``at least half'' sits inside the CI.
+\textbf{H3 is supported in the weak form}: \texttt{-g} is the largest single
+contributor we can isolate, at about half of the profiler process's cost.
+
+This measures only the profiler-CPU side of Eq.~\eqref{eq:model}: larger
+samples mean more bytes to drain and more wake-ups ($+45\%$ context
+switches). The in-NMI unwinding cost $c_{\mathrm{unw}}$ on the workload's CPU
+is \emph{additional} and unmeasured here, so the total effect of
+\texttt{-g} on a deployment is larger than what Table~\ref{tab:h3} shows.
+
+\subsection{Mechanism: wake-ups drive profiler cost}
+Eq.~\eqref{eq:model} predicts that the profiler-process cost scales with
+wake-ups $N_w$ and bytes $B$. The data agree. In H1, wake-ups alone explain
+73\% of cycle variance (OLS slope $389$\,K cycles per context switch,
+Spearman $0.67$). With \texttt{-g} in H3 they explain 69\% ($353$\,K/switch).
+Without \texttt{-g}, wake-ups explain only 8\%, consistent with smaller
+per-wake-up batches that leave fixed costs dominant. The heavy right tail of
+Table~\ref{tab:h1} is thus a tail in wake-ups (P95 of 18 versus a median of
+7). With \texttt{cycles:k}, wake-ups track bursts of kernel activity on the
+workload CPU, such as the page-fault storms when \texttt{lat\_mem\_rd}
+allocates a new array. Across H2, cycles per wake-up rise from 62\,K at
+\texttt{-c 1K} to 250\,K at 100K. Fewer, fuller buffers are drained per
+wake-up as the period grows, until the floor region dominates.
+
+\textbf{Diagnostic traces, reinterpreted.} A 5\,s \texttt{trace-cmd}
+function-graph capture of a \perfrec{} run is dominated by
+\texttt{seq\_printf} (449\,K calls, 217\,ms) and
+\texttt{kallsyms\_expand\_symbol} (414\,K calls, 142\,ms), followed by path
+lookup and permission checks (\texttt{\_\_d\_lookup\_rcu},
+\texttt{security\_inode\_permission}, \texttt{step\_into}) and
+\texttt{perf\_mmap\_alloc\_page} (8,252 calls). An earlier draft of this work
+attributed \texttt{-g} cost to these symbol-resolution functions. That
+attribution is wrong. The trace covered the whole profiler lifetime,
+\emph{including start-up}. The \texttt{seq\_printf}/\texttt{kallsyms}
+pair is \perfrec{} reading \texttt{/proc/kallsyms}, the path walks are its
+\texttt{/proc} synthesis, and the page allocations set up the ring buffer.
+All of this is $C_{\mathrm{start}}$: \texttt{perf record} does not resolve
+symbols at sampling time, and none of it depends on \texttt{-g}. A kprobe
+capture confirms the scale separation. Over 5\,s, \texttt{kallsyms\_expand\_symbol}
+ran 591\,K times (mode 256--512\,ns), while the overflow handler
+\texttt{\_\_perf\_event\_overflow} fired in the workload's context only 102
+times (mode 2--4\,$\mu$s, tail 16--32\,$\mu$s). Start-up cost is real
+(hundreds of ms of kernel time under tracing), but our protocol excludes it
+from the window by design. It matters for short-lived or frequently
+restarted profilers \pending{measure $C_{\mathrm{start}}$ directly, e.g.\
+\texttt{perf stat -- perf record ... -- sleep 0}}.
+
+\subsection{H4: negligibility}
+\label{sec:h4}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.94\columnwidth]{figures/fig_h4_forest.pdf}
+\caption{H4. Profiler-to-workload cost ratio under two estimators (999
+paired windows). Intervals are narrower than the markers. Cycles and
+branch misses lie far below the 1\% margin under both. For cache misses,
+the estimator alone moves the verdict across the margin.}
+\label{fig:h4}
+\end{figure}
+
+Fig.~\ref{fig:h4} shows the ratio $R$ for each metric under two estimators:
+the mean of per-window ratios $\overline{R}$, and the ratio of means
+$\bar C_{\text{tool}}/\bar C_{\text{wl}}$.
+
+\textbf{Cycles} are non-inferior at $\Delta=1\%$ with a wide margin:
+$\overline{R}=0.0216\%$, 90\% CI $[0.0207, 0.0225]\%$ ($p<10^{-15}$). The
+worst single window reached $0.12\%$. \textbf{Branch misses} also pass:
+$\overline{R}=0.40\%$, CI $[0.37, 0.42]\%$. However, 5\% of windows exceed
+$1.36\%$, so ``negligible on average'' does not mean ``negligible in every
+window''.
+
+\textbf{Cache misses expose an estimator trap.} The ratio of means is
+$0.044\%$, yet the mean of per-window ratios is $5.3\%$ (CI
+$[5.0, 5.5]\%$). The non-inferiority test therefore fails. The cause is the
+workload's non-stationarity, not profiler variance (the explanation given in
+our earlier draft). \texttt{lat\_mem\_rd}'s miss count is bimodal across sweep
+phases (median 51\,K per window, mean 9.9\,M). In cache-resident phases the
+profiler's 3--4\,K misses are a 5--10\% share; in DRAM-bound phases they are
+invisible. Both numbers are correct answers to different questions. The ratio
+of means answers ``what fraction of all misses over the run did the
+profiler cause?'' The mean of ratios answers ``in a typical window, how large
+is the profiler's share?'' A study must state which one it tests. Page faults
+show the same pattern ($1.1\%$ versus $15.2\%$).
+
+\textbf{Context switches} fail under both estimators ($16.6\%$ and $19.4\%$).
+\texttt{lat\_mem\_rd} context-switches only about 45 times per 5\,s, so the
+profiler's 7--9 wake-ups form a large share of a tiny denominator.
+
+\textbf{Interpretation and the missing production test.} For this workload
+and metric, the profiler's \emph{process} consumes cycles that are
+non-inferior to zero at a 1\% margin, so H4 holds in that narrow sense. Two
+caveats keep this from being a production-safety result. First, $R$ is a
+cost-share ratio, not a slowdown. The workload-side NMI cost and pollution are
+not in the numerator (Sec.~\ref{sec:model}). Second, the ratio depends on
+the denominator. Two early single-shot measurements against our Go REST
+service, taken with a preliminary harness, found the profiler's cycles equal
+to 46\% and 91\% of the service's. The service was nearly idle (about
+$10$--$40$\,M cycles per window), so a fixed profiler cost dominated. A
+negligibility claim must therefore specify the load, and is better expressed
+as absolute cost (cycles/s) or cost per request than as a percentage.
+\pending{H4 on the Go service under the constant-work protocol (1,000
+requests/iteration, $N{\ge}500$), reporting profiled-vs-baseline service
+cycles with two-sided TOST and per-request cost.}
+
+% ===========================================================================
+\section{Auditing the Ruler}
+\label{sec:audit}
+% ===========================================================================
+
+Meta-profiling replaces the question ``what does the profiler cost?'' with
+``what does the profiler cost \emph{as seen by this ruler}?''. Auditing our own
+first-generation ruler produced four lessons that we believe generalize.
+
+\textbf{L1: Overflow-sampled counters have a resolution floor.} Every cycle
+count in our data is an exact multiple of the 50\,K overflow period (207
+distinct values across 9,000 windows). At \texttt{-c 500K} and \texttt{1M},
+67\% and 69\% of windows lie at or below five quanta. This floor is why the
+right end of Fig.~\ref{fig:h2}a collapses onto a median of $0.25$\,M, and it
+inflates the CV of the cheapest configurations. Shrinking the period trades
+resolution for more ruler interrupts. A counting-mode ruler avoids the
+trade-off entirely.
+
+\textbf{L2: A ruler can feed the inner tool's input.} BPF filtering by PID
+and CPU happens \emph{after} the overflow NMI fires. bpftrace hardware probes
+are armed on every CPU, including the workload's CPU~6, where (at 50\,K
+cycles) they fire tens of thousands of times per second. Their handlers run in
+kernel mode, and the profiler under test samples \texttt{cycles:k} on that
+very CPU. Ruler activity can therefore add samples, and with them profiler
+work, that would not exist without the ruler. We did not quantify this
+coupling, so it is a threat to the absolute numbers, particularly at small
+\texttt{-c}. Socket isolation protects the cache from the ruler; it does not
+protect the PMU and interrupt path. The ruler must avoid sampling on the
+measured CPUs altogether.
+
+\textbf{L3: The ratio estimator is a modeling decision.} As
+Sec.~\ref{sec:h4} shows, two defensible estimators give verdicts on opposite
+sides of the margin when the denominator is non-stationary. The estimator
+belongs in the pre-registration.
+
+\textbf{L4: Diagnostic traces need the same windowing as measurements.}
+Our function-graph trace covered start-up, while our counters excluded it.
+Mixing the two led to a mis-attribution in our earlier draft. Traces that
+explain a measured quantity must cover the same window as the measurement.
+
+\textbf{Corrected ruler.} These lessons led us to a second-generation ruler
+that uses \perfstat{} in counting mode, pinned to CPU~14: \texttt{-p} for the
+profiler process and \texttt{-C 6} for workload baselines. It has exact
+register reads and no ruler interrupts. It rejects any window in which a
+counter was multiplexed (running fraction $<100\%$). It restricts the event set
+to three hardware events plus software events, within Broadwell's per-thread
+counter budget. It is implemented; its first full campaign is pending.
+\pending{Re-run H1--H3 with the counting-mode ruler and report each table
+side by side with Tables~\ref{tab:h1}--\ref{tab:h3}, quantifying L1/L2.}
+
+% ===========================================================================
+\section{Threats to Validity}
+\label{sec:threats}
+% ===========================================================================
+
+\textbf{Construct.} (i) We measure the profiler process's cost, not
+application slowdown (Sec.~\ref{sec:model}). (ii) The profiler sampled
+\texttt{cycles:k}, so for a user-space workload its sample stream follows
+kernel activity. Production continuous profilers typically sample user and
+kernel cycles or a CPU clock in frequency mode (\texttt{-F}) at tens of Hz.
+Our numbers characterize a specific, kernel-focused configuration.
+(iii) Cache misses were measured with the generic \texttt{cache-misses}
+event; the corrected ruler uses \texttt{L1-dcache-load-misses}, so the two
+generations are not directly comparable on that metric.
+
+\textbf{Internal.} (i) Ruler quantization and ruler-to-profiler coupling
+(L1, L2). (ii) HT siblings of the isolated cores were schedulable, so
+background work could share a physical core with a measured layer, and
+application of the hardening script was not logged per session. (iii) The workload is non-stationary,
+and windows are not phase-aligned to its sweep. Randomized ordering protects
+the H2/H3 contrasts from this, but not the absolute levels.
+
+\textbf{External.} One machine, one micro-architecture, one kernel, one
+workload, one profiler. Absolute values should be read as a demonstration of
+the methodology, not as hardware-independent constants.
+
+\textbf{Statistical.} The data are heavily skewed. We therefore paired tests
+with rank-based alternatives and bootstrap intervals, and the conclusions
+agree across them. At $N=1000$ trivial differences are significant, which
+is why every claim is stated with an effect size and interval, and why
+negligibility is tested against a margin.
+
+% ===========================================================================
+\section{Conclusion and Future Work}
+\label{sec:future}
+% ===========================================================================
+
+We asked whether ``continuous profiling is cheap'' can be stated with the
+rigor expected of any systems claim. We first made explicit where
+\perfrec{} pays its cost and which part a given ruler can see. Within that
+scope, 12,000 windows show that the profiler process costs about $0.02\%$
+of a co-located memory-bound workload's cycles (non-inferior to zero at a
+1\% margin). Its cost is sub-linear in sampling rate, with a plateau for periods
+below 10K events, and is driven by wake-ups. Call-graph recording
+doubles it. We reject linear scaling (H2), support call-graph dominance in its
+weak form (H3), and leave workload independence (H1) and production
+negligibility (H4) untested on a realistic service.
+
+Our ruler audit is, we argue, the most transferable result. Interval
+quantization, interrupt coupling into the inner tool, ratio-estimator choice,
+and mismatched diagnostic windows each changed a conclusion in our own data.
+
+\textbf{Planned work.} (1) Re-run H1--H3 with the counting-mode ruler
+(Sec.~\ref{sec:audit}). (2) Add a workload-side ruler that counts CPU~6 with
+and without the profiler, together with application latency and throughput,
+to capture the NMI, unwind, and pollution terms of Eq.~\eqref{eq:model}.
+(3) Run H1 across at least three workload classes (memory-bound, CPU-bound,
+the Go REST service) and H4 on the Go service under constant work.
+(4) Record sample, throttle, and lost-event counts to test the throttling
+explanation of the H2 plateau. (5) Sweep the deployment-relevant
+configurations: \texttt{-F} frequency mode, user+kernel events, and
+frame-pointer versus DWARF versus LBR call graphs. (6) Repeat on a second
+micro-architecture, and extend the methodology to eBPF-based profilers.
+
+\textbf{Artifact.} Experiment drivers, both rulers, the raw 11,997-row
+dataset, and the script that regenerates every number and figure are
+available at \pending{repository URL, anonymized for review}.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

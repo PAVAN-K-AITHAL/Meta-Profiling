@@ -7,6 +7,7 @@ Our research quantifies the "observer effect" of Linux profiling tools: how much
 ## Repository Structure
 
 - **[`meta_profiling_deliverables/`](meta_profiling_deliverables/)**: the experiment pipeline.
+  - **[`suite/`](meta_profiling_deliverables/suite/)**: the current experiment suite (E0–E5) for the paper. Start with [suite/README.md](meta_profiling_deliverables/suite/README.md). Everything below is the July 2026 pipeline, kept so the archived results can be reproduced.
   - [`run_full_experiments.sh`](meta_profiling_deliverables/run_full_experiments.sh): runs everything (data collection → analysis → figures).
   - [`verify_setup.sh`](meta_profiling_deliverables/verify_setup.sh): checks CPU isolation, PMU counters and tools, then runs a pilot.
   - [`common/`](meta_profiling_deliverables/common/): `perf_stat_ruler.py` (outer ruler), `analyze_hypotheses.py` (statistics, Holm-Bonferroni), `generate_figures.py` (paper figures), system hardening scripts, and bpftrace scripts kept for diagnostics.
@@ -35,6 +36,17 @@ Our research quantifies the "observer effect" of Linux profiling tools: how much
 Required kernel parameter: `isolcpus=6,7,14,15,22,23,30,31` (includes the hyper-thread siblings).
 
 ## Running the Pipeline
+
+New data should come from the suite:
+
+```bash
+cd meta_profiling_deliverables/suite
+./run_suite.sh --dry-run --pilot      # test the pipeline (simulated numbers)
+sudo -E ./run_suite.sh --pilot        # ~1 h on the testbed
+sudo -E ./run_suite.sh                # full campaign, ~24 h
+```
+
+The legacy pipeline (superseded) is below. Its Go API runner sent GET to the POST-only `/compute` endpoint until this was fixed, so Go API data collected with it before then measured 405 responses, not compute work.
 
 ```bash
 cd meta_profiling_deliverables
