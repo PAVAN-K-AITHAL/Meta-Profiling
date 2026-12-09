@@ -114,6 +114,9 @@ if [ "${PARANOID}" -le -1 ]; then pass "perf_event_paranoid=${PARANOID}"; else w
 WD="$(cat /proc/sys/kernel/nmi_watchdog 2>/dev/null || echo 0)"
 if [ "${WD}" = 0 ]; then pass "nmi_watchdog=0 (no PMU counter reserved)"; else warn "nmi_watchdog=${WD} — holds a PMU counter; if counts get multiplexed: sysctl -w kernel.nmi_watchdog=0"; fi
 
+SR="$(cat /proc/sys/kernel/perf_event_max_sample_rate)"; CT="$(cat /proc/sys/kernel/perf_cpu_time_max_percent)"
+if [ "${SR}" -ge 10000000 ] && [ "${CT}" = 0 ]; then pass "sample-rate cap lifted (max_sample_rate=${SR}, cpu_time_max_percent=0)"
+else warn "max_sample_rate=${SR} cpu_time_max_percent=${CT} — runners lift these at start (sysctl -w kernel.perf_event_max_sample_rate=10000000 then kernel.perf_cpu_time_max_percent=0)"; fi
 # Real counter test: all events counted, 100% running (no multiplexing)
 OUT="$(taskset -c ${RULER_CPU} perf stat -x, -C ${WORKLOAD_CPU} -e ${EVENTS} -- sleep 1 2>&1 >/dev/null)"
 for ev in ${EVENTS//,/ }; do
@@ -127,8 +130,10 @@ for ev in ${EVENTS//,/ }; do
         pass "event ${ev} counted exactly (${val})"
     fi
 done
-# perf stat -p (the tool_overhead path) on a throwaway process
-sleep 5 & SPID=$!
+# perf stat -p (the tool_overhead path) on a throwaway process.
+# Must be a *busy* process: a sleeping one is never scheduled during the
+# window, so perf reports "<not counted>" even though attach succeeded.
+( while :; do :; done ) & SPID=$!   # subshell spins itself, so $! is the busy PID
 OUT="$(taskset -c ${RULER_CPU} perf stat -x, -p ${SPID} -e cycles,context-switches -- sleep 1 2>&1 >/dev/null)"
 kill ${SPID} 2>/dev/null; wait ${SPID} 2>/dev/null
 if grep -qE '^[0-9]+,[^,]*,context-switches' <<< "${OUT}"; then pass "perf stat -p <pid> attaches"; else fail "perf stat -p failed: ${OUT}"; fi
@@ -147,17 +152,18 @@ if python3 -c "import pandas, numpy, scipy, matplotlib" 2>/dev/null; then
 else
     fail "root python3 missing deps: sudo apt install -y python3-pandas python3-scipy python3-matplotlib"
 fi
+if command -v gcc >/dev/null; then pass "gcc found (builds dummy_workload)"; else fail "gcc missing: sudo apt install gcc"; fi
 if command -v lat_mem_rd >/dev/null || [ -x /usr/lib/lmbench/bin/x86_64-linux-gnu/lat_mem_rd ]; then
     pass "lat_mem_rd found"
 else
-    warn "lat_mem_rd missing (sudo apt install lmbench) — falls back to dummy_workload"
+    warn "lat_mem_rd missing (sudo apt install lmbench) — lat_mem_rd H1 comparison will be skipped"
 fi
 if command -v hey >/dev/null; then pass "hey found ($(command -v hey))"; else warn "hey missing — Go API phase will be skipped (go install github.com/rakyll/hey@latest)"; fi
 API_PID="$(docker inspect --format '{{.State.Pid}}' perf-go-api 2>/dev/null || echo "")"
 if [ -n "${API_PID}" ] && [ "${API_PID}" != 0 ]; then
     pass "Go API container running (PID ${API_PID})"
-    code="$(curl -s -o /dev/null -w '%{http_code}' http://localhost/compute || echo 000)"
-    if [ "${code}" = 200 ]; then pass "http://localhost/compute → 200"; else warn "http://localhost/compute → ${code}"; fi
+    code="$(curl -s -X POST -o /dev/null -w '%{http_code}' http://localhost/compute || echo 000)"
+    if [ "${code}" = 200 ]; then pass "POST http://localhost/compute → 200"; else warn "POST http://localhost/compute → ${code}"; fi
 else
     warn "Go API container perf-go-api not running (cd .. && docker compose up -d)"
 fi
