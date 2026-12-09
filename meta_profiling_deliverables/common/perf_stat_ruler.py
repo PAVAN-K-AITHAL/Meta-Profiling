@@ -73,6 +73,7 @@ EVENT_MAP = {
     "cache-misses":          "cache_misses",
     "instructions":          "instructions",
     "task-clock":            "task_clock_ms",
+    "cpu-clock":             "cpu_clock_ms",
     "duration_time":         "duration_ns",
 }
 
@@ -84,7 +85,7 @@ EVENT_MAP = {
 _SPLIT_BY_MODIFIER = {"cycles", "instructions"}
 
 # Events reported in fractional units (task-clock is msec)
-_FLOAT_EVENTS = {"task_clock_ms"}
+_FLOAT_EVENTS = {"task_clock_ms", "cpu_clock_ms"}
 
 
 def _event_key(event_field):

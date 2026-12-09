@@ -6,7 +6,7 @@ N = 100
 slowdown % = 9.864 [9.858, 9.869]
 time stolen % = 9.542 [9.538, 9.546];  IPC loss % = 0.356 [0.353, 0.358]
 samples/s = 20065
-perf record process cycles/window = 23.26 M (0.23% of a core)
+perf record process cycles/window = 23.26 M (0.22% of a core by cycles, as in Table I; 0.23% by task-clock time)
 kernel counted on CPU6 = 545.4 M; uncounted = 451.7 M
 perf own work total = 1.020 B cycles = 9.73% of a core
 share seen by old method = 2.28%  (underestimate x44)

@@ -21,8 +21,9 @@ same way. Three experiments:
        at N = 99 (continuous profiling), 999 and 4999 Hz. Prediction: only
        the NMI-based configuration has uncounted cycles.
 
-  LC   Lifecycle cost of a complete session: perf stat around the whole
-       profiler command (start-up: /proc synthesis, kallsyms, BPF compile and
+  LC   Lifecycle cost of a complete session, from both sides: perf stat
+       around the whole profiler command, and CPU 6 counted for the session's
+       lifetime against a no-profiler session of the same length (start-up: /proc synthesis, kallsyms, BPF compile and
        load; shutdown: build-id pass, stack symbolisation) for sessions of
        1, 3 and 9 s. OLS of cost on duration separates the fixed per-launch
        cost (intercept) from the steady-state cost per second (slope).
@@ -49,6 +50,7 @@ from datetime import datetime
 
 import run_hypotheses_dummy as R   # also puts common/ on sys.path
 from perf_record_stats import read_record_stats  # noqa: E402
+from perf_stat_ruler import _parse_perf_stat_output  # noqa: E402
 
 BCC_PROFILE = os.environ.get("BCC_PROFILE", "profile-bpfcc")
 BPFTRACE = os.environ.get("BPFTRACE", "bpftrace")
@@ -318,13 +320,22 @@ def run_h5(writer, iterations, spec, tools):
 
 LC_DURATIONS = [1, 3, 9]
 LC_FIELDS = ["session_id", "timestamp", "iteration", "tool", "duration_s", "wall_s", "rc",
-             "task_clock_ms", "cycles", "instructions", "page_faults", "context_switches"]
+             "task_clock_ms", "cycles", "instructions", "page_faults", "context_switches",
+             # workload side: CPU 6 counted for the whole session (outer ruler)
+             "wl_cpu_clock_ms", "wl_instructions_u", "wl_cycles_u", "wl_cycles_k",
+             "wl_multiplexed"]
 LC_EVENTS = "task-clock,cycles,instructions,page-faults,context-switches"
+# CPU 6 during the session. cpu-clock (software) is the counting interval;
+# instructions:u is the workload's work. 3 hardware counters + perf record's
+# one sampling counter on CPU 6 stay within Broadwell's budget.
+LC_WL_EVENTS = "cpu-clock,instructions:u,cycles:u,cycles:k"
 
 
 def lc_argv(tool, secs, wl_pid):
     cpu = R.WORKLOAD_CPU
     perf = ["perf", "record", "-g", "-e", "cycles", "-F", "99", "-o", "/tmp/perf-lc.data"]
+    if tool == "none":       # baseline session: same rulers, no profiler
+        return ["sleep", str(secs)]
     if tool == "perf_cpu":
         return perf + ["-C", cpu, "--", "sleep", str(secs)]
     if tool == "perf_pid":
@@ -339,26 +350,25 @@ def lc_argv(tool, secs, wl_pid):
     raise ValueError(tool)
 
 
-def _parse_stat_csv(path):
-    out = {}
-    with open(path) as f:
-        for line in f:
-            parts = line.strip().split(",")
-            if len(parts) < 3 or line.startswith("#"):
-                continue
-            try:
-                val = float(parts[0])
-            except ValueError:
-                continue  # <not counted> / <not supported>
-            key = parts[2].replace("-", "_")
-            out["task_clock_ms" if key == "task_clock" else key] = val
-    return out
+def _read_stat(path):
+    """Parse a perf stat -x, output file; ({} , []) if it is missing."""
+    try:
+        with open(path) as f:
+            return _parse_perf_stat_output(f.read())
+    except OSError:
+        return {}, []
 
 
 def run_lc(path, iterations, tools, wl_pid):
+    """Each session is counted from both sides, as in the window phases:
+    the profiler's process tree (inner perf stat, follows children on CPU 7)
+    and CPU 6 for the session's whole lifetime (outer perf stat -C 6), so
+    in-kernel/BPF/PMI work on the workload's CPU is included. A "none"
+    session per duration and block is the workload-side baseline."""
     stat_csv = "/tmp/mechanisms-lc-stat.csv"
-    configs = [(t, s) for t in tools for s in LC_DURATIONS]
-    print(f"\n  LC: {', '.join(tools)} × sessions {LC_DURATIONS} s ({iterations} blocks)")
+    wl_csv = "/tmp/mechanisms-lc-cpu6.csv"
+    configs = [(t, s) for t in ["none"] + list(tools) for s in LC_DURATIONS]
+    print(f"\n  LC: {', '.join(tools)} (+ baseline) × sessions {LC_DURATIONS} s ({iterations} blocks)")
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=LC_FIELDS)
         w.writeheader()
@@ -366,17 +376,35 @@ def run_lc(path, iterations, tools, wl_pid):
             for tool, secs in random.sample(configs, len(configs)):
                 print(f"  LC block {i+1}/{iterations} {tool} {secs} s   ", end="\r")
                 R.run_cmd("pkill -9 -x perf 2>/dev/null")
-                # ruler on CPU 14 counts the profiler process tree, which runs on CPU 7
-                cmd = ["taskset", "-c", R.RULER_CPU, "perf", "stat", "-x,", "-o", stat_csv,
-                       "-e", LC_EVENTS, "--", "taskset", "-c", R.PERF_RECORD_CPU,
-                       *lc_argv(tool, secs, wl_pid)]
+                # a run that fails before perf stat writes must not inherit
+                # the previous run's counts
+                for p in (stat_csv, wl_csv):
+                    try:
+                        os.remove(p)
+                    except FileNotFoundError:
+                        pass
+                # both rulers run on CPU 14 (the inner one inherits the
+                # affinity); the profiler itself is moved to CPU 7
+                cmd = ["taskset", "-c", R.RULER_CPU,
+                       "perf", "stat", "-x,", "-o", wl_csv, "-C", R.WORKLOAD_CPU,
+                       "-e", LC_WL_EVENTS, "--",
+                       "perf", "stat", "-x,", "-o", stat_csv, "-e", LC_EVENTS, "--",
+                       "taskset", "-c", R.PERF_RECORD_CPU, *lc_argv(tool, secs, wl_pid)]
                 t0 = time.monotonic()
-                res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                     timeout=600)
+                try:
+                    res = subprocess.run(cmd, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL, timeout=600)
+                    rc = res.returncode
+                except subprocess.TimeoutExpired:
+                    rc = "timeout"
                 row = {"session_id": R.SESSION_ID, "timestamp": datetime.now().isoformat(),
                        "iteration": i + 1, "tool": tool, "duration_s": secs,
-                       "wall_s": round(time.monotonic() - t0, 4), "rc": res.returncode}
-                row.update({k: v for k, v in _parse_stat_csv(stat_csv).items() if k in LC_FIELDS})
+                       "wall_s": round(time.monotonic() - t0, 4), "rc": rc}
+                proc, _ = _read_stat(stat_csv)
+                row.update({k: v for k, v in proc.items() if k in LC_FIELDS})
+                wl, mux = _read_stat(wl_csv)
+                row.update({f"wl_{k}": v for k, v in wl.items() if f"wl_{k}" in LC_FIELDS})
+                row["wl_multiplexed"] = int(bool(mux))
                 w.writerow(row)
                 f.flush()
                 time.sleep(1)

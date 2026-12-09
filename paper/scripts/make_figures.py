@@ -83,7 +83,8 @@ say(f"slowdown % = {ci(h1.slowdown_pct)}")
 say(f"time stolen % = {ci(h1.stolen_pct)};  IPC loss % = {ci(h1.ipc_loss_pct)}")
 say(f"samples/s = {h1.samples.mean() / 5:.0f}")
 say(f"perf record process cycles/window = {h1.t_cycles.mean()/1e6:.2f} M "
-    f"({h1.tool_core_pct.mean():.2f}% of a core)")
+    f"({100*h1.t_cycles.mean()/h1.window_cycles.mean():.2f}% of a core by cycles, as in Table I; "
+    f"{h1.tool_core_pct.mean():.2f}% by task-clock time)")
 say(f"kernel counted on CPU6 = {h1.kernel_added.mean()/1e6:.1f} M; uncounted = {h1.uncounted.mean()/1e6:.1f} M")
 say(f"perf own work total = {own.mean()/1e9:.3f} B cycles = {100*own.mean()/h1.window_cycles.mean():.2f}% of a core")
 say(f"share seen by old method = {100*h1.t_cycles.mean()/own.mean():.2f}%  "

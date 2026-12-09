@@ -49,7 +49,7 @@ CPU time the program loses (up to 75\% for deep stacks) is spent inside the PMU
 interrupt handler,
 where every hardware counter is disabled, so counter-based measurements
 cannot see it. A stopwatch measurement with no counters agrees with our
-counter-derived slowdown to within 0.06 percentage points. Per-sample cost is
+counter-derived slowdown to within 0.06 percentage points at 20K samples/s. Per-sample cost is
 $9.7$K cycles plus $96.5$ cycles per unwound stack frame ($R^2=0.9998$
 across depths 1--120). Cost grows slightly sub-linearly with sampling rate
 (exponent $0.85$) until \perfrec{} saturates its core at 256K samples/s.
@@ -575,8 +575,10 @@ Our windows exclude start-up by design, but a profiler that is restarted
 often pays it repeatedly. Start-up includes \texttt{/proc} synthesis (for
 every task with \texttt{-a}), reading \texttt{/proc/kallsyms}, and, for BCC,
 compiling the BPF program. Shutdown includes perf's build-id pass and
-symbolization of stacks. We count complete 1, 3, and 9\,s sessions and
-separate the fixed per-launch cost from the steady cost per second.
+symbolization of stacks. We count complete 1, 3, and 9\,s sessions from both
+sides, the profiler's process tree and the workload's CPU over the session's
+lifetime against an unprofiled session of the same length, and separate the
+fixed per-launch cost from the steady cost per second.
 \pending{Lifecycle results: fixed cost and break-even session length per
 tool.}
 

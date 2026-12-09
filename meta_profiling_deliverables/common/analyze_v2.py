@@ -836,42 +836,81 @@ def section_h5(w, pv, margins):
     return out
 
 
+def _ols_ci(x, y):
+    """OLS of y on x: (intercept, its 95% CI, slope, its 95% CI), or None."""
+    ok = x.notna() & y.notna()
+    x, y = x[ok], y[ok]
+    if x.nunique() < 2 or len(x) < 4:
+        return None
+    r = stats.linregress(x, y)
+    q = stats.t.ppf(0.975, len(x) - 2)
+    return (r.intercept, (r.intercept - q * r.intercept_stderr, r.intercept + q * r.intercept_stderr),
+            r.slope, (r.slope - q * r.stderr, r.slope + q * r.stderr))
+
+
 def section_lifecycle(paths, pv):
     if not paths:
         return []
     df = pd.concat([pd.read_csv(p) for p in paths], ignore_index=True)
-    for c in ("duration_s", "wall_s", "rc", "task_clock_ms", "cycles", "instructions"):
-        df[c] = pd.to_numeric(df[c], errors="coerce")
+    num = ["duration_s", "wall_s", "task_clock_ms", "cycles", "instructions",
+           "wl_cpu_clock_ms", "wl_instructions_u", "wl_multiplexed"]
+    for c in num:
+        df[c] = pd.to_numeric(df[c], errors="coerce") if c in df else math.nan
+    df["rc"] = pd.to_numeric(df.rc, errors="coerce")
     bad = df.rc.fillna(1) != 0
-    df = df[~bad]
+    df = df[~bad].copy()
+
+    # Workload side: CPU time the workload lost during the session, from its
+    # user-instruction rate in the same block's no-profiler sessions
+    # (lost ms = counting interval - instructions / baseline rate).
+    have_wl = (df.wl_instructions_u.notna() & df.wl_cpu_clock_ms.notna()
+               & (df.wl_multiplexed.fillna(0) == 0))
+    base = df[(df.tool == "none") & have_wl]
+    if not base.empty:
+        rate = (base.wl_instructions_u.groupby([base.session_id, base.iteration]).sum()
+                / base.wl_cpu_clock_ms.groupby([base.session_id, base.iteration]).sum())
+        r = pd.Series(list(zip(df.session_id, df.iteration))).map(rate.to_dict()).values
+        df["wl_lost_ms"] = (df.wl_cpu_clock_ms - df.wl_instructions_u / r).where(have_wl)
+    else:
+        df["wl_lost_ms"] = math.nan
+    df["total_ms"] = df.task_clock_ms + df.wl_lost_ms
+
     out = ["## Lifecycle — fixed cost of starting and stopping a profiler", "",
-           f"Whole sessions counted by perf stat (profiler process tree on CPU 7); "
-           f"{int(bad.sum())} runs with a non-zero exit code excluded. "
-           "OLS of cost on session length: the intercept is the fixed per-launch cost "
-           "(start-up + shutdown), the slope the steady cost per second of sampling at 99 Hz.", "",
-           "| Tool | N | CPU ms, 1 / 3 / 9 s sessions | Fixed cost, CPU ms [95% CI] | "
-           "Steady cost, CPU ms per s [95% CI] | Fixed cost, cycles | Break-even session length | "
-           "Wall time beyond session |",
-           "|---|---|---|---|---|---|---|---|"]
-    for tool, t in df.groupby("tool"):
-        t = t.dropna(subset=["task_clock_ms"])
-        if t.duration_s.nunique() < 2 or len(t) < 4:
+           f"Whole sessions at 99 Hz, counted from both sides: the profiler's process tree "
+           f"(perf stat around the command, CPU 7) and the workload's CPU 6 for the session's "
+           f"lifetime, against no-profiler sessions of the same length in the same block. "
+           f"{int(bad.sum())} runs with a non-zero exit code excluded. OLS of cost (CPU ms) "
+           "on session length: intercept = fixed per-launch cost (start-up + shutdown), "
+           "slope = steady cost per second.", "",
+           "| Tool | N | Process: fixed ms | Process: ms per s | Workload: fixed ms | "
+           "Workload: ms per s | Total: fixed ms | Total: ms per s | Break-even, total "
+           "(process only) | Wall time beyond session |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
+
+    def cell(f, dp):
+        return "—" if f is None else f"{f[0]:.{dp}f} [{f[1][0]:.{dp}f}, {f[1][1]:.{dp}f}]"
+
+    def slope(f):
+        return "—" if f is None else f"{f[2]:.2f} [{f[3][0]:.2f}, {f[3][1]:.2f}]"
+
+    def breakeven(f):
+        return f[0] / f[2] if f is not None and f[2] > 0 else math.nan
+
+    for tool, t in df[df.tool != "none"].groupby("tool"):
+        fp_ = _ols_ci(t.duration_s, t.task_clock_ms)
+        if fp_ is None:
             continue
-        r = stats.linregress(t.duration_s, t.task_clock_ms)
-        rc = stats.linregress(t.duration_s, t.cycles) if t.cycles.notna().all() else None
-        q = stats.t.ppf(0.975, len(t) - 2)
-        per_s = " / ".join(f"{t[t.duration_s == d].task_clock_ms.mean():.0f}"
-                           for d in sorted(t.duration_s.unique()))
-        be = r.intercept / r.slope if r.slope > 0 else math.nan
+        fw = _ols_ci(t.duration_s, t.wl_lost_ms)
+        ft = _ols_ci(t.duration_s, t.total_ms)
         extra = (t.wall_s - t.duration_s).mean()
-        out.append(f"| {tool} | {len(t)} | {per_s} | {r.intercept:.1f} "
-                   f"[{r.intercept - q*r.intercept_stderr:.1f}, {r.intercept + q*r.intercept_stderr:.1f}] | "
-                   f"{r.slope:.2f} [{r.slope - q*r.stderr:.2f}, {r.slope + q*r.stderr:.2f}] | "
-                   f"{fmt(rc.intercept) if rc else '—'} | {be:.0f} s | {extra:.2f} s |")
+        out.append(f"| {tool} | {len(t)} | {cell(fp_, 1)} | {slope(fp_)} | {cell(fw, 1)} | "
+                   f"{slope(fw)} | {cell(ft, 1)} | {slope(ft)} | "
+                   f"{breakeven(ft):.0f} s ({breakeven(fp_):.0f} s) | {extra:.2f} s |")
     out.append("")
     out.append("*Break-even* = session length at which the steady cost equals the fixed "
                "cost; shorter (or more frequently restarted) sessions are dominated by "
-               "start-up and shutdown.")
+               "start-up and shutdown. The process-only value, in parentheses, omits the "
+               "work done on the workload's CPU and therefore overstates it.")
     out.append("")
     return out
 
