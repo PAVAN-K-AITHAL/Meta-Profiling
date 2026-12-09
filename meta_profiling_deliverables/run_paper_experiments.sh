@@ -11,6 +11,7 @@
 #   sudo bash run_paper_experiments.sh all              # every phase below (~10 h, run overnight)
 #   sudo bash run_paper_experiments.sh h2 h3            # selected phases
 #   sudo bash run_paper_experiments.sh --session NAME h1w   # add to / resume an existing session
+#                                   (logs to run_<timestamp>.log; run.log is left alone)
 #
 # Phases (default iterations):
 #   h1      perf record -g -c 100K on dummy_workload        100 iters   ~35 min
@@ -43,10 +44,10 @@ while [ $# -gt 0 ]; do
         --iterations=*) ITERS_OVERRIDE="${1#*=}"; shift ;;
         check|pilot|xcheck|xcheck2|h1|h2|h2synth|h3|h3deep|h1w|goapi|analyze) PHASES+=("$1"); shift ;;
         all)            PHASES+=(xcheck h1 h2 h3 h3deep h1w goapi analyze); shift ;;
-        *) echo "Unknown argument: $1" >&2; sed -n 2,30p "$0"; exit 2 ;;
+        *) echo "Unknown argument: $1" >&2; sed -n 2,31p "$0"; exit 2 ;;
     esac
 done
-[ ${#PHASES[@]} -eq 0 ] && { sed -n 2,30p "$0"; exit 2; }
+[ ${#PHASES[@]} -eq 0 ] && { sed -n 2,31p "$0"; exit 2; }
 
 if [ "${EUID}" -ne 0 ]; then
     echo "ERROR: run as root: sudo bash $0 $*" >&2
@@ -61,7 +62,12 @@ fi
 
 OUT="${SCRIPT_DIR}/results/${SESSION}"
 mkdir -p "${OUT}"
-log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "${OUT}/run.log"; }
+# The first invocation of a session writes run.log. A later --session
+# invocation (resume, extra phases) gets its own log, so a failed or test
+# rerun never changes a run.log that is already committed with the results.
+LOG="${OUT}/run.log"
+[ -f "${LOG}" ] && LOG="${OUT}/run_$(date +%Y%m%d_%H%M%S).log"
+log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "${LOG}"; }
 iters() { echo "${ITERS_OVERRIDE:-$1}"; }
 
 # ---- System state (once per session) ----

@@ -504,18 +504,33 @@ def preflight(spec, h3_configs):
     for k, v in base.items():
         print(f"     {k}: {format_number(v)}")
 
-    print(f"\n  Pre-flight: profiled window (perf record -g -c 100K)...")
-    perf_pid = start_perf_record("-g -c 100000")
-    if not perf_pid:
-        print("  ❌ Could not start perf record. Check permissions (run with sudo).")
-        return None
-    tool, workload = measure_profiled_window(perf_pid, DURATION)
-    quality = stop_and_read(PERF_DATA)
-    if not tool or not workload:
-        print("  ❌ Profiled window failed: "
+    # A single rejected window (e.g. a counter running 99% for one window)
+    # should not abort a multi-hour campaign: retry before giving up. Data
+    # windows are still rejected, never extrapolated.
+    attempts = 3
+    for attempt in range(1, attempts + 1):
+        print(f"\n  Pre-flight: profiled window (perf record -g -c 100K), "
+              f"attempt {attempt}/{attempts}...")
+        perf_pid = start_perf_record("-g -c 100000")
+        if not perf_pid:
+            print("  ❌ Could not start perf record. Check permissions (run with sudo).")
+            return None
+        tool, workload = measure_profiled_window(perf_pid, DURATION)
+        quality = stop_and_read(PERF_DATA)
+        if tool and workload:
+            break
+        print("  ⚠️ Profiled window failed: "
               f"tool={'ok' if tool else 'FAILED'} workload={'ok' if workload else 'FAILED'}")
-        print("     If 'REJECTED: counters multiplexed' is printed above, set "
-              "kernel.nmi_watchdog=0.")
+        time.sleep(2)
+    else:
+        watchdog = run_cmd("cat /proc/sys/kernel/nmi_watchdog").stdout.strip()
+        others = run_cmd("pgrep -a perf; pgrep -a bpftrace").stdout.strip()
+        print(f"  ❌ Profiled window failed {attempts} times in a row.")
+        print(f"     kernel.nmi_watchdog = {watchdog or 'n/a'}"
+              + ("  → set it to 0: sudo sysctl kernel.nmi_watchdog=0"
+                 if watchdog not in ("0", "") else ""))
+        print("     Other perf/bpftrace processes (they compete for PMU counters):")
+        print("       " + (others.replace("\n", "\n       ") if others else "none"))
         return None
     print(f"  ✅ perf record process: {format_number(tool['cycles'])} cycles, "
           f"{tool.get('task_clock_ms', 0):.0f} ms CPU")
