@@ -1,0 +1,149 @@
+"""Does the analysis give the right answer when the right answer is known?"""
+import json
+import math
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+
+from metaprof import config, experiments, runner, simulate
+from metaprof.analysis import model as M
+from metaprof.analysis import stats as S
+from metaprof.analysis.report import Report
+
+
+class Statistics(unittest.TestCase):
+    def test_tost_is_calibrated(self):
+        """With the true effect exactly at the margin, it must confirm about 5% of the time."""
+        rng = np.random.default_rng(1)
+        hits = sum(S.tost(rng.normal(1, 1, 20), ["a"] * 20, 1)[0] < 0.05 for _ in range(1500))
+        self.assertTrue(0.03 < hits / 1500 < 0.07, hits)
+
+    def test_interval_covers_the_truth(self):
+        """Boots differ: ignoring that would make the interval far too narrow."""
+        rng, hits = np.random.default_rng(2), 0
+        boots = np.repeat(np.arange(15), 5)
+        for _ in range(200):
+            x = np.repeat(rng.normal(0, 1, 15), 5) + rng.normal(0, 0.2, 75)
+            _, lo, hi = S.ci(x, boots, draws=400)
+            hits += lo <= 0 <= hi
+        self.assertGreater(hits / 200, 0.88)
+
+    def test_holm(self):
+        self.assertEqual(S.holm([0.001, 0.03, 0.04]), [True, False, False])
+        self.assertEqual(S.holm([0.01, 0.02, math.nan]), [True, True, False])
+
+    def test_too_little_data_confirms_nothing(self):
+        self.assertTrue(math.isnan(S.tost([0.1, 0.1], ["a", "a"], 1)[0]))
+        self.assertEqual(S.holm([math.nan]), [False])
+
+
+class Model(unittest.TestCase):
+    MODEL = M.CostModel(4000, 2000, 2500, 1500, 100, 6e5, 2.1)
+
+    def test_fixed_point(self):
+        """The closed form must satisfy the equation it was derived from."""
+        c, d = 20_000, 10
+        k, x = self.MODEL.kx(c, d)
+        n = 1.0
+        for _ in range(500):  # N = (W - xN) / c, with W = 1
+            n = 0.5 * n + 0.5 * (1 - x * n) / c
+        self.assertAlmostEqual(self.MODEL.stolen(d, period=c), (k + x) * n, places=6)
+
+    def test_cliff_only_when_sampling_the_kernel(self):
+        self.assertEqual(self.MODEL.stolen(10, period=3000), 1.0)
+        self.assertLess(self.MODEL.stolen(10, period=3000, event="cycles:u"), 0.8)
+
+    def test_budget_is_met(self):
+        hz = self.MODEL.max_rate(0.01, 30)
+        self.assertAlmostEqual(self.MODEL.stolen(30, freq=hz), 0.01, places=5)
+
+    def test_queue(self):
+        self.assertAlmostEqual(M.mmc_response(0.5, 1), 2)           # M/M/1: 1 / (1 - rho)
+        self.assertAlmostEqual(M.mmc_response(0.5, 2), 4 / 3)       # M/M/2: 1 / (1 - rho^2)
+        self.assertAlmostEqual(M.latency_inflation(0, 0.8, 2), 1)
+
+
+class EndToEnd(unittest.TestCase):
+    """Simulate a whole campaign, analyse it, and compare with the known truth."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        with mock.patch.object(config, "RESULTS", Path(cls.tmp.name)), mock.patch("builtins.print"):
+            cls.cfg = config.load()
+            cls.s = runner.Session("sim-test", cls.cfg, simulated=True)
+            cls.backend = simulate.SimBackend(cls.cfg, cls.s)
+            for e in experiments.find(["all"]):
+                runner.run(e, cls.s, cls.backend, blocks=6)
+            cls.r = Report(cls.s.dir)
+            cls.r.build()
+        cls.text = (cls.s.dir / "report.md").read_text(encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_every_section_has_data(self):
+        self.assertNotIn("Not run yet", self.text)
+        self.assertIn("SIMULATED DATA", self.text)
+        self.assertEqual(len(list((self.s.dir / "figures").glob("*.pdf"))), 5)
+
+    def test_model_recovers_the_truth(self):
+        m = json.loads((self.s.dir / "model.json").read_text())
+        self.assertTrue(m["simulated"])
+        self.assertAlmostEqual(m["m"] / simulate.FRAME, 1, delta=0.03)
+        self.assertAlmostEqual(m["k0"] / simulate.K0, 1, delta=0.03)
+        self.assertAlmostEqual(m["x0"] / (simulate.X0 + simulate.UNWIND_BASE), 1, delta=0.03)
+
+    def test_proposed_model_wins(self):
+        cv = M.cross_validate(self.r.points, self.r.model.ghz)
+        self.assertEqual(min(cv, key=lambda n: cv[n][0]), "proposed (warm/cold)")
+
+    def test_placebo_shows_nothing(self):
+        d = self.r.s.get("rate", config="none2")
+        self.assertLess(abs(d.slowdown.mean()), 5e-4)
+
+    def test_early_stops_were_retried(self):
+        raw = self.r.s.raw["rate"]
+        self.assertGreater((raw.valid == 0).sum(), 0)
+        self.assertTrue((raw[raw.valid == 0].reason.str.contains("stopped early")).all())
+        self.assertFalse((self.r.s.get("rate").valid == 0).any())
+
+    def test_a_false_claim_is_rejected(self):
+        """If the handler explained only 70% of the uncounted time, the check must fail."""
+        with tempfile.TemporaryDirectory() as d, mock.patch("builtins.print"), \
+                mock.patch.object(config, "RESULTS", Path(d)):
+            s = runner.Session("sim-bad", self.cfg, simulated=True)
+            b = simulate.SimBackend(self.cfg, s)
+            b.trace_ratio = 0.7
+            runner.run(experiments.EXPERIMENTS["nmi"], s, b, blocks=10)
+            r = Report(s.dir)
+            r.build()
+        self.assertTrue(r.checks)
+        self.assertFalse(any(S.holm([p for _, p, _ in r.checks])))
+
+    def test_resume_repeats_nothing(self):
+        path = self.s.dir / "nmi.csv"
+        before = path.read_text()
+        with mock.patch("builtins.print"):
+            runner.run(experiments.EXPERIMENTS["nmi"], self.s, self.backend, blocks=6)
+        self.assertEqual(before, path.read_text())
+
+    def test_interrupted_group_is_repeated(self):
+        path = Path(self.tmp.name) / "cut.csv"
+        lines = (self.s.dir / "nmi.csv").read_text().splitlines()
+        path.write_text("\n".join(lines[:-1]) + "\n")  # the last config never ran
+        names = {c.name for c in experiments.EXPERIMENTS["nmi"].all_configs()}
+        self.assertEqual(len(runner.finished(path, names)), 11)
+        self.assertEqual(len(runner.finished(self.s.dir / "nmi.csv", names)), 12)
+
+    def test_real_and_simulated_never_mix(self):
+        with mock.patch.object(config, "RESULTS", Path(self.tmp.name)), self.assertRaises(SystemExit):
+            runner.Session("sim-test", self.cfg)
+
+
+if __name__ == "__main__":
+    unittest.main()

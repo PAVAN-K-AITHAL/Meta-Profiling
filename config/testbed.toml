@@ -1,0 +1,26 @@
+# Hardware-specific settings. This is the only file to edit on a new machine.
+# Find core/socket/sibling numbers with:  lscpu -e=CPU,CORE,SOCKET,NODE
+
+[machine]
+name = "broadwell-e5-2620v4"
+
+[cpus]
+workload = 6              # isolated: the profiled program
+profiler = 7              # isolated, same socket as the workload (shares its L3, as in deployment)
+ruler    = 14             # isolated, other socket: perf stat processes
+isolated = "6,7,14,15,22,23,30,31"   # the three above plus their hyper-thread siblings
+services = "1-2"          # not isolated: containers need the scheduler. Keep it well below
+                          # loadgen, or the generator becomes the bottleneck
+loadgen  = "9-13"         # other socket: the load generator
+
+[measure]
+window_s = 5.0            # length of one counting window
+settle_s = 0.5            # sampling runs this long before a window opens
+max_attempts = 3          # an invalid window is retried; every attempt is recorded
+data_dir = "/dev/shm/metaprof"   # perf.data in RAM, so disk writeback cannot stall the profiler
+min_free_gb = 4           # needed in data_dir (DWARF runs write about 1 GB)
+
+[services]
+duration_s = 10           # measured part of one load run
+warmup_s   = 2            # sent but not recorded, at the start of every run
+connections = 32

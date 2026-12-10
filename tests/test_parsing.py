@@ -1,0 +1,100 @@
+"""Parsers and validity rules: what decides whether a measurement counts."""
+import unittest
+
+from metaprof import config, nmitrace, perfstat, profilers
+from metaprof.backend import expected_samples, invalid_reason
+from metaprof.profilers import ATTACH, PLACEBO, perf_c, perf_f
+
+
+class PerfStat(unittest.TestCase):
+    GOOD = ("21029334512,,instructions:u,5004000000,100.00,1.2,insn per cycle\n"
+            "9000000000,,cycles:u,5004000001,100.00,,\n")
+
+    def test_counts_and_window(self):
+        counts, ns, muxed = perfstat.parse(self.GOOD)
+        self.assertEqual(counts["instructions:u"], 21029334512)
+        self.assertEqual(ns["cycles:u"], 5004000001)
+        self.assertEqual(muxed, [])
+
+    def test_multiplexing_is_detected(self):
+        self.assertTrue(perfstat.parse("1,,cycles:u,4000,79.90,,\n")[2])
+
+    def test_uncounted_event_is_missing_not_zero(self):
+        self.assertNotIn("x", perfstat.parse("<not counted>,,x,0,100.00,,\n")[0])
+
+
+class RecordStats(unittest.TestCase):
+    def test_counts(self):
+        s = profilers.parse_record_stats("  TOTAL events: 90\n  SAMPLE events: 80 (88.9%)\n"
+                                         "  LOST_SAMPLES events: 3\n  THROTTLE events: 2\n")
+        self.assertEqual((s["file_samples"], s["lost"], s["throttled"]), (80, 3, 2))
+
+    def test_unreadable_file_is_an_error(self):
+        with self.assertRaises(profilers.ProfilerError):
+            profilers.parse_record_stats("failed to open perf.data")
+
+    def test_chain_depth(self):
+        self.assertEqual(profilers.chain_depth(["a\n", "b\n", "\n", "c\n", "d\n", "e\n", "f\n", "\n"]), 3)
+
+
+class NmiTrace(unittest.TestCase):
+    # The kernel's real format: the old suite looked for "delta_ns=" and could never match
+    LINE = " synth-9 [006] d.Z1. {t}: nmi_handler: {f}() delta_ns: {ns} handled: 1\n"
+
+    def test_parse(self):
+        text = "".join(self.LINE.format(t=f"100.{i}", f="perf_event_nmi_handler", ns=2000) for i in range(6))
+        text += self.LINE.format(t="100.55", f="ghes_notify_nmi", ns=60)
+        text += " synth-9 [006] d.h1. 100.2: irq_work_entry: vector=246\n"
+        r = nmitrace.parse(text)
+        self.assertEqual(r["nmi_count"], 6)
+        self.assertAlmostEqual(r["nmi_ns_per_s"], 6 * 2000 / 0.5, delta=1)
+        self.assertAlmostEqual(r["nmi_other_ns_mean"], 10)
+        self.assertAlmostEqual(r["irq_work_per_nmi"], 1 / 6)
+
+    def test_empty_trace_is_an_error(self):
+        with self.assertRaises(RuntimeError):
+            nmitrace.parse("# tracer: nop\n")
+
+
+class Validity(unittest.TestCase):
+    ROW = dict(file_samples=1000, expected_samples=1000, lost=0, throttled=0)
+
+    def reason(self, cfg=perf_c(100_000), **kw):
+        return invalid_reason(cfg, {**self.ROW, **kw})
+
+    def test_good_run(self):
+        self.assertEqual(self.reason(), "")
+
+    def test_silent_early_stop_is_caught(self):
+        self.assertIn("0.10x", self.reason(file_samples=100))
+
+    def test_lost_throttled_empty(self):
+        self.assertIn("lost", self.reason(lost=1))
+        self.assertIn("throttled", self.reason(throttled=1))
+        self.assertIn("no samples", self.reason(file_samples=0))
+
+    def test_no_sampling_expected(self):
+        self.assertEqual(invalid_reason(PLACEBO, {}), "")
+        self.assertEqual(invalid_reason(ATTACH, {"file_samples": 0}), "")
+
+    def test_user_event_expects_user_cycles_only(self):
+        row = dict(cycles_u=8e9, cycles_k=2e9, window_ns=5e9)
+        self.assertEqual(expected_samples(perf_c(1_000_000), row, 5), 10_000)
+        self.assertEqual(expected_samples(perf_c(1_000_000, event="cycles:u"), row, 5), 8_000)
+        self.assertEqual(expected_samples(perf_f(99), row, 5), 495)
+
+
+class Config(unittest.TestCase):
+    def test_cpu_lists(self):
+        self.assertEqual(config.parse_cpus("0-2,7"), [0, 1, 2, 7])
+
+    def test_names(self):
+        names = [perf_c(p).name for p in (7500, 20_000, 1_000_000, 2_000_000)]
+        self.assertEqual(names, ["c7.5K", "c20K", "c1M", "c2M"])
+
+    def test_config_names_are_unique(self):
+        from metaprof.experiments import EXPERIMENTS
+        for e in EXPERIMENTS.values():
+            for names in ([c.name for c in e.all_configs()],
+                          [(w.name, w.load) for w in e.workloads]):
+                self.assertEqual(len(names), len(set(names)), e.name)

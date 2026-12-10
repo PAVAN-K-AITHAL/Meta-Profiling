@@ -1,0 +1,211 @@
+"""Host control: put the machine in a known state, record it, and undo it."""
+import glob
+import json
+import os
+import platform
+import shutil
+import subprocess
+from pathlib import Path
+
+from . import config
+
+STATE = config.RESULTS / ".host_state.json"
+VULN = "/sys/devices/system/cpu/vulnerabilities"
+UNCORE = "/sys/devices/system/cpu/intel_uncore_frequency"
+
+
+def read(path, default="n/a"):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return default
+
+
+def _selected(text):
+    """'always [madvise] never' -> 'madvise'"""
+    return text.split("[")[1].split("]")[0] if "[" in text else text
+
+
+def _write(path, value):
+    try:
+        Path(path).write_text(str(value))
+        return True
+    except OSError as e:
+        print(f"  ! could not write {value} to {path}: {e.strerror}")
+        return False
+
+
+def _sh(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return "n/a"
+
+
+# ---------------------------------------------------------------------------
+# Harden / restore
+# ---------------------------------------------------------------------------
+
+def _targets(cfg):
+    """(path, wanted value), in the order they must be applied."""
+    k = "/proc/sys/kernel/"
+    t = [
+        (k + "perf_event_paranoid", -1),
+        (k + "nmi_watchdog", 0),            # it would hold a PMU counter
+        # The sample-rate cap rejects writes while the CPU-time cap is 0, so
+        # enable the latter, raise the former, then disable the latter.
+        (k + "perf_cpu_time_max_percent", 25),
+        (k + "perf_event_max_sample_rate", 10_000_000),
+        (k + "perf_cpu_time_max_percent", 0),
+        # ASLR stays ON: layouts are randomised across runs, not frozen at one.
+        (k + "randomize_va_space", 2),
+        ("/sys/kernel/mm/transparent_hugepage/enabled", "never"),
+        ("/sys/devices/system/cpu/intel_pstate/no_turbo", 1),
+        ("/sys/devices/system/cpu/cpufreq/boost", 0),          # AMD, acpi-cpufreq
+    ]
+    t += [(p, "performance") for p in
+          sorted(glob.glob("/sys/devices/system/cpu/cpu*/cpufreq/scaling_governor"))]
+    for cpu in (cfg["cpus"]["workload"], cfg["cpus"]["profiler"]):  # no deep idle states
+        t += [(p, 1) for p in
+              sorted(glob.glob(f"/sys/devices/system/cpu/cpu{cpu}/cpuidle/state[2-9]/disable"))]
+    return [(p, v) for p, v in t if os.path.exists(p)]
+
+
+def harden(cfg):
+    targets = _targets(cfg)
+    if not STATE.exists():  # never overwrite the original values
+        STATE.parent.mkdir(exist_ok=True)
+        STATE.write_text(json.dumps({p: _selected(read(p)) for p, _ in targets}, indent=1))
+    for p, v in targets:
+        _write(p, v)
+    isolated = set(config.parse_cpus(cfg["cpus"]["isolated"]))
+    online = config.parse_cpus(read("/sys/devices/system/cpu/online", "0"))
+    rest = ",".join(str(c) for c in online if c not in isolated)
+    for irq in glob.glob("/proc/irq/[0-9]*/smp_affinity_list"):
+        try:
+            Path(irq).write_text(rest)
+        except OSError:
+            pass  # per-CPU interrupts cannot be moved
+    set_uncore("pinned")
+    print(f"Host hardened. Undo with: sudo python3 -m metaprof restore   (saved: {STATE})")
+
+
+def restore():
+    if not STATE.exists():
+        print("Nothing to restore.")
+        return
+    set_uncore("auto")
+    saved = json.loads(STATE.read_text())
+    cap = "/proc/sys/kernel/perf_cpu_time_max_percent"
+    if cap in saved:
+        _write(cap, 25)  # unlocks perf_event_max_sample_rate
+    for p, v in saved.items():
+        if p != cap:
+            _write(p, v)
+    if cap in saved:
+        _write(cap, saved[cap])
+    STATE.unlink()
+    print("Host restored. (Interrupt affinities return to default at reboot.)")
+
+
+# ---------------------------------------------------------------------------
+# Uncore frequency: L3 and memory speed float independently of the cores
+# ---------------------------------------------------------------------------
+
+def uncore_available():
+    if not os.path.isdir(UNCORE):
+        _sh(["modprobe", "intel_uncore_frequency"])
+    return bool(glob.glob(f"{UNCORE}/package_*/min_freq_khz"))
+
+
+def set_uncore(mode):
+    """'pinned' = fixed at the maximum; 'auto' = the hardware range."""
+    if not uncore_available():
+        return False
+    ok = True
+    for d in glob.glob(f"{UNCORE}/package_*"):
+        lo, hi = read(f"{d}/initial_min_freq_khz"), read(f"{d}/initial_max_freq_khz")
+        ok &= _write(f"{d}/max_freq_khz", hi)
+        ok &= _write(f"{d}/min_freq_khz", hi if mode == "pinned" else lo)
+    return ok
+
+
+# ---------------------------------------------------------------------------
+# State and pre-flight
+# ---------------------------------------------------------------------------
+
+def mitigations_tag():
+    """'off' if booted with mitigations=off, else 'on'."""
+    return "off" if "mitigations=off" in read("/proc/cmdline", "").split() else "on"
+
+
+def boot_id():
+    return read("/proc/sys/kernel/random/boot_id")[:8]
+
+
+def snapshot():
+    cpu = [ln for ln in _sh(["lscpu"]).splitlines()
+           if ln.startswith(("Model name", "CPU(s)", "Socket", "Core(s)", "Thread", "L1", "L2",
+                             "L3", "NUMA"))]
+    files = {p: read(p) for p in sorted(json.loads(STATE.read_text()))} if STATE.exists() else {}
+    return {
+        "boot_id": boot_id(), "kernel": platform.release(), "perf": _sh(["perf", "--version"]),
+        "cmdline": read("/proc/cmdline"), "mitigations": mitigations_tag(),
+        "vulnerabilities": {os.path.basename(p): read(p) for p in sorted(glob.glob(f"{VULN}/*"))},
+        "lscpu": cpu, "microcode": next((ln.split(":")[1].strip() for ln in
+                                         read("/proc/cpuinfo", "").splitlines()
+                                         if ln.startswith("microcode")), "n/a"),
+        "uncore_min": read(f"{UNCORE}/package_00_die_00/min_freq_khz"),
+        "uncore_max": read(f"{UNCORE}/package_00_die_00/max_freq_khz"),
+        "git": _sh(["git", "-c", f"safe.directory={config.ROOT}", "-C", str(config.ROOT), "rev-parse", "HEAD"]),
+        "git_dirty": bool(_sh(["git", "-c", f"safe.directory={config.ROOT}", "-C", str(config.ROOT), "status", "--porcelain",
+                               "--", "metaprof", "workloads", "services", "config"])),
+        "settings": files,
+    }
+
+
+def preflight(cfg):
+    """List of (level, message); level is 'error' or 'warn'."""
+    out = []
+
+    def check(ok, msg, level="error"):
+        if not ok:
+            out.append((level, msg))
+
+    check(platform.system() == "Linux", "Linux is required")
+    check(hasattr(os, "geteuid") and os.geteuid() == 0, "run as root (sudo)")
+    for exe in ("perf", "taskset", "gcc", "make"):
+        check(shutil.which(exe), f"{exe} is not installed (scripts/install.sh)")
+    c = cfg["cpus"]
+    iso = read("/sys/devices/system/cpu/isolated", "")
+    have = set(config.parse_cpus(iso)) if iso not in ("", "n/a") else set()
+    want = set(config.parse_cpus(c["isolated"]))
+    check(want <= have, f"CPUs {sorted(want - have)} are not isolated (scripts/isolate.sh, then reboot)")
+    check({c["workload"], c["profiler"], c["ruler"]} <= want,
+          "workload, profiler and ruler CPUs must all be in cpus.isolated")
+    for cpu in (c["workload"], c["profiler"], c["ruler"]):
+        sib = read(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list", "")
+        if sib not in ("", "n/a"):
+            check(set(config.parse_cpus(sib)) <= want, f"CPU {cpu} has a non-isolated sibling ({sib})")
+
+    def l3(cpu):
+        return read(f"/sys/devices/system/cpu/cpu{cpu}/cache/index3/shared_cpu_list", "")
+    check(l3(c["workload"]) == l3(c["profiler"]), "workload and profiler should share an L3", "warn")
+    check(l3(c["workload"]) != l3(c["ruler"]), "the ruler should not share the workload's L3", "warn")
+
+    k = "/proc/sys/kernel/"
+    check(read(k + "nmi_watchdog") == "0", "nmi_watchdog is on (run: metaprof harden)")
+    check(read(k + "perf_cpu_time_max_percent") == "0", "sample throttling is on (run: metaprof harden)")
+    check(int(read(k + "perf_event_max_sample_rate", "0")) >= 10_000_000,
+          "perf_event_max_sample_rate is too low (run: metaprof harden)")
+    check(read("/sys/devices/system/cpu/intel_pstate/no_turbo", "1") == "1", "Turbo Boost is on (run: metaprof harden)")
+    data = Path(cfg["measure"]["data_dir"])
+    data.mkdir(parents=True, exist_ok=True)
+    free = shutil.disk_usage(data).free / 1e9
+    check(free >= cfg["measure"]["min_free_gb"], f"only {free:.1f} GB free in {data}")
+    check(uncore_available(), "uncore frequency cannot be pinned; the `uncore` experiment is skipped", "warn")
+    if _sh(["systemd-detect-virt"]) not in ("none", "n/a", ""):
+        out.append(("warn", "this looks like a virtual machine; its PMU may be unreliable"))
+    others = [p for p in _sh(["pgrep", "-ax", "perf|bpftrace"]).splitlines() if p]
+    check(not others, f"another profiler is running: {others}")
+    return out

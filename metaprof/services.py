@@ -1,0 +1,84 @@
+"""Containerised services and the load generator.
+
+The service under test runs on cpus.services, the generator on cpus.loadgen
+(another socket). Nothing here uses a PMU counter: throughput and latency come
+from the generator, CPU time from the kernel's cgroup accounting.
+"""
+import json
+import os
+import subprocess
+import time
+
+from . import config, system
+
+COMPOSE = ["docker", "compose", "-f", str(config.SERVICES / "docker-compose.yml")]
+
+
+def cpu_seconds(container):
+    """CPU time used so far by a container's cgroup, or '' if unavailable."""
+    pid = subprocess.run(["docker", "inspect", "-f", "{{.State.Pid}}", container],
+                         capture_output=True, text=True).stdout.strip()
+    for line in system.read(f"/proc/{pid}/cgroup", "").splitlines():
+        if line.startswith("0::"):
+            stat = system.read(f"/sys/fs/cgroup{line[3:]}/cpu.stat", "")
+            for entry in stat.splitlines():
+                if entry.startswith("usage_usec"):
+                    return int(entry.split()[1]) / 1e6
+    return ""
+
+
+class Service:
+    def __init__(self, name, cfg):
+        self.name, self.s = name, cfg["services"]
+
+    def load(self, rate, seed):
+        """One load run. rate = 0: closed loop, as fast as the service allows."""
+        s, box = self.s, f"metaprof-{self.name}"
+        before = cpu_seconds(box)
+        res = subprocess.run(
+            ["docker", "exec", "metaprof-loadgen", "/loadgen", "-target", self.name,
+             "-rate", f"{rate:.3f}", "-conns", str(s["connections"]),
+             "-warmup", f"{s['warmup_s']}s", "-duration", f"{s['duration_s']}s",
+             "-seed", str(seed)],
+            capture_output=True, text=True, timeout=120 + s["duration_s"] + s["warmup_s"])
+        if res.returncode:
+            raise RuntimeError(f"load generator failed: {res.stderr[-200:]}")
+        after = cpu_seconds(box)
+        row = json.loads(res.stdout)
+        row["offered_rps"] = rate or ""
+        row["cpu_s"] = after - before if "" not in (before, after) else ""
+        return row
+
+    def capacity(self):
+        """Saturated throughput without a profiler; the load levels derive from it."""
+        self.load(0, seed=0)  # warm caches and JIT first
+        return self.load(0, seed=0)["rps"]
+
+
+class Services:
+    def __init__(self, cfg):
+        self.cfg, self.current = cfg, None
+        self.env = dict(os.environ, SERVICE_CPUS=cfg["cpus"]["services"],
+                        LOADGEN_CPUS=cfg["cpus"]["loadgen"])
+        self._compose("up", "-d", "--build", "--wait", "loadgen", timeout=1800)
+
+    def _compose(self, *args, timeout=300):
+        res = subprocess.run([*COMPOSE, *args], env=self.env, capture_output=True, text=True,
+                             timeout=timeout)
+        if res.returncode:
+            raise RuntimeError(f"docker compose {' '.join(args)}: {res.stderr[-400:]}")
+
+    def ensure(self, name, block):
+        """A freshly started `name`, alone on its CPUs; restarted for each block."""
+        if self.current != (name, block):
+            if self.current:
+                # only one service runs at a time, so none shares the CPUs
+                self._compose("stop", self.current[0])
+            self._compose("up", "-d", "--build", "--wait", name, timeout=1800)
+            Service(name, self.cfg).load(0, seed=0)  # warm-up, discarded
+            time.sleep(1)
+            self.current = (name, block)
+        return Service(name, self.cfg)
+
+    def down(self):
+        self._compose("down", "-v")

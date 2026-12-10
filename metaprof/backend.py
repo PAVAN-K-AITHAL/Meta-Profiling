@@ -1,0 +1,258 @@
+"""The real measurement procedures, one per experiment kind."""
+import os
+import random
+import re
+import subprocess
+import time
+from dataclasses import dataclass
+
+from . import config, perfstat, system
+from .nmitrace import NmiTrace
+from .perfstat import RulerError
+from .profilers import HUGE_PERIOD, Profiler, ProfilerError
+
+SYNTH = config.WORKLOADS / "synth"
+HELDOUT = config.WORKLOADS / "heldout.py"
+# A profiler that took far fewer (or more) samples than its period implies was
+# not really running at that period.
+RATIO_LIMITS = (0.90, 1.10)
+
+
+@dataclass
+class Context:
+    """What one group keeps alive: a workload process, or a running service."""
+    exp: object
+    workload: object
+    block: int
+    proc: subprocess.Popen = None
+    extra: str = ""
+    steps: int = 0
+    service: object = None
+
+
+def expected_samples(cfg, row, rec_s):
+    """Samples the profiler should have recorded while it was enabled."""
+    if cfg.freq:
+        return cfg.freq * rec_s
+    counted = row["cycles_u"] + (0 if cfg.event.endswith(":u") else row["cycles_k"])
+    return counted / cfg.period / (row["window_ns"] / 1e9) * rec_s
+
+
+def invalid_reason(cfg, row):
+    """Why this measurement must not be used, or '' if it is fine."""
+    if cfg.tool == "none" or cfg.period >= HUGE_PERIOD:
+        return ""
+    if row.get("lost"):
+        return f"lost samples ({row['lost']})"
+    if row.get("throttled"):
+        return f"throttled ({row['throttled']})"
+    if not row.get("file_samples"):
+        return "no samples recorded"
+    expected = row.get("expected_samples")
+    if expected and expected >= 20:
+        ratio = row["sample_ratio"] = row["file_samples"] / expected
+        # eBPF tools start sampling before we notice, and perf's frequency mode
+        # hunts for its period, so only fixed-period sampling is checked tightly.
+        lo, hi = RATIO_LIMITS if cfg.period else (0.5, 2.0)
+        if not lo <= ratio <= hi:
+            return f"sample count is {ratio:.2f}x the expected (profiler stopped early?)"
+    return ""
+
+
+class RealBackend:
+    def __init__(self, cfg, session):
+        self.cfg, self.session, self.m, self.c = cfg, session, cfg["measure"], cfg["cpus"]
+        self.services = None
+        subprocess.run(["make", "-C", str(config.WORKLOADS), "synth"], check=True,
+                       stdout=subprocess.DEVNULL)
+
+    # -- groups --------------------------------------------------------------
+
+    def open(self, exp, w, block):
+        ctx = Context(exp, w, block)
+        if exp.kind == "window":
+            ctx.extra = perfstat.EXTRA_EVENTS[block % len(perfstat.EXTRA_EVENTS)]
+            ctx.proc = self._start_synth(w)
+        elif exp.kind == "stopwatch":
+            ctx.steps = self.session.calibration(f"steps_{w.name}", lambda: self._calibrate(w))
+        elif exp.kind == "program":
+            self._prepare_heldout()
+        elif exp.kind == "service":
+            from .services import Services
+            self.services = self.services or Services(self.cfg)
+            ctx.service = self.services.ensure(w.name, block)
+        return ctx
+
+    def close(self, ctx):
+        if ctx.proc:
+            ctx.proc.kill()
+            ctx.proc.wait()
+            ctx.proc.stdout.close()
+
+    def end_experiment(self):
+        if self.services:
+            self.services.down()
+            self.services = None
+
+    def measure(self, ctx, cfg):
+        """-> (row values, reason). An empty reason means the measurement is valid."""
+        try:
+            return getattr(self, "_" + ctx.exp.kind)(ctx, cfg)
+        except (RulerError, ProfilerError, RuntimeError, OSError,
+                subprocess.SubprocessError) as e:
+            return {}, f"{type(e).__name__}: {e}".replace("\n", " ")[:300]
+
+    def _profiler(self, cfg, cpus):
+        return Profiler(cfg, cpus, self.c["profiler"], self.m["data_dir"])
+
+    # -- workloads -----------------------------------------------------------
+
+    def _synth_cmd(self, w, steps=None):
+        cmd = ["taskset", "-c", str(self.c["workload"]), str(SYNTH), w.mode, str(w.depth),
+               str(w.kb), str(w.pad)]
+        return cmd + ([str(steps)] if steps else [])
+
+    def _start_synth(self, w):
+        # A random-length environment variable shifts the stack, so results are
+        # averaged over memory layouts instead of depending on one of them.
+        env = dict(os.environ, METAPROF_PAD="x" * random.randrange(4096))
+        p = subprocess.Popen(self._synth_cmd(w), stdout=subprocess.PIPE, text=True, env=env)
+        if p.stdout.readline().strip() != "READY":
+            p.kill()
+            raise SystemExit(f"workload {w.name} failed to start")
+        time.sleep(1)  # let the caches settle
+        return p
+
+    def _run_steps(self, w, steps):
+        env = dict(os.environ, METAPROF_PAD="x" * random.randrange(4096))
+        res = subprocess.run(self._synth_cmd(w, steps), capture_output=True, text=True,
+                             timeout=300, env=env)
+        m = re.search(r"SECONDS ([\d.]+)", res.stdout)
+        if not m:
+            raise RuntimeError(f"workload failed: {res.stderr[:200]}")
+        return float(m.group(1))
+
+    def _calibrate(self, w):
+        steps = 1000
+        while (t := self._run_steps(w, steps)) < 0.5:
+            steps *= 4
+        return max(1, int(steps * self.m["window_s"] / t))
+
+    def _prepare_heldout(self):
+        text = os.path.join(self.m["data_dir"], "heldout", "text")
+        if not os.path.exists(text):  # /dev/shm is empty after a reboot
+            subprocess.run(["python3", str(HELDOUT), "prepare", os.path.dirname(text)], check=True)
+        return text
+
+    # -- window: the two-sided measurement ------------------------------------
+
+    def _window(self, ctx, cfg):
+        c, seconds = self.c, self.m["window_s"]
+        if ctx.proc.poll() is not None:
+            raise SystemExit(f"workload {ctx.workload.name} died")
+        prof = self._profiler(cfg, c["workload"])
+        rulers, trace, nmi = [], None, {}
+        try:
+            prof.start()
+            time.sleep(self.m["settle_s"])
+            if cfg.trace:
+                trace = NmiTrace(c["workload"])
+                trace.start()
+            rulers.append(perfstat.cpu_ruler(c["workload"], ctx.extra, seconds, c["ruler"]).start())
+            if prof.pid:
+                rulers.append(perfstat.pid_ruler(prof.pid, seconds, c["ruler"]).start())
+            counts = [r.finish() for r in rulers]
+            if trace:
+                nmi, trace = trace.stop(), None
+            quality = prof.stop()
+        except BaseException:
+            for r in rulers:
+                r.cancel()
+            if trace:
+                try:
+                    trace.stop()
+                except (RuntimeError, OSError):
+                    pass
+            prof.abort()
+            raise
+        cpu = counts[0]
+        row = {"window_ns": cpu["window_ns"], "instr_u": cpu["instructions:u"],
+               "cycles_u": cpu["cycles:u"], "cycles_k": cpu["cycles:k"],
+               "ref_cycles": cpu.get("ref-cycles", ""), "extra_event": ctx.extra,
+               "extra_count": cpu.get(ctx.extra, ""), **nmi, **quality}
+        if len(counts) > 1:
+            row.update(tool_cycles=counts[1].get("cycles", 0),
+                       tool_task_ms=counts[1].get("task-clock", 0),
+                       tool_window_ns=seconds * 1e9)
+        if quality and cfg.period < HUGE_PERIOD:
+            row["expected_samples"] = expected_samples(cfg, row, quality["rec_s"])
+        return row, invalid_reason(cfg, row)
+
+    # -- stopwatch and program: fixed work ------------------------------------
+
+    def _timed(self, cfg, work):
+        cpu = self.c["workload"]
+        prof = self._profiler(cfg, cpu)
+        ruler = None
+        try:
+            prof.start()
+            time.sleep(self.m["settle_s"])
+            if "ruler" in cfg.name:
+                ruler = perfstat.cpu_ruler(cpu, perfstat.EXTRA_EVENTS[0], 600, self.c["ruler"])
+                ruler.start()
+                time.sleep(0.2)
+            row = {"seconds": work()}
+            row.update(prof.stop())
+        except BaseException:
+            prof.abort()
+            raise
+        finally:
+            if ruler:
+                ruler.cancel()
+        if cfg.tool == "perf" and cfg.callgraph == "fp":
+            row["mean_depth"] = prof.mean_depth()
+        return row, invalid_reason(cfg, row)
+
+    def _stopwatch(self, ctx, cfg):
+        return self._timed(cfg, lambda: self._run_steps(ctx.workload, ctx.steps))
+
+    def _program(self, ctx, cfg):
+        text = self._prepare_heldout()
+        argv = {"xz": ["xz", "-T1", "-1", "-c", "-k", text],
+                "sort": ["bash", "-c", "for i in {1..60}; do LC_ALL=C sort --parallel=1 -S 200M -k5 \"$0\"; done", text],
+                "json": ["python3", str(HELDOUT), "json"],
+                "sqlite": ["python3", str(HELDOUT), "sqlite"]}[ctx.workload.name]
+        cmd = ["taskset", "-c", str(self.c["workload"]), *argv]
+
+        def work():
+            t0 = time.clock_gettime(time.CLOCK_MONOTONIC_RAW)
+            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, timeout=300)
+            return time.clock_gettime(time.CLOCK_MONOTONIC_RAW) - t0
+        return self._timed(cfg, work)
+
+    # -- services --------------------------------------------------------------
+
+    def _service(self, ctx, cfg):
+        w, svc = ctx.workload, ctx.service
+        rate = 0.0
+        if w.load != "sat":
+            cap = self.session.calibration(f"capacity_{w.name}", svc.capacity)
+            rate = cap * int(w.load) / 100
+        prof = self._profiler(cfg, self.c["services"])
+        try:
+            prof.start()
+            time.sleep(self.m["settle_s"])
+            # The same arrival times for every config of a block, so arrival
+            # randomness cancels in the comparison.
+            row = svc.load(rate, seed=ctx.block + 1)
+            row.update(prof.stop())
+        except BaseException:
+            prof.abort()
+            raise
+        if row["errors"]:
+            return row, f"{row['errors']} failed requests"
+        if rate and cfg.tool == "none" and row["rps"] < 0.97 * rate:
+            return row, f"only {row['rps']:.0f} of {rate:.0f} req/s reached without a profiler"
+        if cfg.name == "perf_999":
+            row["mean_depth"] = prof.mean_depth()
+        return row, invalid_reason(cfg, row)

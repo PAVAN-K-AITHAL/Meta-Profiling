@@ -1,0 +1,150 @@
+"""Command line: python3 -m metaprof <command>   (see README.md)"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import config, experiments, runner, system
+
+
+def session_dir(name):
+    path = Path(name)
+    return path if path.is_dir() else config.RESULTS / name
+
+
+def cmd_list(args):
+    cfg, total = config.load(args.config), 0.0
+    for name in experiments.ORDER:
+        e = experiments.EXPERIMENTS[name]
+        h = experiments.estimate_hours(e, e.blocks, cfg)
+        total += 0 if e.per_boot else h
+        unit = "blocks per boot" if e.per_boot else "blocks"
+        print(f"  {name:11s} {h:5.1f} h{'/boot' if e.per_boot else '     '} {e.blocks:3d} {unit:16s} {e.concern}")
+    print(f"\n  Total without `replicate`: about {total:.0f} h")
+
+
+def show_preflight(cfg):
+    problems = system.preflight(cfg)
+    for level, msg in problems:
+        print(f"  {'ERROR' if level == 'error' else 'warn '}  {msg}")
+    return not any(level == "error" for level, _ in problems)
+
+
+def cmd_doctor(args):
+    """Pre-flight, then one real measurement of each kind the host supports."""
+    cfg = config.load(args.config)
+    if not show_preflight(cfg):
+        sys.exit("\nFix the errors above first.")
+    from .backend import RealBackend
+    from .profilers import BASELINE, available, ebpf, perf_c, traced
+    exp = experiments.EXPERIMENTS["nmi"]
+    session = runner.Session("doctor", cfg)
+    be = RealBackend(cfg, session)
+    tests = [BASELINE, perf_c(100_000), perf_c(5000), perf_c(100_000, "lbr"),
+             perf_c(100_000, "dwarf"), traced(perf_c(100_000), "nmi_trace"),
+             ebpf("bcc", 99), ebpf("bpftrace", 99)]
+    failed = 0
+    ctx = be.open(exp, experiments.REF, 0)
+    try:
+        for c in tests:
+            if not available(c):
+                print(f"  skip   {c.name}: {c.tool} is not installed")
+                continue
+            row, reason = be.measure(ctx, c)
+            failed += bool(reason)
+            detail = f"{row['window_ns'] / 1e9:.3f} s window" if "window_ns" in row else ""
+            print(f"  {'FAIL' if reason else 'ok':6s} {c.name:14s} {reason or detail}")
+    finally:
+        be.close(ctx)
+    sys.exit(f"\n{failed} check(s) failed." if failed else 0)
+
+
+def cmd_run(args):
+    cfg = config.load(args.config)
+    exps = experiments.find(args.experiments)
+    if args.simulate:
+        from .simulate import SimBackend
+        name = args.session if args.session.startswith("sim-") else f"sim-{args.session}"
+        session = runner.Session(name, cfg, simulated=True)
+        backend = SimBackend(cfg, session)
+    else:
+        if not show_preflight(cfg):
+            sys.exit("\nPre-flight failed; nothing was run.")
+        if system.mitigations_tag() == "off" and not all(e.per_boot for e in exps):
+            sys.exit("Booted without mitigations: only `replicate` may run in this state.")
+        from .backend import RealBackend
+        session = runner.Session(args.session, cfg)
+        backend = RealBackend(cfg, session)
+    failed = []
+    for e in exps:
+        try:
+            runner.run(e, session, backend, args.blocks)
+        except RuntimeError as err:  # e.g. Docker is down: do the others anyway
+            session.log(f"{e.name} FAILED: {err}")
+            failed.append(e.name)
+    print(f"\nNext: python3 -m metaprof analyze {session.dir.name}")
+    if failed:
+        sys.exit(f"Failed: {', '.join(failed)}")
+
+
+def cmd_analyze(args):
+    from .analysis.report import Report
+    for name in args.sessions:
+        print(f"Report: {Report(session_dir(name)).build()}")
+
+
+def cmd_compare(args):
+    """Side-by-side model parameters: one column per machine."""
+    models = {n: json.loads((session_dir(n) / "model.json").read_text()) for n in args.sessions}
+    print(f"{'':10s}" + "".join(f"{n[:22]:>24s}" for n in models))
+    for key in ("machine", "ghz", "k0", "k1", "x0", "x1", "m", "h"):
+        cells = (m[key] for m in models.values())
+        print(f"{key:10s}" + "".join(f"{v:>24}" if isinstance(v, str) else f"{v:>24,.1f}" for v in cells))
+
+
+def cmd_advise(args):
+    from .analysis.model import CostModel
+    data = json.loads((session_dir(args.session) / "model.json").read_text())
+    if data.pop("simulated"):
+        print("WARNING: this model was fitted to simulated data.")
+    data.pop("machine")
+    m = CostModel(**data)
+    hz = m.max_rate(args.budget / 100, args.depth)
+    print(f"For at most {args.budget:g}% of a CPU with {args.depth:g}-frame stacks: up to {hz:,.0f} samples/s\n")
+    for f in (99, 999, 4999, 20_000):
+        print(f"  {f:>6,} Hz costs {100 * m.stolen(args.depth, freq=f):.3f}%")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="python3 -m metaprof", description=__doc__)
+    ap.add_argument("--config", help="testbed file (default: config/testbed.toml)")
+    sub = ap.add_subparsers(dest="command", required=True)
+
+    def command(name, fn, text):
+        p = sub.add_parser(name, help=text)
+        p.set_defaults(fn=fn)
+        return p
+
+    command("list", cmd_list, "list the experiments")
+    command("harden", lambda a: system.harden(config.load(a.config)), "prepare the host (root)")
+    command("restore", lambda a: system.restore(), "undo harden (root)")
+    command("doctor", cmd_doctor, "check the host with real measurements (root)")
+    p = command("run", cmd_run, "run experiments (root); safe to repeat, it resumes")
+    p.add_argument("experiments", nargs="+", help="names, or all")
+    p.add_argument("--session", default="main", help="folder under results/ (default: main)")
+    p.add_argument("--blocks", type=int, help="override the number of blocks")
+    p.add_argument("--simulate", action="store_true", help="fake data, any OS; writes results/sim-*")
+    p = command("analyze", cmd_analyze, "write report.md, model.json and figures/")
+    p.add_argument("sessions", nargs="+")
+    p = command("compare", cmd_compare, "compare fitted models between sessions (machines)")
+    p.add_argument("sessions", nargs="+")
+    p = command("advise", cmd_advise, "sampling rate for an overhead budget")
+    p.add_argument("session")
+    p.add_argument("--budget", type=float, default=1.0, help="percent of a CPU (default 1)")
+    p.add_argument("--depth", type=float, default=30, help="typical stack depth (default 30)")
+    args = ap.parse_args()
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    main()

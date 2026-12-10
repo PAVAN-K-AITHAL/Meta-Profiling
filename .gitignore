@@ -1,71 +1,30 @@
-# =============================================================
-# Performance Observatory — .gitignore
-# Worker 4: Orchestration
-# =============================================================
-
-# --- OS / Editor ---
-.DS_Store
-.DS_Store?
-._*
-Thumbs.db
-*.swp
-*.swo
-.vscode/
-.idea/
-*.iml
-
-# --- Go build artifacts ---
-*.exe
-*.exe~
-*.out
-/tmp/
-/bin/
-
-# --- Load test results ---
-results/
-!meta_profiling_deliverables/results/
-*.json.log
-*.csv
-!meta_profiling_deliverables/results/**/*.csv
-
-# --- perf artifacts (Phase 2) ---
-perf.data
-perf.data.old
-perf.data*
-*.perf
-flamegraph*.svg
-out.perf
-perf-*.html
-
-# --- Docker volumes (never commit these) ---
-postgres-data/
-prometheus-data/
-grafana-data/
-
-# --- k6 outputs ---
-summary.json
-
-# --- Logs ---
-*.log
-logs/
-
-# --- Environment files (never commit secrets) ---
-.env
-.env.local
-.env.*.local
-
-# --- Miscellaneous temp files ---
-tmp/
-scratch/
-
-# --- Python ---
+# Python
 __pycache__/
 *.pyc
+.venv/
 
-# --- Personal files kept out of the repo ---
-CDSAML_internship_template.pptx
-meta_profiling_deliverables/dummy_workload_test/dummy_workload
+# Built workload binaries
+workloads/synth
 
-# --- Workload binaries (built by the experiment runners) ---
-meta_profiling_deliverables/dummy_workload_test/dummy_workload
-meta_profiling_deliverables/dummy_workload_test/synth_wl
+# Profiler output (large, and reproducible)
+perf.data*
+
+# Simulated sessions are for testing the pipeline, never for the paper
+results/sim-*/
+results/.host_state.json
+results/.campaign
+results/doctor/
+
+# Editors, OS, local tooling
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.code-review-graph/
+
+# Secrets
+.env
+.env.*
+
+# Personal files kept out of the repo
+*.pptx
