@@ -45,7 +45,7 @@ def depth(r, ax):
     if df.empty:
         return False
     for pad, colour, mark in ((0, BLUE, "o"), (512, ORANGE, "s")):
-        d = df[df.pad == pad]
+        d = df[df["pad"] == pad]
         if len(d):
             x, y, e = _points(d, "depth", "x")
             ax.errorbar(x, y, e, fmt=mark, color=colour, label=f"{pad} B between frames")
