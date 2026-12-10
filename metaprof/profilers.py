@@ -90,8 +90,7 @@ class Profiler:
         if c.tool == "bpftrace":
             cond = f"/cpu == {self.cpus}/" if self.cpus.isdigit() else ""
             return ["bpftrace", "-e",
-                    f"profile:hz:{c.freq} {cond} {{ @s[kstack, ustack] = count(); @n = count(); }} "
-                    "END { clear(@s); }"]
+                    f"profile:hz:{c.freq} {cond} {{ @s[kstack, ustack] = count(); @n = count(); }}"]
         raise ValueError(c.tool)
 
     # -- life cycle ---------------------------------------------------------
