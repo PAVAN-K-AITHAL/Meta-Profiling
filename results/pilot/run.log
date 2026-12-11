@@ -1,0 +1,27 @@
+[2026-12-11 03:07:35] nmi: 3 blocks, up to 0.1 h. Is the uncounted time really spent inside perf's interrupt handler?
+[2026-12-11 03:09:06] nmi: block 1/3 done
+[2026-12-11 03:10:37] nmi: block 2/3 done
+[2026-12-11 03:12:07] nmi: block 3/3 done
+[2026-12-11 03:12:07] stopwatch: 3 blocks, up to 0.1 h. Do counter-based slowdowns agree with a plain clock? Does the ruler add cost?
+[2026-12-11 03:12:09] calibrated steps_chase_d4_1024k = 270044
+[2026-12-11 03:13:13] calibrated steps_chase_d64_1024k = 269806
+[2026-12-11 03:14:16] stopwatch: block 1/3 done
+[2026-12-11 03:16:22] stopwatch: block 2/3 done
+[2026-12-11 03:18:28] stopwatch: block 3/3 done
+[2026-12-11 03:18:28] selfsample: 3 blocks, up to 0.1 h. Is the cliff caused by the profiler sampling its own kernel work?
+[2026-12-11 03:19:59] selfsample: block 1/3 done
+[2026-12-11 03:21:32] selfsample: block 2/3 done
+[2026-12-11 03:23:04] selfsample: block 3/3 done
+[2026-12-11 03:23:04] rate: 3 blocks, up to 0.2 h. How does cost scale with sampling rate? Does the model predict it?
+[2026-12-11 03:27:21] rate: block 1/3 done
+[2026-12-11 03:30:25]   invalid: rate alu_d4_1k  c5K (attempt 1): lost samples (108)
+[2026-12-11 03:31:30]   invalid: rate alu_d4_1k  c20K (attempt 1): sample count is 0.86x the expected (profiler stopped early?)
+[2026-12-11 03:31:49] rate: block 2/3 done
+[2026-12-11 03:34:55]   invalid: rate branchy_d4_16384k  c5K (attempt 1): lost samples (2)
+[2026-12-11 03:35:03]   invalid: rate branchy_d4_16384k  c5K (attempt 2): lost samples (27)
+[2026-12-11 03:35:10]   invalid: rate branchy_d4_16384k  c5K (attempt 3): lost samples (63)
+[2026-12-11 03:36:20] rate: block 3/3 done
+[2026-12-11 03:36:20] depth: 3 blocks, up to 0.3 h. What does unwinding cost per frame? Does the stack's memory layout matter?
+[2026-12-11 03:40:41] depth: block 1/3 done
+[2026-12-11 03:45:03] depth: block 2/3 done
+[2026-12-11 03:49:24] depth: block 3/3 done
