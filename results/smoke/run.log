@@ -1,0 +1,27 @@
+[2026-12-11 16:58:38] memory: 1 blocks, up to 0.1 h. Does cost depend on the program's working set (L1 to DRAM)?
+[2026-12-11 17:02:07] memory: block 1/1 done
+[2026-12-11 17:02:07] callgraph: 1 blocks, up to 0.0 h. How do the unwinding methods compare, at high and at production rates?
+[2026-12-11 17:03:39]   invalid: callgraph chase_d4_1024k  c100K_dwarf (attempt 1): lost samples (2)
+[2026-12-11 17:04:24] callgraph: block 1/1 done
+[2026-12-11 17:04:24] mechanism: 1 blocks, up to 0.0 h. Do timer-based and eBPF profilers have the blind spot too?
+[2026-12-11 17:06:00] mechanism: block 1/1 done
+[2026-12-11 17:06:00] uncore: 1 blocks, up to 0.0 h. Is the 1M/500K inversion an artefact of the uncore clock?
+[2026-12-11 17:07:55] uncore: block 1/1 done
+[2026-12-11 17:07:55] heldout: 1 blocks, up to 0.0 h. Does the model predict programs it was never fitted on?
+[2026-12-11 17:10:04] heldout: block 1/1 done
+[2026-12-11 17:10:04] services: 1 blocks, up to 0.4 h. What do real services lose, in throughput and in latency?
+[2026-12-11 17:13:27] calibrated capacity_redis = 71337.8
+[2026-12-11 17:22:28]   invalid: services javaapi sat bpftrace_99 (attempt 1): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:25:41]   invalid: services javaapi sat bpftrace_99 (attempt 2): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:28:55]   invalid: services javaapi sat bpftrace_99 (attempt 3): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:29:19] calibrated capacity_javaapi = 3165.3
+[2026-12-11 17:33:12]   invalid: services javaapi 80 bpftrace_99 (attempt 1): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:36:25]   invalid: services javaapi 80 bpftrace_99 (attempt 2): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:39:38]   invalid: services javaapi 80 bpftrace_99 (attempt 3): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:44:11]   invalid: services javaapi 50 bpftrace_99 (attempt 1): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:47:24]   invalid: services javaapi 50 bpftrace_99 (attempt 2): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:50:37]   invalid: services javaapi 50 bpftrace_99 (attempt 3): ProfilerError: profiler did not stop cleanly
+[2026-12-11 17:51:54] calibrated capacity_goapi = 6140.2
+[2026-12-11 18:00:52] calibrated capacity_nginx = 40537.8
+[2026-12-11 18:08:35] calibrated capacity_postgres = 11929.5
+[2026-12-11 18:13:27] services: block 1/1 done
