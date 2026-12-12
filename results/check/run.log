@@ -1,0 +1,14 @@
+[2026-12-12 23:26:17] rate: 1 blocks, up to 0.1 h. How does cost scale with sampling rate? Does the model predict it?
+[2026-12-12 23:27:06]   invalid: rate chase_d4_262144k  c5K (attempt 1): sample count is 0.06x the expected (profiler stopped early?)
+[2026-12-12 23:33:34] rate: block 1/1 done
+[2026-12-12 23:33:34] heldout: 1 blocks, up to 0.0 h. Does the model predict programs it was never fitted on?
+[2026-12-12 23:35:42] heldout: block 1/1 done
+[2026-12-12 23:35:42] services: 1 blocks, up to 0.4 h. What do real services lose, in throughput and in latency?
+[2026-12-12 23:37:58] calibrated capacity_redis = 71122.7
+[2026-12-12 23:43:40] calibrated capacity_javaapi = 3167.8
+[2026-12-12 23:47:08] calibrated capacity_goapi = 6175.6
+[2026-12-12 23:51:51] calibrated capacity_nginx = 44532.9
+[2026-12-12 23:56:46] calibrated capacity_postgres = 11989.7
+[2026-12-13 00:01:01] services: block 1/1 done
+[2026-12-13 00:01:04] replicate: 1 blocks, up to 0.0 h. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-13 00:02:33] replicate: block 1/1 done

@@ -1,0 +1,7 @@
+{
+ "capacity_redis": 71122.7,
+ "capacity_javaapi": 3167.8,
+ "capacity_goapi": 6175.6,
+ "capacity_nginx": 44532.9,
+ "capacity_postgres": 11989.7
+}
