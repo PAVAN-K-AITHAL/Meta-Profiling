@@ -133,6 +133,24 @@ def _pair(df, kind, name, dropped):
         ok["cpu_increase"] = (ok.cpu_s / ok.requests) / (b("cpu_s") / b("requests")) - 1
         for q in ("mean", "p50", "p99"):
             ok[f"lat_{q}_ratio"] = ok[f"lat_{q}_ms"] / b(f"lat_{q}_ms")
+        if "cycles_u" in ok and ok.cycles_u.notna().any():
+            # Where the lost throughput went, as shares of the service CPUs.
+            # The unprofiled run's cycle rate is the CPUs' capacity; work done
+            # is the throughput ratio. With the same cycles per request as the
+            # baseline, the service would need bu*w and bk*w; the rest is lost:
+            #   user  - its own code ran slower (cache pollution, interrupts)
+            #   kernel - kernel work the counters saw (handler, profiler I/O)
+            #   uncounted - cycles no counter saw (the handler's blind spot),
+            #               and any idle time
+            # The three add up to the throughput loss exactly.
+            bu, bk = b("cycles_u") / b("window_ns"), b("cycles_k") / b("window_ns")
+            u, k = ok.cycles_u / ok.window_ns, ok.cycles_k / ok.window_ns
+            total, w = bu + bk, ok.rps / b("rps")
+            ok["loss_user"] = (u - bu * w) / total
+            ok["loss_kernel"] = (k - bk * w) / total
+            ok["loss_uncounted"] = (total - u - k) / total
+            ok["ipc_loss"] = 1 - (ok.instr_u / ok.cycles_u) / (b("instr_u") / b("cycles_u"))
+            ok["instr_increase"] = (ok.instr_u / ok.window_ns) / (b("instr_u") / b("window_ns")) / w - 1
     else:
         ok["slowdown"] = 1 - b("seconds") / ok.seconds
         if ok.cycles_u.notna().any():

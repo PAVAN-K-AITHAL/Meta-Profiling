@@ -258,10 +258,10 @@ class RealBackend:
             time.sleep(self.m["settle_s"])
             # The same arrival times for every config of a block, so arrival
             # randomness cancels in the comparison.
-            ruler = self._service_ruler() if cfg.tool == "none" else None
+            ruler = self._service_ruler(cfg)
             try:
                 row = svc.load(rate, seed=ctx.block + 1)
-                row.update(self._service_counts(ruler))
+                row.update(self._service_counts(ruler, w, cfg))
                 ruler = None
             finally:
                 if ruler:
@@ -278,22 +278,35 @@ class RealBackend:
             row["mean_depth"] = prof.mean_depth()
         return row, invalid_reason(cfg, row)
 
-    def _service_ruler(self):
-        """Counts the service CPUs in unprofiled runs, for the model's covariates.
+    def _service_ruler(self, cfg):
+        """Counts the service CPUs in every run, profiled or not.
 
-        Placebo runs are counted too, so the A/A comparison stays symmetric.
-        The `stopwatch` experiment shows that counting costs nothing measurable.
+        User and kernel cycles and user instructions in every run split a
+        throughput loss into slower service code, extra kernel work and the
+        handler's uncounted time. Unprofiled runs also count the covariates for
+        the model; profiled runs leave those counters to the profiler. Counting
+        every config keeps the comparison symmetric, and the `stopwatch`
+        experiment shows that counting costs nothing measurable.
         """
-        events = ["cycles", *perfstat.COVARIATES]
-        return perfstat.Ruler(["-C", self.c["services"]], events, 900, self.c["ruler"]).start()
+        extras = list(perfstat.COVARIATES) if cfg.tool == "none" else []
+        return perfstat.cpu_ruler(self.c["services"], extras, 900, self.c["ruler"]).start()
 
-    @staticmethod
-    def _service_counts(ruler):
-        """Covariates are optional: if the CPUs are busy with other counters, skip them."""
-        if not ruler:
-            return {}
+    def _service_counts(self, ruler, w, cfg):
+        """The counts are optional: throughput and latency need no counter.
+
+        If they cannot be read (another tool holds the counters), the run is
+        kept without its breakdown, and the log says so.
+        """
         try:
-            counts = ruler.interrupt()
-        except perfstat.RulerError:
+            return service_row(ruler.interrupt())
+        except perfstat.RulerError as e:
+            self.session.log(f"  no counts: services {w.name} {w.load} {cfg.name}: {e}")
             return {}
-        return {"cycles": counts.get("cycles", ""), **perfstat.covariates(counts)}
+
+
+def service_row(counts):
+    """CSV columns from a ruler's counts on the service CPUs."""
+    return {"window_ns": counts["window_ns"], "instr_u": counts["instructions:u"],
+            "cycles_u": counts["cycles:u"], "cycles_k": counts["cycles:k"],
+            "ref_cycles": counts.get("ref-cycles", ""),
+            "cycles": counts["cycles:u"] + counts["cycles:k"], **perfstat.covariates(counts)}

@@ -99,14 +99,14 @@ Each one exists because a reviewer would otherwise ask the question.
 | `nmi` | You only *infer* that the missing cycles are in the handler. Where is the proof? | Time the handler with the kernel's own tracepoint, at 3 depths and periods, and check that it rises one-for-one with the uncounted time |
 | `stopwatch` | Your counters are the thing in doubt. Why believe them? Does the ruler cost anything? | Repeat with a fixed amount of work and a plain clock, with and without the ruler |
 | `selfsample` | Is the cliff really the profiler sampling itself? | Compare `cycles` with `cycles:u` at short periods |
-| `rate` | How does cost scale, and does it depend on the program? | 11 periods from 5K to 20M cycles, on 5 programs from cache-friendly to DRAM-bound |
+| `rate` | How does cost scale, and does it depend on the program? | 11 periods from 5K to 20M cycles, on 6 programs from cache-friendly to DRAM-bound, one of them (128 KB) in L2 so L1 and L2 misses come apart |
 | `depth` | Is it depth, or where the frames are in memory? | 7 depths from 1 to 120, frames packed or 512 B apart |
 | `memory` | Does the working set matter, and does the model capture it? | 16 KB to 256 MB at two depths, plus a system-call workload |
 | `callgraph` | What about LBR and DWARF? At realistic rates? | Four unwinding methods at a high and a low rate |
 | `mechanism` | Does this apply to anything but perf's hardware event? | perf `cpu-clock`, BCC and bpftrace at 99, 999 and 4,999 Hz |
 | `uncore` | In earlier data a *shorter* period was sometimes cheaper. Why? | Repeat with the uncore clock pinned and free |
 | `heldout` | You fit and tested on toy programs. | Predict the CPU taken from `xz`, `sort`, Python JSON and SQLite, never used in fitting, with counters running during each run |
-| `services` | Nobody profiles at 20,000 Hz. What happens in production? | Nginx, Redis, PostgreSQL, a Go API and a Java API at 99-4,999 Hz, at 50%, 80% and 100% load |
+| `services` | Nobody profiles at 20,000 Hz. What happens in production? | Nginx, Redis, PostgreSQL, a Go API and a Java API at 99-4,999 Hz, at 50%, 80% and 100% load. Counters on the service CPUs in every run split each loss into slower service code, extra kernel work and uncounted time |
 | `replicate` | One boot of one machine is n = 1. How much of the cost is the platform's: firmware (GHES) and Meltdown/Spectre fixes? | Repeat key cells over many reboots, alternating boots with GHES off and, optionally, mitigations off |
 
 A **second machine** with a different CPU (ideally AMD Zen or a recent Intel) answers "is this only true of Broadwell?". Nothing else in the design can.
@@ -130,16 +130,20 @@ Fixed before collecting data. **Commit and tag this repository before the first 
 
 **Model decision rule.** Leave one program out: fit on the others, choosing the covariate from them alone, and predict the CPU taken from the one left out at every period up to 2M cycles. The mean relative error must be at most 10% and lower than each rival's.
 
-**Reported without a verdict:** everything else, as estimates with 95% intervals. That includes the held-out programs' prediction error and the handler's offset (the time it runs before the counters stop).
+**Reported without a verdict:** everything else, as estimates with 95% intervals. That includes the held-out programs' prediction error (headline: total error / total CPU taken) and the handler's offset (the time it runs before the counters stop).
 
-**Changed after the pilot** (3 blocks, December 2026), before this plan was tagged. A paper must say so:
+**Changed after the pilot** (3 blocks) **and the check** (1 block), December 2026, before this plan was tagged. A paper must say so:
 
-| Was | Now | Why, from the pilot |
+| Was | Now | Why, from the pilot or the check |
 |---|---|---|
 | Handler time equals uncounted time, ±10% | Slope 1 ± 0.10 | The handler ran a steady 185 ns longer at every depth and period: part of it runs before the counters stop. A fixed offset fails a relative test at low cost per sample without contradicting the claim |
 | Cost per sample independent of working set | The model predicts it | It is not independent (16 KB: 11% cheaper), and the model now explains why |
 | Model fitted on one program, leave-one-point-out | Five programs, leave-one-program-out, cache covariate | Fitted on one program, the model was off by 15% on average (35% at worst) for a program that barely uses memory |
 | Held-out programs compared on slowdown | On CPU taken, with counters during each run | Slowdown includes cache pollution, which the model does not predict |
+| Model fitted on five programs | Six: `chase` 128 KB added to `rate` | In the five, L1 and L2 misses rise and fall together, so the model cannot tell which drives the cost. The pilot overpredicted 128 KB, which fits in L2, by 17% |
+| Held-out error as the mean relative error | Total error / total CPU taken; error in points kept | Check: the plain mean came out at 42%, nearly all from the 2M period, where the CPU taken (~0.5%) is about one block's noise (0.4%); `xz` alone showed 372%. Weighted, it was 7.2% |
+| Service CPUs counted only in unprofiled runs | Counted in every run; each loss split into slower service code, extra kernel work and uncounted time | Check: the model underpredicted every service by 1.5-2x (nginx at 4,999 Hz: 8.2% lost, 4.5% predicted), and the data could not say where the rest went |
+| Java API warmed up 60 s after a restart | 180 s | Check: its throughput still rose over the next minute, so whichever config ran first looked dearer (3.3% at 99 Hz) |
 
 **Intervals and replication.** Windows from the same boot are not independent, so intervals resample boots first, then blocks. With fewer than 5 boots that is impossible, and the report says "within-boot only".
 

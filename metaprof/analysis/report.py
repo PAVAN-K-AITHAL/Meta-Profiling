@@ -362,19 +362,26 @@ class Report:
         if "stolen" not in df:
             self.add("*These runs were made without counters; re-run `heldout`.*")
             return
-        rows, errs, rel = [], [], []
+        rows, errs, rel, got_all = [], [], [], []
         off = self._frame_offset()
         for (w, c), g in df.groupby(["workload", "period"]):
             depth = max(0.0, g.mean_depth.mean() - off)
             pred = self.model.stolen(depth, period=c, rate=self.rate(w))
             got = g.stolen.mean()
             errs.append(abs(pred - got))
+            got_all.append(got)
             rel.append(abs(pred / got - 1))
             rows.append([w, num(c), num(depth, 1), self.ci(g, "slowdown"), self.ci(g, "stolen"),
                          pct(pred), pct(pred - got), pct(pred / got - 1, 1)])
         self.table(["Program", "Period", "Stack depth (frames)", "Slowdown", "CPU taken",
                     "Predicted", "Error (points)", "Relative error"], rows)
-        self.add(f"Mean relative error: **{pct(np.mean(rel), 1)}** (absolute: {pct(np.mean(errs))}). "
+        # Headline: error weighted by size. A plain mean of relative errors is
+        # dominated by the longest period, where the CPU taken (~0.5%) is about
+        # one block's noise, so a tiny absolute miss reads as hundreds of percent.
+        self.add(f"Prediction error, weighted by size: **{pct(np.sum(errs) / np.sum(got_all), 1)}** "
+                 f"(total error / total CPU taken). Mean error: {pct(np.mean(errs))} points; "
+                 f"unweighted mean relative error: {pct(np.mean(rel), 1)}, dominated by the cells "
+                 "with the least CPU taken. "
                  "*Slowdown* also includes cache pollution, which the model does not predict. "
                  "These programs are built without frame pointers, so perf records only a few "
                  "frames: they test the per-sample cost, not the cost per frame.")
@@ -383,7 +390,7 @@ class Report:
         if not self.section("12. Real services", "services"):
             return
         df = self.s.get("services")
-        off, rows, queue, power = self._frame_offset(), [], [], []
+        off, rows, queue, power, split = self._frame_offset(), [], [], [], []
         raw = self.s.raw["services"]
         for svc in SERVICES:
             d = df[df.workload == svc]
@@ -405,6 +412,12 @@ class Report:
                     pred = (self.model.stolen(max(frames, 0), freq=hz, rate=r) if np.isfinite(r)
                             else self.model.bounds(max(frames, 0), hz)[1])
                 hi = g[g.load == "80"]
+                counted = sat.dropna(subset=["loss_user"]) if "loss_user" in sat else sat.iloc[:0]
+                if not counted.empty:
+                    split.append([svc, cfg, self.ci(counted, "throughput_loss"),
+                                  self.ci(counted, "loss_user"), self.ci(counted, "loss_kernel"),
+                                  self.ci(counted, "loss_uncounted"), pct(pred),
+                                  self.ci(counted, "ipc_loss"), self.ci(counted, "instr_increase")])
                 rows.append([svc, cfg, self.ci(sat, "throughput_loss"), pct(pred),
                              self.ci(sat, "cpu_increase"),
                              "n/a" if hi.empty else self.ci(hi, "lat_p50_ratio", lambda v: num(v, 3)),
@@ -425,6 +438,19 @@ class Report:
                  "are at 80% of capacity, from intended arrival times (1 = no change).", "")
         self.table(["Service", "Profiler", "Throughput loss", "Predicted", "CPU per request",
                     "p50 ratio", "p99 ratio"], rows)
+        if split:
+            self.add("**Where the throughput goes.** Shares of the service CPUs at saturation, from "
+                     "counters on those CPUs in every run. *Slower service code*: user cycles beyond "
+                     "what the work needed without a profiler. *Extra kernel work*: kernel cycles "
+                     "the counters saw, the interrupt handler's counted part included. *Uncounted*: "
+                     "cycles no counter saw, mostly the handler's blind spot (idle time would land "
+                     "here too). The three add up to the loss in the first column. The model "
+                     "predicts the handler's time (kernel + uncounted) but not slower service code. "
+                     "*Instructions per request*: if this rises, the service did more work rather "
+                     "than the same work more slowly.", "")
+            self.table(["Service", "Profiler", "Throughput loss", "Slower service code",
+                        "Extra kernel work", "Uncounted", "Predicted", "IPC loss",
+                        "Instructions per request"], split)
         self.add("**From CPU time to latency.** Mean latency at 4,999 Hz, against an M/M/c queue whose "
                  "capacity shrinks by the measured throughput loss:", "")
         self.table(["Service", "Load", "Measured ratio", "Predicted ratio"], queue)

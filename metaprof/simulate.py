@@ -25,6 +25,7 @@ TRUE_COVARIATE = "l1d_misses"
 HANDLER_OFFSET_NS = 200.0    # handler time before the counters stop
 TIMER = 9000.0               # cost of a timer-driven sample (all counted)
 POLLUTION = 0.10             # IPC loss as a share of the time stolen
+SERVICE_KERNEL_SHARE = 0.25  # services' own kernel time (network stack, system calls)
 
 PROGRAM_DEPTH = {"xz": 0, "sort": 1, "json": 0, "sqlite": 0}
 SERVICE = {"nginx": (60_000, 25), "redis": (90_000, 15), "postgres": (12_000, 30),
@@ -171,10 +172,27 @@ class SimBackend:
                "lat_p90_ms": lat * 2.3, "lat_p99_ms": lat * 4.6, "lat_p999_ms": lat * 7,
                "lat_max_ms": lat * 9,
                "offered_rps": "" if w.load == "sat" else rps}
-        if cfg.tool == "none":
-            cycles = rps * 12 * cpus / mu * GHZ * 1e9
-            row.update(cycles=cycles, **self._counts(cfg, None, cycles, r))
-        else:
+        busy = 1.0 if w.load == "sat" else rps / mu  # saturated CPUs never idle
+        row.update(self._service_cpus(cfg, w, depth, r, lost, busy, cpus))
+        if cfg.tool != "none":
             row.update(rec_s=12, lost=0, throttled=0, file_samples=1000,
                        mean_depth=depth + 3 if cfg.name == "perf_999" else "")
         return row, ""
+
+    def _service_cpus(self, cfg, w, depth, r, lost, busy, cpus):
+        """Counters on the service CPUs. Of the share `lost`, POLLUTION/(1+POLLUTION)
+        is the service's own code running slower; the rest is the handler, split
+        into counted (k) and uncounted (x) time as in a window."""
+        ns = 12e9 * (1 + self.rng.gauss(0, 1e-5))
+        total = ns * GHZ * cpus * busy
+        slow = lost * POLLUTION / (1 + POLLUTION)
+        _, k, x = truth(cfg, depth, r[TRUE_COVARIATE])
+        handler = lost - slow
+        kern_h, unc = (handler * k / (k + x), handler * x / (k + x)) if lost else (0.0, 0.0)
+        own, s = (1 - lost) * total, SERVICE_KERNEL_SHARE
+        user = (1 - s) * own + slow * total
+        kern = s * own + kern_h * total
+        cycles = user + kern
+        return {"window_ns": ns, "instr_u": (1 - s) * own * 0.9, "cycles_u": user,
+                "cycles_k": kern, "ref_cycles": cycles, "cycles": cycles,
+                **(self._counts(cfg, None, cycles, r) if cfg.tool == "none" else {})}

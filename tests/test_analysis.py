@@ -121,6 +121,34 @@ class EndToEnd(unittest.TestCase):
 
     def test_heldout_compares_cpu_taken(self):
         self.assertIn("| Program | Period | Stack depth (frames) | Slowdown | CPU taken |", self.text)
+        self.assertIn("Prediction error, weighted by size: **", self.text)
+
+    def test_rate_separates_l1_from_l2(self):
+        """A working set that fits in L2: L1 misses without L3 references."""
+        r = self.r.s.rates["chase_d4_128k"]
+        self.assertGreater(r["l1d_misses"], 0.01)
+        self.assertLess(r["llc_refs"], 1e-3)
+        self.assertIn("chase_d4_128k", {p["program"] for p in self.r.points})
+
+    def test_service_loss_is_split(self):
+        """User + kernel + uncounted = the throughput loss, in the simulated proportions."""
+        d = self.r.s.get("services", load="sat", config="perf_4999")
+        parts = d.loss_user + d.loss_kernel + d.loss_uncounted
+        self.assertLess((parts - d.throughput_loss).abs().max(), 1e-9)
+        slow = d.throughput_loss * simulate.POLLUTION / (1 + simulate.POLLUTION)
+        self.assertLess(abs(d.loss_user.mean() - slow.mean()), 0.003)  # throughput noise lands here
+        cfg = next(c for c in experiments.EXPERIMENTS["services"].configs if c.name == "perf_4999")
+        for svc, g in d.groupby("workload"):
+            depth, rate = simulate.SERVICE[svc][1], simulate.rates(experiments.Workload(svc))
+            _, k, x = simulate.truth(cfg, depth, rate[simulate.TRUE_COVARIATE])
+            lost = simulate.stolen(cfg, depth, rate[simulate.TRUE_COVARIATE])
+            unc = lost / (1 + simulate.POLLUTION) * x / (k + x)
+            self.assertAlmostEqual(g.loss_uncounted.mean() / unc, 1, delta=0.03, msg=svc)
+        self.assertGreater(d.ipc_loss.min(), 0)            # the same instructions, more cycles
+        self.assertLess(abs(d.instr_increase.mean()), 0.01)
+        none2 = self.r.s.get("services", load="sat", config="none2")
+        self.assertLess(none2.loss_uncounted.abs().max(), 1e-3)
+        self.assertIn("**Where the throughput goes.**", self.text)
 
     def test_placebo_shows_nothing(self):
         d = self.r.s.get("rate", config="none2")

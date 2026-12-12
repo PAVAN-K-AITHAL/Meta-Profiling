@@ -70,10 +70,12 @@ _ALL = [
               for c in (5000, 7500, 10_000, 20_000, 50_000, 100_000)), 20),
     Experiment(
         "rate", "How does cost scale with sampling rate? Does the model predict it?",
-        # Five programs that stress the caches differently: from alu (the
-        # handler stays warm) to DRAM-bound chase (it is evicted quickly)
+        # Six programs that stress the caches differently: from alu (the
+        # handler stays warm) to DRAM-bound chase (it is evicted quickly).
+        # chase 128 KB fits in L2: many L1 misses but few L2 misses, so the
+        # model can tell which of the two drives the cost.
         "window", (REF, synth("alu", 4, 1), synth("branchy", 4, 16384),
-                   synth("chase", 4, 16), synth("chase", 4, 262144)),
+                   synth("chase", 4, 16), synth("chase", 4, 128), synth("chase", 4, 262144)),
         tuple(perf_c(c) for c in SWEEP), 30),
     Experiment(
         "depth", "What does unwinding cost per frame? Does the stack's memory layout matter?",
