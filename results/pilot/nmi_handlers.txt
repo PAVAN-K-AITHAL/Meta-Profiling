@@ -1,0 +1,4 @@
+# NMI handlers on CPU 6 during perf record -e cycles -c 100000 (busy loop), 2026-12-11, boot ebe7350a
+@[nmi_cpu_backtrace_handler]: count 102545, average 50, total 5209870
+@[ghes_notify_nmi]: count 102545, average 1015, total 104125462
+@[perf_event_nmi_handler]: count 102545, average 1228, total 125962922
