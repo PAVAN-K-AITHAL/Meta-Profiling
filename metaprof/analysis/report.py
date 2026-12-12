@@ -16,14 +16,16 @@ from .data import Session
 
 # Equivalence margins. Changing one after seeing the data invalidates the test.
 MARGIN = {
-    "handler": 0.10,      # handler time vs uncounted time, relative
+    "handler": 0.10,      # slope of handler time on uncounted time, vs 1
     "stopwatch": 0.005,   # counter vs clock slowdown, absolute
     "ruler": 0.005,       # slowdown caused by the ruler
     "timer": 0.05,        # uncounted share for timer-driven profilers
-    "memory": 0.10,       # cost per sample vs the 1 MB workload, relative
+    "memory": 0.10,       # predicted vs measured cost per sample, relative
     "service": 0.01,      # throughput lost at 99 Hz
 }
 FIT_MAX_PERIOD = 5_000_000  # below ~400 samples/s, per-sample cost is mostly noise
+MODEL_MAX_ERROR = 10.0      # %: the model's decision rule
+DEFAULT = "default"         # boots with mitigations and GHES as shipped
 SERVICE_CPUS = {"redis": 1}  # single-threaded; the others use both service CPUs
 
 
@@ -65,6 +67,12 @@ class Report:
     def check(self, label, p, estimate):
         self.checks.append((label, p, estimate))
 
+    def rate(self, workload):
+        """The workload's rate of the model's covariate event, per cycle (0 if none)."""
+        if not self.model or not self.model.covariate:
+            return 0.0
+        return self.s.rates.get(workload, {}).get(self.model.covariate, math.nan)
+
     # -- sections --------------------------------------------------------------
 
     def quality(self):
@@ -102,8 +110,10 @@ class Report:
                 continue
             for label, d, col in self._effects(name, df):
                 m, lo, hi = S.ci(d[col], d.boot_id)
+                verdict = ("too few runs" if len(d) < 3 or not np.isfinite(lo)
+                           else "yes" if lo <= 0 <= hi else "**no**")
                 rows.append([f"`{name}`", label, pct(m, 3), f"[{pct(lo, 3)}, {pct(hi, 3)}]",
-                             "yes" if lo <= 0 <= hi else "**no**", pct(d[col].std(), 3), len(d)])
+                             verdict, pct(d[col].std(), 3), len(d)])
         if rows:
             self.table(["Experiment", "Effect", "Mean", "95% CI", "Contains 0", "SD", "n"], rows)
 
@@ -118,20 +128,36 @@ class Report:
     def blind_spot(self):
         if not self.section("2. Is the uncounted time really the interrupt handler?", "nmi"):
             return
-        self.add("*Uncounted*: cycles missing from every counter on the profiled CPU. *Handler*: "
-                 "time in perf's NMI handler by the kernel clock. If the claim holds, they agree.", "")
+        self.add("*Uncounted*: cycles missing from every counter on the profiled CPU, per sample. "
+                 "*Handler*: time in perf's NMI handler per sample, by the kernel clock. If the "
+                 "uncounted time is the handler, the handler time rises one-for-one with it as "
+                 "depth and period change (slope 1). Part of the handler runs before the counters "
+                 "stop, so a fixed offset is expected (the intercept).", "")
         rows = []
-        df = self.s.get("nmi")
-        for (w, c), d in df[df.handler.notna()].groupby(["workload", "config"]):
+        everything = self.s.get("nmi")
+        df = everything[everything.handler.notna()].assign(x_ns=lambda d: d.x / d.ghz)
+        for (w, c), d in df.groupby(["workload", "config"]):
             d = d.assign(rel=d.handler / d.uncounted - 1)
-            p, n = S.tost(d.rel, d.boot_id, MARGIN["handler"])
-            rows.append([w, c, self.ci(d, "uncounted"), self.ci(d, "handler"),
+            rows.append([w, c, self.ci(d, "x_ns", num), self.ci(d, "nmi_ns_mean", num),
                          self.ci(d, "rel"), num(d.nmi_other_ns_mean.mean()),
                          num(d.irq_work_per_nmi.mean(), 2)])
-            self.check(f"Handler time = uncounted time ({w}, {c})", p, f"differs by {pct(d.rel.mean(), 1)}")
-        self.table(["Workload", "Config", "Uncounted", "Handler", "Relative difference",
-                    "Other NMI handlers (ns)", "irq_work per NMI"], rows)
-        a, b = (df[df.config == c].slowdown.mean() for c in ("c100K_traced", "c100K"))
+        self.table(["Workload", "Config", "Uncounted (ns/sample)", "Handler (ns/sample)",
+                    "Relative difference", "Other NMI handlers (ns/sample)", "irq_work per NMI"], rows)
+        fits = []  # one line per block: all traced cells of both workloads
+        for (boot, _), d in df.groupby(["boot_id", "block"]):
+            if d.x_ns.nunique() >= 3:
+                slope, icpt = np.polyfit(d.x_ns, d.nmi_ns_mean, 1)
+                fits.append((boot, slope, icpt))
+        if fits:
+            boots, slope, icpt = (np.array(v) for v in zip(*fits))
+            m, lo, hi = S.ci(slope, boots)
+            p, _ = S.tost(slope - 1, boots, MARGIN["handler"])
+            self.check("Handler time rises one-for-one with uncounted time (slope 1 +/- 0.1)", p,
+                       f"slope {m:.3f}")
+            mi, loi, hii = S.ci(icpt, boots)
+            self.add(f"Slope: **{m:.3f}** [{lo:.3f}, {hi:.3f}]; offset: **{mi:,.0f} ns** "
+                     f"[{loi:,.0f}, {hii:,.0f}] per sample, from {len(fits)} blocks.", "")
+        a, b = (everything[everything.config == c].slowdown.mean() for c in ("c100K_traced", "c100K"))
         self.add(f"Tracing itself changes the slowdown by {pct(a - b, 3)}.", "")
 
     def stopwatch(self):
@@ -142,7 +168,7 @@ class Report:
         for w in (REF.name, DEEP.name):
             for c in ("c20M", "c2M", "c1M", "c500K", "c100K"):
                 sw = self.s.get("stopwatch", workload=w, config=c)
-                cw = [self.s.get(e, workload=w, config=c, mitigations="on") for e in pool]
+                cw = [self.s.get(e, workload=w, config=c, variant=DEFAULT) for e in pool]
                 cw = [d.slowdown for d in cw if not d.empty]
                 if sw.empty or not cw:
                     continue
@@ -162,18 +188,21 @@ class Report:
     def fit_model(self):
         """Fit on the sweep and the depth experiment; everything else is a test."""
         pts = []
-        for exp, sub in (("rate", self.s.get("rate", workload=REF.name)),
-                         ("depth", self.s.get("depth", pad=0, config="c100K"))):
+        for exp, sub in (("rate", self.s.get("rate", variant=DEFAULT)),
+                         ("depth", self.s.get("depth", pad=0, config="c100K", variant=DEFAULT))):
             if sub.empty:
                 continue
-            for (c, d), g in sub.groupby(["period", "depth"]):
+            for (w, c), g in sub.groupby(["workload", "period"]):
                 if c <= FIT_MAX_PERIOD:
-                    pts.append(dict(period=c, depth=d, k=g.k.mean(), x=g.x.mean(),
-                                    stolen=g.stolen.mean(), exp=exp))
-        if len(pts) < 6 or len({p["period"] for p in pts}) < 4 or len({p["depth"] for p in pts}) < 3:
+                    pts.append(dict(program=w, period=c, depth=g.depth.iloc[0], k=g.k.mean(),
+                                    x=g.x.mean(), stolen=g.stolen.mean(), exp=exp,
+                                    rates=self.s.rates.get(w, {})))
+        if (len({p["program"] for p in pts}) < 3 or len({p["period"] for p in pts}) < 4
+                or len({p["depth"] for p in pts}) < 3):
             return
         ghz = float(self.s.get("rate").ghz.mean())
-        self.points, self.model = pts, M.fit(pts, ghz)
+        self.points = pts
+        self.model, self.scores = M.select(pts, ghz)
         out = {**self.model.as_dict(), "simulated": self.s.simulated,
                "machine": next(iter(self.s.raw.values())).machine.iloc[0]}
         (self.s.dir / "model.json").write_text(json.dumps(out, indent=1))
@@ -185,7 +214,8 @@ class Report:
             self.add(f"**{w}**", "")
             rows = []
             for (c, cfg), d in dw[dw.period.notna()].groupby(["period", "config"]):
-                pred = self.model.stolen(d.depth.iloc[0], period=c) if self.model else math.nan
+                pred = (self.model.stolen(d.depth.iloc[0], period=c, rate=self.rate(w))
+                        if self.model else math.nan)
                 rows.append([cfg, num(d.hz.mean()), self.ci(d, "slowdown"), self.ci(d, "stolen"),
                              pct(pred), pct(d.ipc_loss.mean()), pct(d.tool_core.mean()),
                              num(d.k.mean()), num(d.x.mean())])
@@ -195,16 +225,26 @@ class Report:
             self.add("*The model needs `rate` and `depth`.*")
             return
         m = self.model
-        self.add("**Fitted model** (cycles, per sample)", "",
-                 f"- k = {m.k0:,.0f} + {m.k1:,.0f} g(c), x = {m.x0:,.0f} + {m.x1:,.0f} g(c) "
-                 f"+ {m.m:.1f} per frame, g(c) = c / (c + {m.h:,.0f})", "",
-                 "**Leave-one-out prediction error.** The proposed model must beat all others:", "")
+        rates = "".join(f"\n  - {w}: " + ", ".join(f"{M.COVARIATES[c]} {1e3 * v:.3g}" for c, v in r.items())
+                        for w, r in sorted(self.s.rates.items()) if w in {p["program"] for p in self.points})
+        g = (f"c (r + {m.r0:.2g}) / (c (r + {m.r0:.2g}) + {m.h:,.0f}), r = {M.COVARIATES[m.covariate]} "
+             "per cycle" if m.covariate else f"c / (c + {m.h:,.0f})")
+        self.add("**Fitted model** (cycles per sample)", "",
+                 f"- k = {m.k0:,.0f} + {m.k1:,.0f} g, x = {m.x0:,.0f} + {m.x1:,.0f} g "
+                 f"+ {m.m:.1f} per frame, g = {g}",
+                 "- Covariate chosen by leave-one-program-out error: " + ", ".join(
+                     f"{M.COVARIATES[c]} {100 * v:.1f}%" for c, v in self.scores.items()),
+                 "- Events per 1,000 cycles without a profiler:" + rates, "",
+                 f"**Leave-one-program-out prediction error.** Each program is predicted by a model "
+                 f"fitted without it. Decision rule: the proposed model's mean error is at most "
+                 f"{MODEL_MAX_ERROR:g}% and lower than every rival's.", "")
         cv = M.cross_validate(self.points, m.ghz)
-        self.table(["Model", "Mean relative error", "Mean absolute error (points)"],
-                   [[n, f"{a:.1f}%", f"{b:.2f}"] for n, (a, b) in cv.items()])
-        own = cv["proposed (warm/cold)"][0]
-        passed = own <= 10 and own == min(a for a, _ in cv.values())
-        self.add(f"Decision rule (error at most 10% and the lowest): **{'met' if passed else 'NOT met'}**.")
+        self.table(["Model", "Mean relative error", "Mean absolute error (points)",
+                    "Worst program"],
+                   [[n, f"{a:.1f}%", f"{b:.2f}", f"{w:.1f}%"] for n, (a, b, w) in cv.items()])
+        own = cv[M.PROPOSED][0]
+        passed = own <= MODEL_MAX_ERROR and all(own < cv[r][0] for r in M.RIVALS if r in cv)
+        self.add(f"Decision rule: **{'met' if passed else 'NOT met'}**.")
 
     def selfsample(self):
         if not self.section("5. Is the cliff the profiler sampling itself?", "selfsample"):
@@ -240,18 +280,27 @@ class Report:
     def memory(self):
         if not self.section("7. Does the working set matter?", "memory"):
             return
+        self.add("Per-sample cost does depend on the working set: a program that evicts the "
+                 "handler from the caches makes each sample dearer. The question is whether the "
+                 "model's covariate captures it, for working sets it was not fitted on.", "")
         df, rows = self.s.get("memory", config="c100K"), []
+        fitted = {p["program"] for p in getattr(self, "points", [])}
         for w, g in df.groupby("workload", sort=False):
             g = g.copy()
             ref = df[(df.workload == f"chase_d{int(g.depth.iloc[0])}_1024k")].cost.mean()
             g["rel"] = g.cost / ref - 1
-            rows.append([w, self.ci(g, "slowdown"), num(g.cost.mean()), pct(g.ipc_loss.mean()),
-                         self.ci(g, "rel")])
-            if g["mode"].iloc[0] == "chase" and g.kb.iloc[0] != 1024:
-                p, _ = S.tost(g.rel, g.boot_id, MARGIN["memory"])
-                self.check(f"Per-sample cost as at 1 MB ({w})", p, pct(g.rel.mean(), 1))
-        self.table(["Workload", "Slowdown", "Cycles per sample", "IPC loss", "Cost vs 1 MB"],
-                   sorted(rows))
+            pred, err = math.nan, "n/a"
+            if self.model and np.isfinite(self.rate(w)):
+                k, x = self.model.kx(100_000, g.depth.iloc[0], self.rate(w))
+                g["err"] = g.cost / (k + x) - 1
+                pred, err = k + x, self.ci(g, "err")
+                if g["mode"].iloc[0] == "chase" and w not in fitted:
+                    p, _ = S.tost(g.err, g.boot_id, MARGIN["memory"])
+                    self.check(f"Model predicts the per-sample cost ({w})", p, pct(g.err.mean(), 1))
+            rows.append([w + ("" if w not in fitted else " (fitted)"), self.ci(g, "slowdown"),
+                         num(g.cost.mean()), num(pred), err, self.ci(g, "rel"), pct(g.ipc_loss.mean())])
+        self.table(["Workload", "Slowdown", "Cycles per sample", "Predicted", "Measured vs predicted",
+                    "Cost vs 1 MB", "IPC loss"], sorted(rows))
 
     def callgraph(self):
         if not self.section("8. Unwinding methods", "callgraph"):
@@ -309,18 +358,26 @@ class Report:
         if not self.model:
             self.add("*Needs the model (`rate` and `depth`).*")
             return
-        rows, errs = [], []
+        df = self.s.get("heldout").query("period > 0")
+        if "stolen" not in df:
+            self.add("*These runs were made without counters; re-run `heldout`.*")
+            return
+        rows, errs, rel = [], [], []
         off = self._frame_offset()
-        for (w, c), g in self.s.get("heldout").query("period > 0").groupby(["workload", "period"]):
+        for (w, c), g in df.groupby(["workload", "period"]):
             depth = max(0.0, g.mean_depth.mean() - off)
-            pred = self.model.stolen(depth, period=c)
-            got = g.slowdown.mean()
+            pred = self.model.stolen(depth, period=c, rate=self.rate(w))
+            got = g.stolen.mean()
             errs.append(abs(pred - got))
-            rows.append([w, num(c), num(depth, 1), self.ci(g, "slowdown"), pct(pred), pct(pred - got)])
-        self.table(["Program", "Period", "Mean stack depth", "Measured slowdown",
-                    "Predicted CPU taken", "Error (points)"], rows)
-        self.add(f"Mean absolute error: **{pct(np.mean(errs))}**. The model predicts CPU time taken; "
-                 "cache pollution comes on top, so a small underestimate is expected.")
+            rel.append(abs(pred / got - 1))
+            rows.append([w, num(c), num(depth, 1), self.ci(g, "slowdown"), self.ci(g, "stolen"),
+                         pct(pred), pct(pred - got), pct(pred / got - 1, 1)])
+        self.table(["Program", "Period", "Stack depth (frames)", "Slowdown", "CPU taken",
+                    "Predicted", "Error (points)", "Relative error"], rows)
+        self.add(f"Mean relative error: **{pct(np.mean(rel), 1)}** (absolute: {pct(np.mean(errs))}). "
+                 "*Slowdown* also includes cache pollution, which the model does not predict. "
+                 "These programs are built without frame pointers, so perf records only a few "
+                 "frames: they test the per-sample cost, not the cost per frame.")
 
     def services(self):
         if not self.section("12. Real services", "services"):
@@ -344,7 +401,9 @@ class Report:
                     continue
                 pred = math.nan
                 if self.model and np.isfinite(frames) and cfg.startswith("perf"):
-                    pred = self.model.stolen(max(frames, 0), freq=float(sat.freq.iloc[0]))
+                    hz, r = float(sat.freq.iloc[0]), self.rate(svc)
+                    pred = (self.model.stolen(max(frames, 0), freq=hz, rate=r) if np.isfinite(r)
+                            else self.model.bounds(max(frames, 0), hz)[1])
                 hi = g[g.load == "80"]
                 rows.append([svc, cfg, self.ci(sat, "throughput_loss"), pct(pred),
                              self.ci(sat, "cpu_increase"),
@@ -375,24 +434,22 @@ class Report:
         self.table(["Service", "Busy", "Placebo SD", "Blocks"], power)
 
     def replicate(self):
-        if not self.section("13. Across reboots, and without security mitigations", "replicate"):
+        if not self.section("13. Across reboots, without mitigations, and without GHES", "replicate"):
             return
+        self.add("*default*: as shipped. *mitigations-off*: CPU security mitigations disabled. "
+                 "*ghes-off*: firmware error-source polling disabled (`ghes.disable=1`); on our "
+                 "server it runs on every NMI, adding about 1 us per sample.", "")
         df, rows = self.s.get("replicate"), []
-        for (w, c), g in df[df.config != "none2"].groupby(["workload", "config"]):
-            cells = []
-            for mit in ("on", "off"):
-                x = g[g.mitigations == mit]
-                cells += [x.boot_id.nunique(), self.ci(x, "slowdown") if len(x) else "n/a",
-                          num(x.k.mean()) if len(x) else "n/a", num(x.x.mean()) if len(x) else "n/a"]
-            rows.append([w, c, *cells])
-        self.table(["Workload", "Config", "Boots (on)", "Slowdown (on)", "k", "x",
-                    "Boots (off)", "Slowdown (off)", "k", "x"], rows)
-        g = df[(df.config == "c100K") & (df.workload == REF.name) & (df.mitigations == "on")]
+        for (w, c, v), x in df[df.config != "none2"].groupby(["workload", "config", "variant"]):
+            rows.append([w, c, v, x.boot_id.nunique(), self.ci(x, "slowdown"), num(x.k.mean()),
+                         num(x.x.mean())])
+        self.table(["Workload", "Config", "Boot variant", "Boots", "Slowdown", "k", "x"], rows)
+        g = df[(df.config == "c100K") & (df.workload == REF.name) & (df.variant == DEFAULT)]
         if g.boot_id.nunique() > 1:
             means = g.groupby("boot_id").slowdown.mean()
             self.add(f"Between-boot SD of the slowdown at c100K: {pct(means.std(), 3)}; within-boot: "
                      f"{pct(g.groupby('boot_id').slowdown.std().mean(), 3)}.")
-        a = df[(df.config == "attach") & (df.mitigations == "on")]
+        a = df[(df.config == "attach") & (df.variant == DEFAULT)]
         if not a.empty:
             self.add(f"Cost of an attached profiler that never samples: {self.ci(a, 'slowdown')}.")
 

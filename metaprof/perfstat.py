@@ -7,14 +7,21 @@ true window length instead of assuming that `sleep 5` lasted 5 s.
 duration_time is deliberately not used: in perf 6.8, `perf stat -p` sums it
 over the target's threads, which inflates wall time by the thread count.
 """
+import os
+import signal
 import subprocess
 
 CPU_EVENTS = ["instructions:u", "cycles:u", "cycles:k", "ref-cycles"]
 REQUIRED = {"instructions:u", "cycles:u", "cycles:k"}
-# One extra event per window, rotated between blocks: more would not fit in
-# the four general-purpose counters next to the profiler's own counter.
-EXTRA_EVENTS = ["L1-dcache-load-misses", "branch-misses",
-                "LLC-load-misses", "dTLB-load-misses"]
+# How hard the program works the caches and branch predictor. These decide
+# how cold the profiler's handler is when a sample arrives, so the cost model
+# uses them. Unprofiled windows count all three; profiled windows count one,
+# rotated between blocks, so they fit in the four general-purpose counters
+# next to cycles:k and the profiler's own counter.
+COVARIATES = {"L1-dcache-load-misses": "l1d_misses",   # L1D lines replaced
+              "cache-references": "llc_refs",          # L2 misses sent to the L3
+              "branch-misses": "branch_misses"}
+EXTRA_EVENTS = list(COVARIATES)
 TOOL_EVENTS = ["cycles", "instructions", "task-clock"]
 
 
@@ -43,15 +50,25 @@ def parse(text):
 class Ruler:
     """One perf stat process. start(), then finish() -> counts plus window_ns."""
 
-    def __init__(self, target, events, seconds, ruler_cpu, required=()):
+    def __init__(self, target, events, seconds, ruler_cpu, required=(), command=None):
+        """Counts for `seconds`, or, given `command`, for exactly as long as it runs."""
         self.cmd = ["taskset", "-c", str(ruler_cpu), "perf", "stat", "-x,", *target,
-                    "-e", ",".join(events), "--", "sleep", str(seconds)]
+                    "-e", ",".join(events), "--", *(command or ["sleep", str(seconds)])]
         self.required, self.seconds = set(required), seconds
 
     def start(self):
+        # Own process group: interrupt() signals perf stat and its `sleep`
+        # together, as Ctrl-C would. perf stat alone ignores SIGINT until
+        # its child exits.
         self.proc = subprocess.Popen(self.cmd, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.PIPE, text=True)
+                                     stderr=subprocess.PIPE, text=True, start_new_session=True)
         return self
+
+    def interrupt(self):
+        """Stop counting now (perf stat prints its counts on SIGINT) -> counts."""
+        if self.proc.poll() is None:
+            os.killpg(self.proc.pid, signal.SIGINT)
+        return self.finish()
 
     def cancel(self):
         if self.proc.poll() is None:
@@ -65,6 +82,10 @@ class Ruler:
             self.proc.kill()
             self.proc.communicate()
             raise RulerError("perf stat timed out")
+        if self.proc.returncode not in (0, -signal.SIGINT, 128 + signal.SIGINT):
+            if not parse(err)[0]:  # perf stat itself failed; a command's own failure shows below
+                raise RulerError(f"perf stat failed: {err.strip()[-300:]}")
+        self.returncode = self.proc.returncode
         counts, run_ns, muxed = parse(err)
         missing = self.required - counts.keys()
         if missing:
@@ -76,9 +97,15 @@ class Ruler:
         return counts
 
 
-def cpu_ruler(cpu, extra, seconds, ruler_cpu):
-    events = CPU_EVENTS + ([extra] if extra else [])
-    return Ruler(["-C", str(cpu)], events, seconds, ruler_cpu, REQUIRED)
+def cpu_ruler(cpu, extras, seconds, ruler_cpu, command=None):
+    """Counts CPU(s) `cpu`. extras: a list of events, or one event name."""
+    extras = [extras] if isinstance(extras, str) else list(extras or [])
+    return Ruler(["-C", str(cpu)], CPU_EVENTS + extras, seconds, ruler_cpu, REQUIRED, command)
+
+
+def covariates(counts):
+    """{column: count} for the covariate events present in a ruler's counts."""
+    return {col: counts[ev] for ev, col in COVARIATES.items() if ev in counts}
 
 
 def pid_ruler(pid, seconds, ruler_cpu):

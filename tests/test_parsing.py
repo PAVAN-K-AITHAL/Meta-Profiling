@@ -1,4 +1,5 @@
 """Parsers and validity rules: what decides whether a measurement counts."""
+import tempfile
 import unittest
 
 from metaprof import config, nmitrace, perfstat, profilers
@@ -21,6 +22,38 @@ class PerfStat(unittest.TestCase):
 
     def test_uncounted_event_is_missing_not_zero(self):
         self.assertNotIn("x", perfstat.parse("<not counted>,,x,0,100.00,,\n")[0])
+
+    def test_covariates(self):
+        counts = {"cycles:u": 1, "cache-references": 7, "branch-misses": 3}
+        self.assertEqual(perfstat.covariates(counts), {"llc_refs": 7, "branch_misses": 3})
+        self.assertEqual(perfstat.EXTRA_EVENTS, list(perfstat.COVARIATES))
+
+    def test_baseline_counts_fit_the_pmu(self):
+        """Unprofiled windows count every covariate: 4 general-purpose counters at most."""
+        r = perfstat.cpu_ruler(6, list(perfstat.COVARIATES), 5, 14)
+        events = r.cmd[r.cmd.index("-e") + 1].split(",")
+        fixed = {"instructions:u", "cycles:u", "ref-cycles"}
+        self.assertLessEqual(len([e for e in events if e not in fixed]), 4)
+
+
+class ProfilerCommands(unittest.TestCase):
+    def argv(self, cfg, cpus="6"):
+        return profilers.Profiler(cfg, cpus, 7, tempfile.mkdtemp()).argv()
+
+    def test_perf_has_a_large_buffer(self):
+        a = self.argv(perf_c(5000))
+        self.assertEqual(a[a.index("-m") + 1], "1024")
+
+    def test_bpftrace_samples_only_the_target_cpus(self):
+        script = self.argv(profilers.ebpf("bpftrace", 99), "1-2")[-1]
+        self.assertIn("/cpu == 1 || cpu == 2/", script)
+        self.assertIn("print(@n)", script)
+        self.assertNotIn("END", script)
+
+    def test_bpftrace_count_is_the_last_printed(self):
+        p = profilers.Profiler(profilers.ebpf("bpftrace", 99), "6", 7, tempfile.mkdtemp())
+        p.log.write_text("Attaching 2 probes...\n@n: 40\n\n@n: 90\n\n")
+        self.assertEqual(p._ebpf_stats()["file_samples"], 90)
 
 
 class RecordStats(unittest.TestCase):

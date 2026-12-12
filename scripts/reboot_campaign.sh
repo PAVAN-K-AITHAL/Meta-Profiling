@@ -1,57 +1,72 @@
 #!/bin/bash
 # Repeat the `replicate` experiment over many reboots, unattended.
 #
-#   sudo scripts/reboot_campaign.sh start BOOTS [SESSION] [--mitigations-off]
+#   sudo scripts/reboot_campaign.sh start BOOTS [SESSION] [--ghes-off] [--mitigations-off]
 #   sudo scripts/reboot_campaign.sh status
 #   sudo scripts/reboot_campaign.sh stop
 #
-# THE MACHINE REBOOTS after `start` and after every boot's run. With
-# --mitigations-off, every second boot runs with CPU security mitigations
-# disabled: use it only on a machine no one else can run code on. They are
-# enabled again at the end, and by `stop`.
+# THE MACHINE REBOOTS after `start` and after every boot's run. The options
+# add boot variants, taken in turn with the default one:
+#   --ghes-off         firmware error-source polling off (ghes.disable=1).
+#                      Hardware errors go unreported during those boots.
+#   --mitigations-off  CPU security mitigations off. Use only on a machine
+#                      no one else can run code on.
+# Everything is switched back on at the end, and by `stop`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
 STATE=results/.campaign
 UNIT=/etc/systemd/system/metaprof-campaign.service
-OFF=/etc/default/grub.d/metaprof-mitigations.cfg
+DROPIN=/etc/default/grub.d/metaprof-variant.cfg
 
-mitigations() {  # on|off, from the next boot
-    if [ "$1" = off ]; then
-        mkdir -p "$(dirname "$OFF")"
-        echo 'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT mitigations=off"' > "$OFF"
-    elif [ -f "$OFF" ]; then
-        rm -f "$OFF"
+variant() {  # default|ghes-off|mitigations-off, from the next boot
+    local param=
+    case "$1" in
+        ghes-off) param="ghes.disable=1" ;;
+        mitigations-off) param="mitigations=off" ;;
+    esac
+    if [ -n "$param" ]; then
+        mkdir -p "$(dirname "$DROPIN")"
+        echo "GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT $param\"" > "$DROPIN"
+    elif [ -f "$DROPIN" ]; then
+        rm -f "$DROPIN"
     else
         return 0
     fi
     update-grub >/dev/null 2>&1
 }
 
+nondefault() { grep -qwE 'ghes.disable=1|mitigations=off' /proc/cmdline; }
+
 finish() {
     systemctl disable metaprof-campaign.service >/dev/null 2>&1 || true
     rm -f "$UNIT" "$STATE"
     systemctl daemon-reload
-    mitigations on
+    variant default
     python3 -m metaprof restore || true
 }
 
-save() { printf 'left=%s\nsession=%s\nalternate=%s\n' "$left" "$session" "$alternate" > "$STATE"; sync; }
+save() {
+    printf 'left=%s\nsession=%s\nvariants="%s"\nboot=%s\n' "$left" "$session" "$variants" "$boot" > "$STATE"
+    sync
+}
 
 case "${1:-}" in
 start)
-    left=${2:?how many boots?}; session=main; alternate=0
+    left=${2:?how many boots?}; session=main; variants=default; boot=0
     for arg in "${@:3}"; do
         case "$arg" in
-            --mitigations-off) alternate=1 ;;
+            --ghes-off) variants="$variants ghes-off" ;;
+            --mitigations-off) variants="$variants mitigations-off" ;;
+            --*) echo "unknown option $arg"; exit 1 ;;
             *) session=$arg ;;
         esac
     done
     [[ "$left" =~ ^[0-9]+$ && "$left" -ge 1 && "$left" -le 60 ]] || { echo "BOOTS must be 1-60"; exit 1; }
     python3 -m metaprof harden
-    sleep 1
     mkdir -p results
     save
+    variant default
     cat > "$UNIT" <<UNITFILE
 [Unit]
 Description=Meta-Profiling reboot campaign
@@ -68,7 +83,8 @@ WantedBy=multi-user.target
 UNITFILE
     systemctl daemon-reload
     systemctl enable metaprof-campaign.service
-    echo "$left boots into results/$session. Rebooting in 10 s; Ctrl-C now and then 'stop' to cancel."
+    echo "$left boots into results/$session, cycling through: $variants."
+    echo "Rebooting in 10 s; Ctrl-C now and then 'stop' to cancel."
     sleep 10
     systemctl reboot
     ;;
@@ -78,7 +94,7 @@ step)  # run by systemd after each boot
     [ "$left" -ge 1 ] || { finish; exit; }
     # Count down first: a boot that crashes is still used up, so the machine
     # can never be left rebooting for ever.
-    left=$((left - 1))
+    left=$((left - 1)); boot=$((boot + 1))
     save
     sleep 120  # let start-up work finish
     log=results/$session/campaign.log
@@ -90,16 +106,12 @@ step)  # run by systemd after each boot
         left=0
     fi
     if [ "$left" -ge 1 ]; then
-        if [ "$alternate" = 1 ] && ! grep -qw mitigations=off /proc/cmdline; then
-            mitigations off
-        else
-            mitigations on
-        fi
+        read -ra list <<< "$variants"
+        variant "${list[$((boot % ${#list[@]}))]}"
         systemctl reboot
     else
         finish
-        # leave the machine as it was found
-        if [ "$alternate" = 1 ] && grep -qw mitigations=off /proc/cmdline; then systemctl reboot; fi
+        if nondefault; then systemctl reboot; fi  # leave the machine as it was found
     fi
     ;;
 status)
@@ -108,14 +120,14 @@ status)
 stop)
     systemctl stop metaprof-campaign.service 2>/dev/null || true
     finish
-    if grep -qw mitigations=off /proc/cmdline; then
-        echo "Stopped. This boot still runs WITHOUT mitigations: reboot now."
+    if nondefault; then
+        echo "Stopped. This boot still runs with ghes or mitigations off: reboot now."
     else
         echo "Stopped."
     fi
     ;;
 *)
-    sed -n '2,12p' "$0"
+    sed -n '2,15p' "$0"
     exit 1
     ;;
 esac

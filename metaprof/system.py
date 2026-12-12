@@ -139,6 +139,23 @@ def mitigations_tag():
     return "off" if "mitigations=off" in read("/proc/cmdline", "").split() else "on"
 
 
+def ghes_tag():
+    """'off' if firmware error-source polling (GHES) is disabled, else 'on'.
+
+    When enabled with an NMI error source, ghes_notify_nmi runs on every NMI,
+    perf's included: on our Broadwell it adds about 1 us to every sample.
+    """
+    off = ("ghes.disable=1" in read("/proc/cmdline", "").split()
+           or read("/sys/module/ghes/parameters/disable", "N") == "Y")
+    return "off" if off else "on"
+
+
+def variant():
+    """The boot's configuration: 'default', or what was switched off."""
+    off = [n for n, tag in (("mitigations", mitigations_tag()), ("ghes", ghes_tag())) if tag == "off"]
+    return "+".join(f"{n}-off" for n in off) or "default"
+
+
 def boot_id():
     return read("/proc/sys/kernel/random/boot_id")[:8]
 
@@ -150,7 +167,7 @@ def snapshot():
     files = {p: read(p) for p in sorted(json.loads(STATE.read_text()))} if STATE.exists() else {}
     return {
         "boot_id": boot_id(), "kernel": platform.release(), "perf": _sh(["perf", "--version"]),
-        "cmdline": read("/proc/cmdline"), "mitigations": mitigations_tag(),
+        "cmdline": read("/proc/cmdline"), "mitigations": mitigations_tag(), "ghes": ghes_tag(),
         "vulnerabilities": {os.path.basename(p): read(p) for p in sorted(glob.glob(f"{VULN}/*"))},
         "lscpu": cpu, "microcode": next((ln.split(":")[1].strip() for ln in
                                          read("/proc/cpuinfo", "").splitlines()

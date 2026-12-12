@@ -9,6 +9,8 @@ import time
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from .config import parse_cpus
+
 BCC = os.environ.get("BCC_PROFILE", "profile-bpfcc")
 HUGE_PERIOD = 10**12  # about 8 minutes of cycles: attached, but never samples
 
@@ -76,8 +78,10 @@ class Profiler:
     def argv(self):
         c = self.cfg
         if c.tool == "perf":
+            # -m: a 4 MB ring buffer per CPU. The default lost samples at the
+            # highest rates and with DWARF stacks.
             cmd = ["perf", "record", "-e", c.event, "-C", self.cpus, "-o", str(self.data),
-                   "--no-buildid", "-D", "-1",
+                   "--no-buildid", "-D", "-1", "-m", "1024",
                    f"--control=fifo:{self.dir}/ctl,{self.dir}/ack"]
             cmd += ["-c", str(c.period)] if c.period else ["-F", str(c.freq)]
             if c.callgraph != "off":
@@ -88,9 +92,14 @@ class Profiler:
             one = ["-C", self.cpus] if self.cpus.isdigit() else []
             return [BCC, "-F", str(c.freq), *one, "-f"]
         if c.tool == "bpftrace":
-            cond = f"/cpu == {self.cpus}/" if self.cpus.isdigit() else ""
+            # Only the target CPUs, like perf. The sample count is printed
+            # twice a second and bpftrace is killed at the end: printing the
+            # stack map on exit took minutes for the JVM (bpftrace 0.14
+            # rejects clearing it in END).
+            cond = " || ".join(f"cpu == {n}" for n in parse_cpus(self.cpus))
             return ["bpftrace", "-e",
-                    f"profile:hz:{c.freq} {cond} {{ @s[kstack, ustack] = count(); @n = count(); }}"]
+                    f"profile:hz:{c.freq} /{cond}/ {{ @s[kstack, ustack] = count(); @n = count(); }} "
+                    "interval:ms:500 { print(@n); }"]
         raise ValueError(c.tool)
 
     # -- life cycle ---------------------------------------------------------
@@ -154,8 +163,16 @@ class Profiler:
             self._kill()
             raise ProfilerError(f"profiler exited during the window: {msg}")
         try:
-            t_off = self._control("disable") if self.cfg.tool == "perf" else time.monotonic()
-            self.proc.send_signal(signal.SIGINT)
+            if self.cfg.tool == "perf":
+                t_off = self._control("disable")
+                self.proc.send_signal(signal.SIGINT)
+            elif self.cfg.tool == "bpftrace":
+                time.sleep(0.6)  # one more count print; the window is already over
+                t_off = time.monotonic() - 0.25  # on average, when it was printed
+                self.proc.kill()
+            else:
+                t_off = time.monotonic()
+                self.proc.send_signal(signal.SIGINT)
             self.proc.wait(timeout=180)
         except (subprocess.TimeoutExpired, ProfilerError):
             self._kill()
@@ -201,9 +218,9 @@ class Profiler:
         text = Path(self.log).read_text(errors="replace")
         if self.cfg.tool == "bcc":  # folded output: "comm;frame;frame COUNT"
             n = sum(int(x) for x in re.findall(r" (\d+)$", text, re.M))
-        else:
-            m = re.search(r"^@n: (\d+)", text, re.M)
-            n = int(m.group(1)) if m else 0
+        else:  # the last count printed
+            found = re.findall(r"^@n: (\d+)", text, re.M)
+            n = int(found[-1]) if found else 0
         return {"file_samples": n, "lost": 0, "throttled": 0}
 
     def mean_depth(self, limit_lines=200_000):

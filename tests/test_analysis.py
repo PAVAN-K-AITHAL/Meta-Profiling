@@ -41,24 +41,31 @@ class Statistics(unittest.TestCase):
 
 
 class Model(unittest.TestCase):
-    MODEL = M.CostModel(4000, 2000, 2500, 1500, 100, 6e5, 2.1)
+    MODEL = M.CostModel(4000, 2000, 2500, 1500, 100, 5000, 3e-4, "l1d_misses", 2.1)
 
     def test_fixed_point(self):
         """The closed form must satisfy the equation it was derived from."""
         c, d = 20_000, 10
-        k, x = self.MODEL.kx(c, d)
+        k, x = self.MODEL.kx(c, d, 0.02)
         n = 1.0
         for _ in range(500):  # N = (W - xN) / c, with W = 1
             n = 0.5 * n + 0.5 * (1 - x * n) / c
-        self.assertAlmostEqual(self.MODEL.stolen(d, period=c), (k + x) * n, places=6)
+        self.assertAlmostEqual(self.MODEL.stolen(d, period=c, rate=0.02), (k + x) * n, places=6)
+
+    def test_eviction(self):
+        """A program that touches no memory keeps the handler warm; a busy one makes it cold."""
+        warm, cold = self.MODEL.kx(1e6, 0, 0)[0], self.MODEL.kx(1e6, 0, 0.05)[0]
+        self.assertLess(warm, 4000 + 2000 * 0.1)    # g = 300 / 5300
+        self.assertGreater(cold, 4000 + 2000 * 0.9)  # g = 50300 / 55300
 
     def test_cliff_only_when_sampling_the_kernel(self):
         self.assertEqual(self.MODEL.stolen(10, period=3000), 1.0)
         self.assertLess(self.MODEL.stolen(10, period=3000, event="cycles:u"), 0.8)
 
     def test_budget_is_met(self):
-        hz = self.MODEL.max_rate(0.01, 30)
-        self.assertAlmostEqual(self.MODEL.stolen(30, freq=hz), 0.01, places=5)
+        hz = self.MODEL.max_rate(0.01, 30, rate=0.02)
+        self.assertAlmostEqual(self.MODEL.stolen(30, freq=hz, rate=0.02), 0.01, places=5)
+        self.assertAlmostEqual(self.MODEL.bounds(30, self.MODEL.max_rate(0.01, 30))[1], 0.01, places=5)
 
     def test_queue(self):
         self.assertAlmostEqual(M.mmc_response(0.5, 1), 2)           # M/M/1: 1 / (1 - rho)
@@ -94,13 +101,26 @@ class EndToEnd(unittest.TestCase):
     def test_model_recovers_the_truth(self):
         m = json.loads((self.s.dir / "model.json").read_text())
         self.assertTrue(m["simulated"])
+        self.assertEqual(m["covariate"], simulate.TRUE_COVARIATE)
         self.assertAlmostEqual(m["m"] / simulate.FRAME, 1, delta=0.03)
         self.assertAlmostEqual(m["k0"] / simulate.K0, 1, delta=0.03)
+        self.assertAlmostEqual(m["k1"] / simulate.K1, 1, delta=0.1)
         self.assertAlmostEqual(m["x0"] / (simulate.X0 + simulate.UNWIND_BASE), 1, delta=0.03)
 
     def test_proposed_model_wins(self):
-        cv = M.cross_validate(self.r.points, self.r.model.ghz)
-        self.assertEqual(min(cv, key=lambda n: cv[n][0]), "proposed (warm/cold)")
+        self.assertIn("Decision rule: **met**", self.text)
+
+    def test_handler_offset_is_recovered(self):
+        self.assertRegex(self.text, r"offset: \*\*(19\d|20\d|21\d) ns\*\*")
+
+    def test_kernel_heavy_program(self):
+        """The syscall workload's own kernel time shrinks as it slows; k must not go negative."""
+        d = self.r.s.get("memory", workload="syscall_d4_1k", config="c100K")
+        k = simulate.K0 + simulate.K1 * self.r.model.g(1e5, self.r.rate("syscall_d4_1k"))
+        self.assertAlmostEqual(d.k.mean() / k, 1, delta=0.05)
+
+    def test_heldout_compares_cpu_taken(self):
+        self.assertIn("| Program | Period | Stack depth (frames) | Slowdown | CPU taken |", self.text)
 
     def test_placebo_shows_nothing(self):
         d = self.r.s.get("rate", config="none2")
@@ -118,11 +138,11 @@ class EndToEnd(unittest.TestCase):
                 mock.patch.object(config, "RESULTS", Path(d)):
             s = runner.Session("sim-bad", self.cfg, simulated=True)
             b = simulate.SimBackend(self.cfg, s)
-            b.trace_ratio = 0.7
+            b.trace_slope = 0.7
             runner.run(experiments.EXPERIMENTS["nmi"], s, b, blocks=10)
             r = Report(s.dir)
             r.build()
-        self.assertTrue(r.checks)
+        self.assertEqual(len(r.checks), 1)
         self.assertFalse(any(S.holm([p for _, p, _ in r.checks])))
 
     def test_resume_repeats_nothing(self):
@@ -143,6 +163,20 @@ class EndToEnd(unittest.TestCase):
     def test_real_and_simulated_never_mix(self):
         with mock.patch.object(config, "RESULTS", Path(self.tmp.name)), self.assertRaises(SystemExit):
             runner.Session("sim-test", self.cfg)
+
+
+class PilotData(unittest.TestCase):
+    """The pilot was recorded before the covariates had their own columns."""
+
+    def test_old_csv_is_upgraded(self):
+        from metaprof.analysis.data import Session
+        path = config.ROOT / "results" / "pilot"
+        if not (path / "rate.csv").exists():
+            self.skipTest("no pilot data")
+        s = Session(path)
+        self.assertGreater(s.rates["chase_d4_1024k"]["l1d_misses"], 0.01)
+        self.assertLess(s.rates["alu_d4_1k"]["l1d_misses"], 1e-4)
+        self.assertEqual(set(s.raw["rate"].variant), {"default"})
 
 
 if __name__ == "__main__":

@@ -70,7 +70,10 @@ _ALL = [
               for c in (5000, 7500, 10_000, 20_000, 50_000, 100_000)), 20),
     Experiment(
         "rate", "How does cost scale with sampling rate? Does the model predict it?",
-        "window", (REF, synth("alu", 4, 1), synth("branchy", 4, 16384)),
+        # Five programs that stress the caches differently: from alu (the
+        # handler stays warm) to DRAM-bound chase (it is evicted quickly)
+        "window", (REF, synth("alu", 4, 1), synth("branchy", 4, 16384),
+                   synth("chase", 4, 16), synth("chase", 4, 262144)),
         tuple(perf_c(c) for c in SWEEP), 30),
     Experiment(
         "depth", "What does unwinding cost per frame? Does the stack's memory layout matter?",
@@ -108,7 +111,7 @@ _ALL = [
         "service", tuple(Workload(s, load=ld) for s in SERVICES for ld in ("50", "80", "sat")),
         (perf_f(99), perf_f(999), perf_f(4999), ebpf("bpftrace", 99)), 20),
     Experiment(
-        "replicate", "Do results hold across reboots, and without security mitigations?",
+        "replicate", "Do results hold across reboots, and without GHES or security mitigations?",
         "window", (REF, DEEP),
         (ATTACH, perf_c(20_000_000), perf_c(500_000), perf_c(100_000), perf_c(100_000, "off")),
         5, per_boot=True),

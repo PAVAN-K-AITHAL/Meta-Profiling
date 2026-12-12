@@ -20,12 +20,14 @@ from .profilers import available
 
 FIELDS = [
     # identity
-    "simulated", "machine", "boot_id", "mitigations", "gid", "timestamp", "experiment", "block",
+    "simulated", "machine", "boot_id", "mitigations", "ghes", "gid", "timestamp", "experiment", "block",
     "workload", "mode", "depth", "kb", "pad", "load", "uncore",
     "config", "tool", "event", "period", "freq", "callgraph", "order", "attempt",
     "valid", "reason",
     # counting window: the program's CPU, then the profiler's process
-    "window_ns", "instr_u", "cycles_u", "cycles_k", "ref_cycles", "extra_event", "extra_count",
+    "window_ns", "instr_u", "cycles_u", "cycles_k", "ref_cycles", "extra_event",
+    # cache and branch activity (perfstat.COVARIATES); "cycles": services' CPUs
+    "l1d_misses", "llc_refs", "branch_misses", "cycles",
     "tool_cycles", "tool_task_ms", "tool_window_ns",
     # what the profiler recorded
     "rec_s", "file_samples", "expected_samples", "sample_ratio", "lost", "throttled", "mean_depth",
@@ -53,6 +55,7 @@ class Session:
             raise SystemExit(f"{name} holds simulated data; choose another session name")
         self.boot = "sim0" if simulated else system.boot_id()
         self.mitigations = "on" if simulated else system.mitigations_tag()
+        self.ghes = "on" if simulated else system.ghes_tag()
         if not simulated:
             path = self.dir / f"state_{self.boot}.json"
             if not path.exists():
@@ -142,7 +145,8 @@ def _group(exp, session, backend, out, f, block, w, u, cfgs):
         for pos, c in enumerate(order):
             for attempt in range(1, session.cfg["measure"]["max_attempts"] + 1):
                 row = dict(simulated=int(session.simulated), machine=session.cfg["machine"]["name"],
-                           boot_id=session.boot, mitigations=session.mitigations, gid=gid,
+                           boot_id=session.boot, mitigations=session.mitigations,
+                           ghes=session.ghes, gid=gid,
                            timestamp=datetime.now().isoformat(timespec="milliseconds"),
                            experiment=exp.name, block=block, workload=w.name, mode=w.mode,
                            depth=w.depth or "", kb=w.kb or "", pad=w.pad, load=w.load, uncore=u,

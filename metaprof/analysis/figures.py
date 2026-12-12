@@ -33,7 +33,8 @@ def rate(r, ax):
     ax.errorbar(x, 100 * y, 100 * e, fmt="o", color=BLUE, label="measured")
     if r.model:
         c = np.geomspace(5000, 2.5e7, 300)
-        ax.plot(c, [100 * r.model.stolen(REF.depth, period=p) for p in c], color=ORANGE,
+        rate = r.rate(REF.name)
+        ax.plot(c, [100 * r.model.stolen(REF.depth, period=p, rate=rate) for p in c], color=ORANGE,
                 label="model", zorder=0)
     ax.set(xscale="log", yscale="log", xlabel="Sampling period (cycles)",
            ylabel="CPU taken from the program (%)")

@@ -31,16 +31,17 @@ class Service:
     def __init__(self, name, cfg):
         self.name, self.s = name, cfg["services"]
 
-    def load(self, rate, seed):
+    def load(self, rate, seed, duration=None):
         """One load run. rate = 0: closed loop, as fast as the service allows."""
         s, box = self.s, f"metaprof-{self.name}"
+        duration = duration or s["duration_s"]
         before = cpu_seconds(box)
         res = subprocess.run(
             ["docker", "exec", "metaprof-loadgen", "/loadgen", "-target", self.name,
              "-rate", f"{rate:.3f}", "-conns", str(s["connections"]),
-             "-warmup", f"{s['warmup_s']}s", "-duration", f"{s['duration_s']}s",
+             "-warmup", f"{s['warmup_s']}s", "-duration", f"{duration}s",
              "-seed", str(seed)],
-            capture_output=True, text=True, timeout=120 + s["duration_s"] + s["warmup_s"])
+            capture_output=True, text=True, timeout=120 + duration + s["warmup_s"])
         if res.returncode:
             raise RuntimeError(f"load generator failed: {res.stderr[-200:]}")
         after = cpu_seconds(box)
@@ -75,7 +76,10 @@ class Services:
                 # only one service runs at a time, so none shares the CPUs
                 self._compose("stop", self.current[0])
             self._compose("up", "-d", "--build", "--wait", name, timeout=1800)
-            Service(name, self.cfg).load(0, seed=0)  # warm-up, discarded
+            # Warm-up, discarded. The JVM keeps compiling for about a minute:
+            # with less, whichever config ran first in a block looked slow.
+            warm = self.cfg["services"].get("warmup_runs_s", {}).get(name)
+            Service(name, self.cfg).load(0, seed=0, duration=warm)
             time.sleep(1)
             self.current = (name, block)
         return Service(name, self.cfg)

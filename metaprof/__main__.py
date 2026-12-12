@@ -70,8 +70,8 @@ def cmd_run(args):
     else:
         if not show_preflight(cfg):
             sys.exit("\nPre-flight failed; nothing was run.")
-        if system.mitigations_tag() == "off" and not all(e.per_boot for e in exps):
-            sys.exit("Booted without mitigations: only `replicate` may run in this state.")
+        if system.variant() != "default" and not all(e.per_boot for e in exps):
+            sys.exit(f"This boot is '{system.variant()}': only `replicate` may run in it.")
         from .backend import RealBackend
         session = runner.Session(args.session, cfg)
         backend = RealBackend(cfg, session)
@@ -97,9 +97,9 @@ def cmd_compare(args):
     """Side-by-side model parameters: one column per machine."""
     models = {n: json.loads((session_dir(n) / "model.json").read_text()) for n in args.sessions}
     print(f"{'':10s}" + "".join(f"{n[:22]:>24s}" for n in models))
-    for key in ("machine", "ghz", "k0", "k1", "x0", "x1", "m", "h"):
+    for key in ("machine", "ghz", "covariate", "k0", "k1", "x0", "x1", "m", "h", "r0"):
         cells = (m[key] for m in models.values())
-        print(f"{key:10s}" + "".join(f"{v:>24}" if isinstance(v, str) else f"{v:>24,.1f}" for v in cells))
+        print(f"{key:10s}" + "".join(f"{v:>24}" if isinstance(v, str) else f"{v:>24,.4g}" for v in cells))
 
 
 def cmd_advise(args):
@@ -109,10 +109,17 @@ def cmd_advise(args):
         print("WARNING: this model was fitted to simulated data.")
     data.pop("machine")
     m = CostModel(**data)
-    hz = m.max_rate(args.budget / 100, args.depth)
-    print(f"For at most {args.budget:g}% of a CPU with {args.depth:g}-frame stacks: up to {hz:,.0f} samples/s\n")
+    rate = None if args.events is None or not m.covariate else args.events / 1000
+    hz = m.max_rate(args.budget / 100, args.depth, rate)
+    print(f"For at most {args.budget:g}% of a CPU with {args.depth:g}-frame stacks: up to {hz:,.0f} samples/s")
+    if rate is None:
+        print(f"(assuming a cold handler; pass --events with the program's {m.covariate or 'covariate'}\n"
+              " per 1,000 cycles for a sharper answer)")
+    print()
     for f in (99, 999, 4999, 20_000):
-        print(f"  {f:>6,} Hz costs {100 * m.stolen(args.depth, freq=f):.3f}%")
+        warm, cold = m.bounds(args.depth, f)
+        exact = "" if rate is None else f"  ->  {100 * m.stolen(args.depth, freq=f, rate=rate):.3f}%"
+        print(f"  {f:>6,} Hz costs {100 * warm:.3f}% (warm) to {100 * cold:.3f}% (cold){exact}")
 
 
 def main():
@@ -142,6 +149,8 @@ def main():
     p.add_argument("session")
     p.add_argument("--budget", type=float, default=1.0, help="percent of a CPU (default 1)")
     p.add_argument("--depth", type=float, default=30, help="typical stack depth (default 30)")
+    p.add_argument("--events", type=float, help="the model's covariate, per 1,000 cycles, "
+                   "e.g. from: perf stat -e L1-dcache-load-misses,cycles -p PID")
     args = ap.parse_args()
     args.fn(args)
 

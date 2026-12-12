@@ -158,7 +158,9 @@ class RealBackend:
             if cfg.trace:
                 trace = NmiTrace(c["workload"])
                 trace.start()
-            rulers.append(perfstat.cpu_ruler(c["workload"], ctx.extra, seconds, c["ruler"]).start())
+            # Unprofiled windows have counters to spare: they count every covariate
+            extras = list(perfstat.COVARIATES) if cfg.tool == "none" else [ctx.extra]
+            rulers.append(perfstat.cpu_ruler(c["workload"], extras, seconds, c["ruler"]).start())
             if prof.pid:
                 rulers.append(perfstat.pid_ruler(prof.pid, seconds, c["ruler"]).start())
             counts = [r.finish() for r in rulers]
@@ -179,7 +181,7 @@ class RealBackend:
         row = {"window_ns": cpu["window_ns"], "instr_u": cpu["instructions:u"],
                "cycles_u": cpu["cycles:u"], "cycles_k": cpu["cycles:k"],
                "ref_cycles": cpu.get("ref-cycles", ""), "extra_event": ctx.extra,
-               "extra_count": cpu.get(ctx.extra, ""), **nmi, **quality}
+               **perfstat.covariates(cpu), **nmi, **quality}
         if len(counts) > 1:
             row.update(tool_cycles=counts[1].get("cycles", 0),
                        tool_task_ms=counts[1].get("task-clock", 0),
@@ -191,17 +193,31 @@ class RealBackend:
     # -- stopwatch and program: fixed work ------------------------------------
 
     def _timed(self, cfg, work):
+        """Fixed work. work: a callable returning seconds, or a command to run.
+
+        A command is started by perf stat, so the CPU is counted for exactly as
+        long as it runs (not the idle time around it), and timed by the clock.
+        """
         cpu = self.c["workload"]
         prof = self._profiler(cfg, cpu)
-        ruler = None
+        ruler, counts = None, None
         try:
             prof.start()
             time.sleep(self.m["settle_s"])
-            if "ruler" in cfg.name:
-                ruler = perfstat.cpu_ruler(cpu, perfstat.EXTRA_EVENTS[0], 600, self.c["ruler"])
-                ruler.start()
-                time.sleep(0.2)
-            row = {"seconds": work()}
+            if callable(work):
+                if "ruler" in cfg.name:
+                    ruler = perfstat.cpu_ruler(cpu, perfstat.EXTRA_EVENTS[0], 600, self.c["ruler"])
+                    ruler.start()
+                    time.sleep(0.2)
+                row = {"seconds": work()}
+            else:
+                extras = list(perfstat.COVARIATES) if cfg.tool == "none" else []
+                run = perfstat.cpu_ruler(cpu, extras, 300, self.c["ruler"], command=work)
+                t0 = time.clock_gettime(time.CLOCK_MONOTONIC_RAW)
+                counts = run.start().finish()
+                row = {"seconds": time.clock_gettime(time.CLOCK_MONOTONIC_RAW) - t0}
+                if run.returncode:
+                    raise RuntimeError(f"{work[3]} exited with status {run.returncode}")
             row.update(prof.stop())
         except BaseException:
             prof.abort()
@@ -209,6 +225,10 @@ class RealBackend:
         finally:
             if ruler:
                 ruler.cancel()
+        if counts:
+            row.update(window_ns=counts["window_ns"], instr_u=counts["instructions:u"],
+                       cycles_u=counts["cycles:u"], cycles_k=counts["cycles:k"],
+                       **perfstat.covariates(counts))
         if cfg.tool == "perf" and cfg.callgraph == "fp":
             row["mean_depth"] = prof.mean_depth()
         return row, invalid_reason(cfg, row)
@@ -222,13 +242,7 @@ class RealBackend:
                 "sort": ["bash", "-c", "for i in {1..60}; do LC_ALL=C sort --parallel=1 -S 200M -k5 \"$0\"; done", text],
                 "json": ["python3", str(HELDOUT), "json"],
                 "sqlite": ["python3", str(HELDOUT), "sqlite"]}[ctx.workload.name]
-        cmd = ["taskset", "-c", str(self.c["workload"]), *argv]
-
-        def work():
-            t0 = time.clock_gettime(time.CLOCK_MONOTONIC_RAW)
-            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, timeout=300)
-            return time.clock_gettime(time.CLOCK_MONOTONIC_RAW) - t0
-        return self._timed(cfg, work)
+        return self._timed(cfg, ["taskset", "-c", str(self.c["workload"]), *argv])
 
     # -- services --------------------------------------------------------------
 
@@ -244,7 +258,14 @@ class RealBackend:
             time.sleep(self.m["settle_s"])
             # The same arrival times for every config of a block, so arrival
             # randomness cancels in the comparison.
-            row = svc.load(rate, seed=ctx.block + 1)
+            ruler = self._service_ruler() if cfg.tool == "none" else None
+            try:
+                row = svc.load(rate, seed=ctx.block + 1)
+                row.update(self._service_counts(ruler))
+                ruler = None
+            finally:
+                if ruler:
+                    ruler.cancel()
             row.update(prof.stop())
         except BaseException:
             prof.abort()
@@ -256,3 +277,23 @@ class RealBackend:
         if cfg.name == "perf_999":
             row["mean_depth"] = prof.mean_depth()
         return row, invalid_reason(cfg, row)
+
+    def _service_ruler(self):
+        """Counts the service CPUs in unprofiled runs, for the model's covariates.
+
+        Placebo runs are counted too, so the A/A comparison stays symmetric.
+        The `stopwatch` experiment shows that counting costs nothing measurable.
+        """
+        events = ["cycles", *perfstat.COVARIATES]
+        return perfstat.Ruler(["-C", self.c["services"]], events, 900, self.c["ruler"]).start()
+
+    @staticmethod
+    def _service_counts(ruler):
+        """Covariates are optional: if the CPUs are busy with other counters, skip them."""
+        if not ruler:
+            return {}
+        try:
+            counts = ruler.interrupt()
+        except perfstat.RulerError:
+            return {}
+        return {"cycles": counts.get("cycles", ""), **perfstat.covariates(counts)}

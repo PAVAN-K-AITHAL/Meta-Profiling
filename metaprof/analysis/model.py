@@ -13,15 +13,28 @@ kernel, so N = (W - xN) / c. Solving gives the share of the CPU taken:
 
 The first form reaches 100% as c falls to k: the saturation cliff.
 
-k and x rise with the gap between samples, because the handler's code and data
-fall out of the caches: g(c) = c / (c + h). x also grows with stack depth d:
+k and x rise as the handler's code and data are evicted between samples. How
+fast that happens depends on the program: in the pilot, a program that barely
+touches memory kept the handler warm at every rate. Eviction is taken to
+grow with the program's rate r of one cache or branch event (per cycle, measured
+without a profiler) plus a background rate r0, over the c cycles between samples:
 
-    k = k0 + k1 g(c)        x = x0 + x1 g(c) + m d
+    g = c (r + r0) / (c (r + r0) + h)
+    k = k0 + k1 g        x = x0 + x1 g + m d        (d: stack depth)
+
+Which event is r is chosen by cross-validation on the programs used for
+fitting; with no event (r = 0, r0 = 1), g = c / (c + h).
 """
 import math
 from dataclasses import asdict, dataclass
 
 import numpy as np
+
+# Candidate covariates: CSV column -> description
+COVARIATES = {None: "none", "l1d_misses": "L1D replacements",
+              "llc_refs": "L2 misses (L3 references)", "branch_misses": "branch misses"}
+H_GRID = np.geomspace(1, 1e7, 57)
+R0_GRID = np.array([0, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2])
 
 
 @dataclass
@@ -31,17 +44,27 @@ class CostModel:
     x0: float
     x1: float
     m: float        # cycles per unwound frame
-    h: float        # period at which a sample is half cold
+    h: float
+    r0: float
+    covariate: str  # column of the eviction rate, or "" for none
     ghz: float
 
-    def kx(self, period, depth):
-        g = period / (period + self.h)
+    def g(self, period, rate=0.0):
+        r = (rate if self.covariate else 0.0) + self.r0
+        return period * r / (period * r + self.h)
+
+    def kx(self, period, depth, rate=0.0):
+        g = self.g(period, rate)
         return self.k0 + self.k1 * g, self.x0 + self.x1 * g + self.m * depth
 
-    def stolen(self, depth, period=0, freq=0, event="cycles"):
-        """Fraction of the profiled CPU that profiling takes."""
+    def stolen(self, depth, period=0, freq=0, event="cycles", rate=0.0):
+        """Fraction of the profiled CPU that profiling takes.
+
+        rate: the program's covariate events per cycle. Unknown: use
+        `bounds` for the range between a warm and a cold handler.
+        """
         period = period or self.ghz * 1e9 / freq
-        k, x = self.kx(period, depth)
+        k, x = self.kx(period, depth, rate)
         if freq:
             f = freq * (k + x) / (self.ghz * 1e9)
         elif event.endswith(":u"):
@@ -50,48 +73,101 @@ class CostModel:
             f = (k + x) / (period + x)
         return min(f, 1.0)
 
-    def max_rate(self, budget, depth):
-        """Highest sampling rate (Hz) whose predicted cost is within `budget`."""
+    def bounds(self, depth, freq):
+        """(warm, cold): the cost if the handler always hit, or always missed, the caches."""
+        warm = freq * (self.k0 + self.x0 + self.m * depth) / (self.ghz * 1e9)
+        cold = freq * (self.k0 + self.k1 + self.x0 + self.x1 + self.m * depth) / (self.ghz * 1e9)
+        return min(warm, 1.0), min(cold, 1.0)
+
+    def max_rate(self, budget, depth, rate=None):
+        """Highest sampling rate (Hz) within `budget`. rate=None: assume a cold handler."""
+        def cost(f):
+            return self.bounds(depth, f)[1] if rate is None else self.stolen(depth, freq=f, rate=rate)
         lo, hi = 1.0, self.ghz * 1e9 / 1000
         for _ in range(80):
             mid = math.sqrt(lo * hi)
-            lo, hi = (mid, hi) if self.stolen(depth, freq=mid) <= budget else (lo, mid)
+            lo, hi = (mid, hi) if cost(mid) <= budget else (lo, mid)
         return lo
 
     def as_dict(self):
         return asdict(self)
 
 
-def fit(points, ghz):
-    """Fit to rows with period, depth, k, x. h by grid search, the rest linearly."""
+def _arrays(points, cov):
     c = np.array([p["period"] for p in points], float)
     d = np.array([p["depth"] for p in points], float)
     k = np.array([p["k"] for p in points], float)
     x = np.array([p["x"] for p in points], float)
+    r = np.array([p["rates"].get(cov, np.nan) if cov else 0.0 for p in points], float)
+    return c, d, k, x, r
+
+
+def fit(points, ghz, cov=None):
+    """Least relative error over h and r0 (grid), the rest linear."""
+    c, d, k, x, r = _arrays(points, cov)
+    if cov and not np.isfinite(r).all():
+        return None
     best = None
-    for h in np.geomspace(3e4, 1e7, 120):
-        g, one = c / (c + h), np.ones_like(c)
-        ak, ax = np.column_stack([one, g]), np.column_stack([one, g, d])
+    for r0 in (R0_GRID if cov else [1.0]):
+        # every h at once: g has one row per grid value
+        g = c * (r + r0) / (c * (r + r0) + H_GRID[:, None])
+        one = np.ones_like(g)
         # divide by the observation: minimise relative, not absolute, error
-        pk = np.linalg.lstsq(ak / k[:, None], one, rcond=None)[0]
-        px = np.linalg.lstsq(ax / x[:, None], one, rcond=None)[0]
-        err = np.sum((ak @ pk / k - 1) ** 2) + np.sum((ax @ px / x - 1) ** 2)
-        if best is None or err < best[0]:
-            best = (err, h, pk, px)
-    _, h, pk, px = best
-    return CostModel(pk[0], pk[1], px[0], px[1], px[2], float(h), ghz)
+        pk, ek = _lstsq(np.stack([one, g], -1), k)
+        px, ex = _lstsq(np.stack([one, g, np.broadcast_to(d, g.shape)], -1), x)
+        i = int(np.argmin(ek + ex))
+        if best is None or ek[i] + ex[i] < best[0]:
+            best = (ek[i] + ex[i], H_GRID[i], r0, pk[i], px[i])
+    _, h, r0, pk, px = best
+    return CostModel(*map(float, pk), *map(float, px), float(h), float(r0), cov or "", ghz)
+
+
+def _lstsq(a, y):
+    """Batched least relative error: a (grid, n, p), y (n,) -> (coefficients, error) per grid row."""
+    a = a / y[:, None]
+    ata = np.einsum("gnp,gnq->gpq", a, a) + 1e-12 * np.eye(a.shape[-1])
+    beta = np.linalg.solve(ata, a.sum(axis=1)[..., None])[..., 0]
+    err = ((np.einsum("gnp,gp->gn", a, beta) - 1) ** 2).sum(axis=1)
+    return beta, err
+
+
+def predict(model, p):
+    return model.stolen(p["depth"], period=p["period"], rate=p["rates"].get(model.covariate, 0.0)
+                        if model.covariate else 0.0)
+
+
+def _folds(points):
+    """Leave one program out: all its rates and depths at once."""
+    programs = sorted({p["program"] for p in points})
+    for prog in programs:
+        yield prog, [p for p in points if p["program"] != prog], [p for p in points if p["program"] == prog]
+
+
+def select(points, ghz):
+    """The proposed model: covariate chosen by leave-one-program-out, then refitted."""
+    scores = {}
+    for cov in COVARIATES:
+        errs = []
+        for _, train, test in _folds(points):
+            m = fit(train, ghz, cov)
+            if m is None:
+                break
+            errs += [abs(predict(m, p) / p["stolen"] - 1) for p in test]
+        else:
+            scores[cov] = np.mean(errs)
+    cov = min(scores, key=scores.get)
+    return fit(points, ghz, cov), scores
 
 
 # -- competitors: what the model has to beat ---------------------------------
 
 def _constant(points, ghz):
-    """Same law, but k and x do not change with the period (no warm/cold term)."""
+    """k and x do not change with the period or the program (x still grows with depth)."""
     k = np.mean([p["k"] for p in points])
     d = np.array([p["depth"] for p in points], float)
     x = np.array([p["x"] for p in points], float)
-    a = np.column_stack([np.ones_like(d), d])
-    b = np.linalg.lstsq(a, x, rcond=None)[0]
-    return CostModel(k, 0.0, b[0], 0.0, b[1], 1.0, ghz)
+    b = np.linalg.lstsq(np.column_stack([np.ones_like(d), d]), x, rcond=None)[0]
+    return CostModel(k, 0.0, b[0], 0.0, b[1], 1.0, 1.0, "", ghz)
 
 
 class _Linear:
@@ -103,8 +179,9 @@ class _Linear:
         y = np.array([p["stolen"] for p in points], float)
         a = np.column_stack([1 / c, d / c])
         self.b = np.linalg.lstsq(a / y[:, None], np.ones_like(y), rcond=None)[0]
+        self.covariate = ""
 
-    def stolen(self, depth, period):
+    def stolen(self, depth, period, rate=0.0):
         return (self.b[0] + self.b[1] * depth) / period
 
 
@@ -114,13 +191,14 @@ class _Power:
     def __init__(self, points):
         a = np.array([[1, -math.log(p["period"]), math.log1p(p["depth"])] for p in points])
         self.b = np.linalg.lstsq(a, np.log([p["stolen"] for p in points]), rcond=None)[0]
+        self.covariate = ""
 
-    def stolen(self, depth, period):
+    def stolen(self, depth, period, rate=0.0):
         return math.exp(self.b @ [1, -math.log(period), math.log1p(depth)])
 
 
-CANDIDATES = {
-    "proposed (warm/cold)": fit,
+PROPOSED = "proposed (covariate chosen inside each fold)"
+RIVALS = {
     "constant per-sample cost": _constant,
     "linear in requested rate": lambda p, ghz: _Linear(p),
     "power law": lambda p, ghz: _Power(p),
@@ -128,16 +206,30 @@ CANDIDATES = {
 
 
 def cross_validate(points, ghz):
-    """Leave one (period, depth) point out -> {model: (MAPE %, MAE in points)}."""
+    """Leave one program out -> {model: (MAPE %, MAE in points, worst program MAPE %)}.
+
+    For the proposed model the covariate is selected again inside every fold,
+    from the training programs only, so the held-out program never influences
+    its own prediction. Fixed-covariate variants are shown for information.
+    """
+    builders = {PROPOSED: lambda p, ghz: select(p, ghz)[0], **RIVALS}
+    builders.update({f"  with {desc} only": (lambda cov: lambda p, ghz: fit(p, ghz, cov))(cov)
+                     for cov, desc in COVARIATES.items()})
     out = {}
-    for name, build in CANDIDATES.items():
-        rel, absolute = [], []
-        for i, p in enumerate(points):
-            m = build(points[:i] + points[i + 1:], ghz)
-            e = m.stolen(p["depth"], period=p["period"]) - p["stolen"]
-            rel.append(abs(e / p["stolen"]))
-            absolute.append(abs(e))
-        out[name] = (100 * float(np.mean(rel)), 100 * float(np.mean(absolute)))
+    for name, build in builders.items():
+        rel, absolute, worst = [], [], []
+        for _, train, test in _folds(points):
+            m = build(train, ghz)
+            if m is None:
+                break
+            e = [predict(m, p) - p["stolen"] for p in test]
+            r = [abs(v / p["stolen"]) for v, p in zip(e, test)]
+            rel += r
+            absolute += map(abs, e)
+            worst.append(np.mean(r))
+        else:
+            out[name] = (100 * float(np.mean(rel)), 100 * float(np.mean(absolute)),
+                         100 * float(max(worst)))
     return out
 
 

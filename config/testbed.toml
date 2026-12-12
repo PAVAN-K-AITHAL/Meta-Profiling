@@ -23,4 +23,6 @@ min_free_gb = 4           # needed in data_dir (DWARF runs write about 1 GB)
 [services]
 duration_s = 10           # measured part of one load run
 warmup_s   = 2            # sent but not recorded, at the start of every run
+# Extra warm-up when a service is (re)started, in seconds. Default: duration_s.
+warmup_runs_s = { javaapi = 60 }
 connections = 32
