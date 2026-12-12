@@ -19,7 +19,8 @@ def cmd_list(args):
         h = experiments.estimate_hours(e, e.blocks, cfg)
         total += 0 if e.per_boot else h
         unit = "blocks per boot" if e.per_boot else "blocks"
-        print(f"  {name:11s} {h:5.1f} h{'/boot' if e.per_boot else '     '} {e.blocks:3d} {unit:16s} {e.concern}")
+        est = experiments.fmt_hours(h) + ("/boot" if e.per_boot else "")
+        print(f"  {name:11s} {est:>12s} {e.blocks:3d} {unit:16s} {e.concern}")
     print(f"\n  Total without `replicate`: about {total:.0f} h")
 
 

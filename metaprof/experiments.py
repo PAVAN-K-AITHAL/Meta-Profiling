@@ -133,6 +133,11 @@ def estimate_hours(exp, blocks, cfg):
     return per * blocks / 3600
 
 
+def fmt_hours(hours):
+    """An estimate for people: minutes under an hour, so short runs don't read as 0.0 h."""
+    return f"{hours:.1f} h" if hours >= 1 else f"{max(1, round(hours * 60))} min"
+
+
 def find(names):
     if not names or "all" in names:
         return [EXPERIMENTS[n] for n in ORDER]

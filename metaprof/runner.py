@@ -109,7 +109,7 @@ def run(exp, session, backend, blocks=None):
     if not exp.per_boot:  # blocks finished in an earlier boot count too
         done = {("*",) + key[1:] for key in done}
     hours = experiments.estimate_hours(exp, blocks, session.cfg)
-    session.log(f"{exp.name}: {blocks} blocks, up to {hours:.1f} h. {exp.concern}")
+    session.log(f"{exp.name}: {blocks} blocks, up to {experiments.fmt_hours(hours)}. {exp.concern}")
 
     new = not path.exists()
     with open(path, "a", newline="") as f:
