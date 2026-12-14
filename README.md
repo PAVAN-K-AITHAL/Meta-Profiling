@@ -105,9 +105,12 @@ Each one exists because a reviewer would otherwise ask the question.
 | `callgraph` | What about LBR and DWARF? At realistic rates? | Four unwinding methods at a high and a low rate |
 | `mechanism` | Does this apply to anything but perf's hardware event? | perf `cpu-clock`, BCC and bpftrace at 99, 999 and 4,999 Hz |
 | `uncore` | In earlier data a *shorter* period was sometimes cheaper. Why? | Repeat with the uncore clock pinned and free |
-| `heldout` | You fit and tested on toy programs. | Predict the CPU taken from `xz`, `sort`, Python JSON and SQLite, never used in fitting, with counters running during each run |
+| `heldout` | You fit and tested on toy programs. | Predict the CPU taken from `xz` (run four times over: `xz_long`), `sort`, Python JSON and SQLite, never used in fitting, with counters running during each run |
 | `services` | Nobody profiles at 20,000 Hz. What happens in production? | Nginx, Redis, PostgreSQL, a Go API and a Java API at 99-4,999 Hz, at 50%, 80% and 100% load. Counters on the service CPUs in every run split each loss into slower service code, extra kernel work and uncounted time |
 | `replicate` | One boot of one machine is n = 1. How much of the cost is the platform's: firmware (GHES) and Meltdown/Spectre fixes? | Repeat key cells over many reboots, alternating boots with GHES off and, optionally, mitigations off |
+| `freqmode` *(exploratory)* | Services lost 0.5-1.2% at 99 Hz, against 0.1% predicted. Why? | perf `-F` at 10, 99, 999 and 4,999 Hz against `-c` at the matching fixed periods: whatever `-F` costs beyond its samples is a fixed cost |
+| `gaps` *(exploratory)* | 3% of `rate` windows (17% at 5K) were rejected for too few samples. Why? | Repeat the shortest periods; every profiled window records when its samples started, ended and paused |
+| `loadcurve` *(exploratory)* | Does the latency model hold beyond 50% and 80% load? | The five services at 30%, 70% and 90% load, with perf at 4,999 Hz |
 
 A **second machine** with a different CPU (ideally AMD Zen or a recent Intel) answers "is this only true of Broadwell?". Nothing else in the design can.
 
@@ -144,6 +147,15 @@ Fixed before collecting data. **Commit and tag this repository before the first 
 | Held-out error as the mean relative error | Total error / total CPU taken; error in points kept | Check: the plain mean came out at 42%, nearly all from the 2M period, where the CPU taken (~0.5%) is about one block's noise (0.4%); `xz` alone showed 372%. Weighted, it was 7.2% |
 | Service CPUs counted only in unprofiled runs | Counted in every run; each loss split into slower service code, extra kernel work and uncounted time | Check: the model underpredicted every service by 1.5-2x (nginx at 4,999 Hz: 8.2% lost, 4.5% predicted), and the data could not say where the rest went |
 | Java API warmed up 60 s after a restart | 180 s | Check: its throughput still rose over the next minute, so whichever config ran first looked dearer (3.3% at 99 Hz) |
+
+**Added after the main run** (tagged `analysis-plan-v1`, 20 blocks), December 2026. Exploratory: no confirmatory check depends on them, and the report marks their sections so:
+
+| Change | Why, from the main run |
+|---|---|
+| `freqmode` experiment; services' predictions shown with and without its fixed cost | `-F 99` cost 0.42% where a fixed period at the same rate cost 0.09%: about 0.3% of a CPU that the samples do not explain |
+| `gaps` experiment; every perf window records its samples' span and longest gap (`span_s`, `max_gap_s`, `gap_at_s`) | 69 of 2,409 `rate` windows took too few samples, all at periods up to 20K; their kernel time was short by the same fraction (correlation 0.98), so sampling really stopped, but not why |
+| `heldout`: `xz` replaced by `xz_long` (the same work, four times over); the old rows are shown, marked replaced, and left out of the headline | The 1.6 s `xz` run measured 4,200 cycles per sample at 2M, below the ~8,700 any program costs |
+| `loadcurve` experiment | The queueing model was tested at two loads only |
 
 **Intervals and replication.** Windows from the same boot are not independent, so intervals resample boots first, then blocks. With fewer than 5 boots that is impossible, and the report says "within-boot only".
 
@@ -337,7 +349,7 @@ State these in the paper.
 | `CPUs [...] are not isolated` | `sudo scripts/isolate.sh`, then reboot. Check `cat /sys/devices/system/cpu/isolated` |
 | `nmi_watchdog is on`, `throttling is on` | Run `harden` again: a reboot resets it |
 | `multiplexed` | Something else holds a hardware counter: another profiler, or the watchdog. Unprofiled windows use all four general-purpose counters |
-| `sample count is 0.xx` often, at 5K-10K | perf cannot keep up. Occasional cases are retried; report it if it persists |
+| `sample count is 0.xx` often, at 5K-20K | Retried automatically. Section 15 of the report shows whether sampling paused or ran short |
 | `tracepoint nmi:nmi_handler not found` | `sudo mount -t tracefs nodev /sys/kernel/tracing` |
 | `bcc is not installed, skipping` | `sudo scripts/install.sh`, or set `BCC_PROFILE` to the tool's path |
 | `docker compose ...` fails | Is Docker running? The first build needs internet access |

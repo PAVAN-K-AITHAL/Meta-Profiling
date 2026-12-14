@@ -188,6 +188,8 @@ class RealBackend:
                        tool_window_ns=seconds * 1e9)
         if quality and cfg.period < HUGE_PERIOD:
             row["expected_samples"] = expected_samples(cfg, row, quality["rec_s"])
+            if cfg.tool == "perf":  # after the window: costs the measurement nothing
+                row.update(prof.sample_times())
         return row, invalid_reason(cfg, row)
 
     # -- stopwatch and program: fixed work ------------------------------------
@@ -239,6 +241,9 @@ class RealBackend:
     def _program(self, ctx, cfg):
         text = self._prepare_heldout()
         argv = {"xz": ["xz", "-T1", "-1", "-c", "-k", text],
+                # four times over (about 6 s): one 1.6 s run was too short to time
+                "xz_long": ["bash", "-c", "for i in 1 2 3 4; do xz -T1 -1 -c -k \"$0\" >/dev/null; done",
+                            text],
                 "sort": ["bash", "-c", "for i in {1..60}; do LC_ALL=C sort --parallel=1 -S 200M -k5 \"$0\"; done", text],
                 "json": ["python3", str(HELDOUT), "json"],
                 "sqlite": ["python3", str(HELDOUT), "sqlite"]}[ctx.workload.name]

@@ -223,6 +223,23 @@ class Profiler:
             n = int(found[-1]) if found else 0
         return {"file_samples": n, "lost": 0, "throttled": 0}
 
+    def sample_times(self):
+        """When the samples of the last perf.data started, ended and paused.
+
+        Read after the run, so it costs the measurement nothing. A run with too
+        few samples either paused in the middle (a long gap) or sampled for
+        only part of the time (a short span): these columns tell which.
+        """
+        try:
+            p = subprocess.Popen(["perf", "script", "-i", str(self.data), "-F", "time", "--ns"],
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            times = sample_gaps(p.stdout)
+            p.stdout.close()
+            p.wait(timeout=600)
+            return times
+        except (OSError, subprocess.SubprocessError):
+            return {}
+
     def mean_depth(self, limit_lines=200_000):
         """Average recorded call-chain length of the last perf.data."""
         p = subprocess.Popen(["perf", "script", "-i", str(self.data), "-F", "ip"],
@@ -243,6 +260,32 @@ def parse_record_stats(text):
     return {"file_samples": counts.get("SAMPLE", 0),
             "lost": counts.get("LOST", 0) + counts.get("LOST_SAMPLES", 0),
             "throttled": counts.get("THROTTLE", 0)}
+
+
+_TIME = re.compile(r"(\d+)\.(\d{9}):")
+
+
+def sample_gaps(lines):
+    """Span of the sample times in `perf script -F time --ns` output, and its longest gap.
+
+    -> {span_s, max_gap_s, gap_at_s}: gap_at_s is where the longest gap starts,
+    in seconds after the first sample. Empty if there were under two samples.
+    """
+    first = prev = None
+    gap, at = 0, 0
+    for line in lines:
+        m = _TIME.search(line)
+        if not m:
+            continue
+        t = int(m.group(1)) * 1_000_000_000 + int(m.group(2))
+        if first is None:
+            first = t
+        elif t - prev > gap:
+            gap, at = t - prev, prev - first
+        prev = t
+    if first is None or prev == first:
+        return {}
+    return {"span_s": (prev - first) / 1e9, "max_gap_s": gap / 1e9, "gap_at_s": at / 1e9}
 
 
 def chain_depth(lines):

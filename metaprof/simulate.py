@@ -26,14 +26,15 @@ HANDLER_OFFSET_NS = 200.0    # handler time before the counters stop
 TIMER = 9000.0               # cost of a timer-driven sample (all counted)
 POLLUTION = 0.10             # IPC loss as a share of the time stolen
 SERVICE_KERNEL_SHARE = 0.25  # services' own kernel time (network stack, system calls)
+FREQ_FIXED = 0.003           # perf -F: CPU share taken whatever the rate, half of it uncounted
 
-PROGRAM_DEPTH = {"xz": 0, "sort": 1, "json": 0, "sqlite": 0}
+PROGRAM_DEPTH = {"xz": 0, "xz_long": 0, "sort": 1, "json": 0, "sqlite": 0}
 SERVICE = {"nginx": (60_000, 25), "redis": (90_000, 15), "postgres": (12_000, 30),
            "goapi": (8_000, 25), "javaapi": (2_200, 40)}
 # events per cycle without a profiler: L1D replacements, L3 references, branch misses
 CHASE_L1D = {16: 3e-5, 128: 0.074, 1024: 0.026, 8192: 0.024, 262144: 0.0094}
 OTHER = {"alu": (3e-6, 1e-6, 5e-5), "branchy": (0.012, 0.02, 0.022), "syscall": (3e-6, 1e-6, 3e-5),
-         "xz": (0.01, 0.002, 0.004), "sort": (0.02, 0.004, 0.01), "json": (0.005, 0.0005, 0.003),
+         "xz": (0.01, 0.002, 0.004), "xz_long": (0.01, 0.002, 0.004), "sort": (0.02, 0.004, 0.01), "json": (0.005, 0.0005, 0.003),
          "sqlite": (0.008, 0.001, 0.004), "nginx": (0.015, 0.003, 0.004),
          "redis": (0.01, 0.002, 0.002), "postgres": (0.02, 0.004, 0.006),
          "goapi": (0.012, 0.002, 0.003), "javaapi": (0.02, 0.003, 0.005)}
@@ -65,9 +66,14 @@ def truth(cfg, depth, rate, ghz=GHZ):
     return 1 / (period + own + x), k, x
 
 
+def fixed(cfg):
+    """The share perf's frequency mode takes whatever its rate."""
+    return FREQ_FIXED if cfg.tool == "perf" and cfg.freq and cfg.event == "cycles" else 0.0
+
+
 def stolen(cfg, depth, rate):
     n, k, x = truth(cfg, depth, rate)
-    return min(0.995, n * (k + x))
+    return min(0.995, n * (k + x) + fixed(cfg))
 
 
 class SimBackend:
@@ -100,9 +106,10 @@ class SimBackend:
         ns = 5.004e9 * (1 + g(0, 1e-5))
         total = ns * GHZ
         n, k, x = truth(cfg, w.depth, r[TRUE_COVARIATE])
-        lost = min(0.995, n * (k + x) * (1 + g(0, 0.002))) if n else 0.0
+        per = n * (k + x) * (1 + g(0, 0.002)) if n else 0.0
+        lost = min(0.995, per + fixed(cfg))
         samples = n * total
-        unc = lost * total * (x / (k + x)) if n else 0.0
+        unc = (per * total * (x / (k + x)) if n else 0.0) + fixed(cfg) * total / 2
         # The program's own kernel work (share s of its time when unprofiled)
         # goes with its progress p; pollution f slows only its user code.
         s = (0.9 if w.mode == "syscall" else 0.003) * (1 + g(0, 2e-5))
@@ -121,6 +128,9 @@ class SimBackend:
         row.update(tool_cycles=200 * samples + 3e5, tool_task_ms=1 + samples / 1e4,
                    tool_window_ns=5e9, rec_s=rec, lost=0, throttled=0,
                    file_samples=int(samples / (ns / 1e9) * rec * (0.1 if early else 1)))
+        if cfg.tool == "perf" and samples:  # an early stop shows as a long pause mid-run
+            row.update(span_s=rec - 0.001, max_gap_s=0.9 * rec if early else 3 * ns / 1e9 / samples,
+                       gap_at_s=0.05 * rec if early else rec / 2)
         if cfg.trace:
             per = (x / GHZ * self.trace_slope + HANDLER_OFFSET_NS) * (1 + g(0, 0.005))
             row.update(nmi_count=int(samples), nmi_ns_mean=per,

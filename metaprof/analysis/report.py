@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from ..experiments import DEEP, REF, SERVICES
+from ..experiments import DEEP, EXPERIMENTS, REF, SERVICES
 from . import model as M
 from . import stats as S
 from .data import Session
@@ -40,7 +40,7 @@ def num(v, digits=0):
 class Report:
     def __init__(self, path):
         self.s = Session(path)
-        self.lines, self.checks, self.model = [], [], None
+        self.lines, self.checks, self.model, self.fixed = [], [], None, None
 
     # -- helpers -------------------------------------------------------------
 
@@ -362,16 +362,22 @@ class Report:
         if "stolen" not in df:
             self.add("*These runs were made without counters; re-run `heldout`.*")
             return
-        rows, errs, rel, got_all = [], [], [], []
+        current = {w.name for w in EXPERIMENTS["heldout"].workloads}
+        rows, errs, rel, got_all, old = [], [], [], [], {"err": [], "got": []}
         off = self._frame_offset()
         for (w, c), g in df.groupby(["workload", "period"]):
             depth = max(0.0, g.mean_depth.mean() - off)
             pred = self.model.stolen(depth, period=c, rate=self.rate(w))
             got = g.stolen.mean()
-            errs.append(abs(pred - got))
-            got_all.append(got)
-            rel.append(abs(pred / got - 1))
-            rows.append([w, num(c), num(depth, 1), self.ci(g, "slowdown"), self.ci(g, "stolen"),
+            if w in current:
+                errs.append(abs(pred - got))
+                got_all.append(got)
+                rel.append(abs(pred / got - 1))
+            else:  # replaced (see experiments.py); shown, not counted
+                old["err"].append(abs(pred - got))
+                old["got"].append(got)
+            name = w if w in current else f"{w} (replaced)"
+            rows.append([name, num(c), num(depth, 1), self.ci(g, "slowdown"), self.ci(g, "stolen"),
                          pct(pred), pct(pred - got), pct(pred / got - 1, 1)])
         self.table(["Program", "Period", "Stack depth (frames)", "Slowdown", "CPU taken",
                     "Predicted", "Error (points)", "Relative error"], rows)
@@ -385,6 +391,12 @@ class Report:
                  "*Slowdown* also includes cache pollution, which the model does not predict. "
                  "These programs are built without frame pointers, so perf records only a few "
                  "frames: they test the per-sample cost, not the cost per frame.")
+        if old["got"]:
+            all_err, all_got = np.sum(errs) + np.sum(old["err"]), np.sum(got_all) + np.sum(old["got"])
+            self.add("", "*(replaced)*: the first `xz` runs took 1.6 s, and at 2M measured less CPU "
+                     "taken than any program can lose per sample; `xz_long` (the same work, four "
+                     "times over) replaced them after the main run. Counting the replaced rows too, "
+                     f"the weighted error is {pct(all_err / all_got, 1)}.")
 
     def services(self):
         if not self.section("12. Real services", "services"):
@@ -418,7 +430,10 @@ class Report:
                                   self.ci(counted, "loss_user"), self.ci(counted, "loss_kernel"),
                                   self.ci(counted, "loss_uncounted"), pct(pred),
                                   self.ci(counted, "ipc_loss"), self.ci(counted, "instr_increase")])
-                rows.append([svc, cfg, self.ci(sat, "throughput_loss"), pct(pred),
+                fixed = []
+                if self.fixed is not None:  # perf_* run in frequency mode
+                    fixed = [pct(pred + self.fixed if cfg.startswith("perf") else math.nan)]
+                rows.append([svc, cfg, self.ci(sat, "throughput_loss"), pct(pred), *fixed,
                              self.ci(sat, "cpu_increase"),
                              "n/a" if hi.empty else self.ci(hi, "lat_p50_ratio", lambda v: num(v, 3)),
                              "n/a" if hi.empty else self.ci(hi, "lat_p99_ratio", lambda v: num(v, 3))])
@@ -436,8 +451,12 @@ class Report:
                           pct(placebo.std()), num(S.blocks_needed(placebo.std(), MARGIN["service"]))])
         self.add("*Throughput loss* is measured at saturation and uses no PMU counter. Latency ratios "
                  "are at 80% of capacity, from intended arrival times (1 = no change).", "")
-        self.table(["Service", "Profiler", "Throughput loss", "Predicted", "CPU per request",
-                    "p50 ratio", "p99 ratio"], rows)
+        if self.fixed is not None:
+            self.add("*Predicted + fixed*: the model plus the fixed cost of perf's frequency mode "
+                     f"({pct(self.fixed, 3)} of each CPU, section 14; exploratory).", "")
+        self.table(["Service", "Profiler", "Throughput loss", "Predicted"]
+                   + (["Predicted + fixed"] if self.fixed is not None else [])
+                   + ["CPU per request", "p50 ratio", "p99 ratio"], rows)
         if split:
             self.add("**Where the throughput goes.** Shares of the service CPUs at saturation, from "
                      "counters on those CPUs in every run. *Slower service code*: user cycles beyond "
@@ -479,6 +498,119 @@ class Report:
         if not a.empty:
             self.add(f"Cost of an attached profiler that never samples: {self.ci(a, 'slowdown')}.")
 
+    # -- follow-ups to the main run (exploratory) ------------------------------
+
+    FREQ_PAIRS = (("perf_99", "c21M"), ("perf_999", "c2100K"), ("perf_4999", "c420K"))
+
+    def _freq_estimates(self):
+        """Per group: CPU taken by -F beyond what its samples cost at a fixed period.
+
+        For each -F rate, the matched fixed-period run of the same group gives
+        the cost per sample; scaled to the -F run's sample rate, the remainder is
+        the fixed part. -F 10 takes so few samples that it is nearly all fixed.
+        """
+        df = self.s.get("freqmode")
+        if df.empty:
+            return {}
+        by = df.pivot_table(index=["gid", "boot_id"], columns="config", values=["stolen", "hz"])
+        out = {}
+        for f, c in self.FREQ_PAIRS + (("perf_10", "c21M"),):
+            if ("stolen", f) in by and ("stolen", c) in by:
+                est = by["stolen", f] - by["stolen", c] * by["hz", f] / by["hz", c]
+                est = est.dropna()
+                if len(est):
+                    out[f] = (est.values, est.index.get_level_values("boot_id"))
+        return out
+
+    def _fixed_cost(self):
+        est = self._freq_estimates().get("perf_10")
+        return None if est is None else float(np.mean(est[0]))
+
+    def freqmode(self):
+        if not self.section("14. The fixed cost of perf's frequency mode (exploratory)", "freqmode"):
+            return
+        self.add("Added after the main run, whose services lost 0.5-1.2% at 99 Hz against "
+                 "0.1% predicted. `-F` asks the kernel to keep a sample rate, so it re-tunes the "
+                 "period as it runs; `-c` keeps a fixed period. Each `-F` rate is paired with the "
+                 "fixed period giving about the same samples/s.", "")
+        df, rows = self.s.get("freqmode"), []
+        for cfg, g in df.groupby("config"):
+            if cfg == "none2":
+                continue
+            g = g.assign(share=g.uncounted / g.stolen)
+            mode = f"-F {int(g.freq.iloc[0])}" if g.freq.notna().all() else f"-c {num(g.period.iloc[0])}"
+            rows.append([mode, num(g.hz.mean()), self.ci(g, "stolen", lambda v: pct(v, 3)),
+                         num(g.cost.mean()), pct(g.share.mean(), 0)])
+        order = lambda r: (not r[0].startswith("-F"), -float(r[1].replace(",", "").replace("n/a", "0")))  # noqa: E731
+        self.table(["Mode", "Samples/s", "CPU taken", "Cycles per sample", "Uncounted share"],
+                   sorted(rows, key=order))
+        est, rows = self._freq_estimates(), []
+        for f, (v, boots) in est.items():
+            m, lo, hi = S.ci(v, boots)
+            rows.append([f"-F {f.split('_')[1]}", f"{pct(m, 3)} [{pct(lo, 3)}, {pct(hi, 3)}]", len(v)])
+        self.add("**CPU taken beyond the samples.** `-F` run minus its fixed-period partner of the "
+                 "same group, scaled to the `-F` run's sample rate. If `-F` costs only its samples, "
+                 "this is 0; a fixed cost shows as the same value at every rate.", "")
+        self.table(["Mode", "Beyond the samples", "Groups"], rows)
+        if self.fixed is not None:
+            self.add(f"Fixed cost of `-F`, from `-F 10`: **{pct(self.fixed, 3)}** of the CPU. "
+                     "Section 12 adds it to the services' predictions.")
+
+    def gaps(self):
+        """Runs with too few samples: did sampling pause, or start late / end early?"""
+        parts = [df.assign(experiment=n) for n, df in self.s.raw.items()
+                 if EXPERIMENTS[n].kind == "window" and "span_s" in df]
+        if not parts:
+            return
+        import pandas as pd
+        df = pd.concat(parts)
+        df = df[(df.tool == "perf") & df.span_s.notna() & df.rec_s.notna()]
+        if not self.section("15. Runs that recorded too few samples (exploratory)", "gaps") or df.empty:
+            return
+        df = df.assign(cover=df.span_s / df.rec_s, gap=df.max_gap_s / df.rec_s,
+                       gap_pos=df.gap_at_s / df.rec_s)
+        # A pause: one gap longer than a tenth of the run. A short span with no
+        # long gap: sampling began late or ended early.
+        df["kind"] = np.select([df.gap > 0.1, df.cover < 0.9], ["paused", "late start or early end"],
+                               "ran throughout")
+        rows = []
+        for (valid, kind), g in df.groupby(["valid", "kind"]):
+            rows.append(["valid" if valid == 1 else "**rejected**", kind, len(g),
+                         num(g.sample_ratio.median(), 2), pct(g.cover.median(), 0),
+                         num(g.max_gap_s.median(), 3), pct(g.gap_pos.median(), 0)])
+        self.add("Every profiled window records when its samples ran: from the first to the last "
+                 "(as a share of the time perf was enabled) and its longest gap. All experiments "
+                 "with these columns are pooled; `gaps` repeats the shortest periods of `rate`.", "")
+        self.table(["Run", "Pattern", "Runs", "Sample ratio (median)", "Span / enabled time",
+                    "Longest gap (s)", "Gap starts at"], rows)
+        bad = df[df.valid == 0]
+        if len(bad):
+            share = bad.groupby("config").size() / df.groupby("config").size()
+            self.add("Rejected share by period: " + ", ".join(
+                f"{c} {pct(v, 1)}" for c, v in share.dropna().sort_values(ascending=False).items()))
+
+    def loadcurve(self):
+        if not self.section("16. Latency across load (exploratory)", "loadcurve"):
+            return
+        sat = self.s.get("services", load="sat", config="perf_4999")
+        parts = [self.s.get("services", config="perf_4999"), self.s.get("loadcurve", config="perf_4999")]
+        import pandas as pd
+        df = pd.concat([p for p in parts if not p.empty])
+        df = df[df.load != "sat"]
+        rows = []
+        for svc in SERVICES:
+            loss = sat[sat.workload == svc].throughput_loss.mean() if not sat.empty else math.nan
+            cpus = SERVICE_CPUS.get(svc, 2)
+            for load, g in sorted(df[df.workload == svc].groupby("load"), key=lambda kv: int(kv[0])):
+                pred = (M.latency_inflation(float(np.clip(loss, 0, 0.95)), int(load) / 100, cpus)
+                        if np.isfinite(loss) else math.nan)
+                rows.append([svc, f"{load}%", self.ci(g, "lat_mean_ratio", lambda v: num(v, 3)),
+                             num(pred, 3), self.ci(g, "lat_p99_ratio", lambda v: num(v, 3)), len(g)])
+        self.add("Mean latency at 4,999 Hz over unprofiled, at each load, against the M/M/c queue "
+                 "of section 12 (capacity shrunk by the measured saturation loss). 50% and 80% come "
+                 "from `services`, the rest from `loadcurve`.", "")
+        self.table(["Service", "Load", "Mean latency ratio", "M/M/c predicted", "p99 ratio", "Runs"], rows)
+
     def confirmatory(self):
         self.add("", "## Confirmatory checks (Holm-corrected)", "",
                  "Each is an equivalence test with a margin fixed in advance. *Confirmed*: shown to "
@@ -493,12 +625,17 @@ class Report:
         if not self.s.raw:
             raise SystemExit(f"no data in {self.s.dir}")
         self.fit_model()
+        self.fixed = self._fixed_cost()
         self.add(f"# Report: {self.s.dir.name}", "")
         if self.s.simulated:
             self.add("> **SIMULATED DATA.** For testing the pipeline. Not results.", "")
+        follow = [self.freqmode, self.gaps, self.loadcurve]
+        if not any(n in self.s.raw for n in ("freqmode", "gaps", "loadcurve")):
+            follow = []  # a session without the follow-ups gets no empty sections for them
         for part in (self.quality, self.placebo, self.blind_spot, self.stopwatch, self.scaling,
                      self.selfsample, self.depth, self.memory, self.callgraph, self.mechanism,
-                     self.uncore, self.heldout, self.services, self.replicate, self.confirmatory):
+                     self.uncore, self.heldout, self.services, self.replicate, *follow,
+                     self.confirmatory):
             part()
         path = self.s.dir / "report.md"
         path.write_text("\n".join(self.lines) + "\n", encoding="utf-8")

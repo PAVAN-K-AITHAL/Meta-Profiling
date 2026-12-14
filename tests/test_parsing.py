@@ -70,6 +70,26 @@ class RecordStats(unittest.TestCase):
         self.assertEqual(profilers.chain_depth(["a\n", "b\n", "\n", "c\n", "d\n", "e\n", "f\n", "\n"]), 3)
 
 
+class SampleTimes(unittest.TestCase):
+    """`perf script -F time --ns`: one time per sample, call chains (if any) not printed."""
+
+    def test_span_and_longest_gap(self):
+        text = ["    1000.000000000: ", "    1000.000100000: ", "", "    1002.500100000: ",
+                "    1002.500200000: "]
+        t = profilers.sample_gaps(text)
+        self.assertAlmostEqual(t["span_s"], 2.5002)
+        self.assertAlmostEqual(t["max_gap_s"], 2.5)
+        self.assertAlmostEqual(t["gap_at_s"], 0.0001)
+
+    def test_seconds_roll_over(self):
+        t = profilers.sample_gaps(["  9.999999999:", " 10.000000001:"])
+        self.assertAlmostEqual(t["span_s"], 2e-9)
+
+    def test_too_few_samples(self):
+        self.assertEqual(profilers.sample_gaps([]), {})
+        self.assertEqual(profilers.sample_gaps(["  5.000000000:"]), {})
+
+
 class NmiTrace(unittest.TestCase):
     # The kernel's real format: the old suite looked for "delta_ns=" and could never match
     LINE = " synth-9 [006] d.Z1. {t}: nmi_handler: {f}() delta_ns: {ns} handled: 1\n"
@@ -124,6 +144,15 @@ class Config(unittest.TestCase):
     def test_names(self):
         names = [perf_c(p).name for p in (7500, 20_000, 1_000_000, 2_000_000)]
         self.assertEqual(names, ["c7.5K", "c20K", "c1M", "c2M"])
+
+    def test_freqmode_pairs_exist(self):
+        """Every -F rate the report pairs has its fixed-period partner in the experiment."""
+        from metaprof.analysis.report import Report
+        from metaprof.experiments import EXPERIMENTS
+        names = {c.name for c in EXPERIMENTS["freqmode"].configs}
+        for f, c in Report.FREQ_PAIRS + (("perf_10", "c21M"),):
+            self.assertIn(f, names)
+            self.assertIn(c, names)
 
     def test_config_names_are_unique(self):
         from metaprof.experiments import EXPERIMENTS

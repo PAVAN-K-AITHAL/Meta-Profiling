@@ -11,6 +11,7 @@ because its baseline would belong to a different process.
 import csv
 import hashlib
 import json
+import os
 import random
 import uuid
 from datetime import datetime
@@ -31,6 +32,8 @@ FIELDS = [
     "tool_cycles", "tool_task_ms", "tool_window_ns",
     # what the profiler recorded
     "rec_s", "file_samples", "expected_samples", "sample_ratio", "lost", "throttled", "mean_depth",
+    # when the samples ran: span from first to last, the longest gap and where it began
+    "span_s", "max_gap_s", "gap_at_s",
     # interrupt-handler trace
     "nmi_count", "nmi_ns_mean", "nmi_ns_per_s", "nmi_other_ns_mean", "irq_work_per_nmi",
     # fixed-work runs and services
@@ -90,6 +93,30 @@ def finished(path, names):
     return {key for (_, key), seen in groups.items() if names <= seen}
 
 
+def upgrade_header(path):
+    """Give a CSV written by an older version every column in FIELDS.
+
+    Rows keep their values; columns the old file lacks are left empty. The new
+    file replaces the old one in a single step, so a crash leaves one or the
+    other, never half of each.
+    """
+    if not path.exists():
+        return
+    with open(path, newline="") as f:
+        reader = csv.DictReader(f)
+        old = reader.fieldnames or []
+        if not set(FIELDS) - set(old):
+            return
+        rows = list(reader)
+    fields = FIELDS + [c for c in old if c not in FIELDS]
+    tmp = path.with_suffix(".csv.tmp")
+    with open(tmp, "w", newline="") as f:
+        out = csv.DictWriter(f, fields, restval="")
+        out.writeheader()
+        out.writerows(rows)
+    os.replace(tmp, path)
+
+
 def seed_for(*parts):
     return int(hashlib.sha256("/".join(map(str, parts)).encode()).hexdigest()[:8], 16)
 
@@ -105,15 +132,20 @@ def run(exp, session, backend, blocks=None):
         session.log(f"{exp.name}: uncore frequency is not controllable here, skipped")
         return
     path = session.dir / f"{exp.name}.csv"
+    upgrade_header(path)  # appending new columns under an old header would shift every value
     done = finished(path, {c.name for c in cfgs})
     if not exp.per_boot:  # blocks finished in an earlier boot count too
         done = {("*",) + key[1:] for key in done}
     hours = experiments.estimate_hours(exp, blocks, session.cfg)
     session.log(f"{exp.name}: {blocks} blocks, up to {experiments.fmt_hours(hours)}. {exp.concern}")
 
-    new = not path.exists()
+    new = not path.exists() or path.stat().st_size == 0
+    header = FIELDS
+    if not new:  # write in the file's own column order
+        with open(path, newline="") as f:
+            header = next(csv.reader(f), FIELDS)
     with open(path, "a", newline="") as f:
-        out = csv.DictWriter(f, FIELDS, restval="")
+        out = csv.DictWriter(f, header, restval="", extrasaction="ignore")
         if new:
             out.writeheader()
         for block in range(blocks):
@@ -155,7 +187,7 @@ def _group(exp, session, backend, out, f, block, w, u, cfgs):
                            order=pos, attempt=attempt)
                 data, reason = backend.measure(ctx, c)
                 row.update(data, valid=int(not reason), reason=reason)
-                out.writerow({k: row.get(k, "") for k in FIELDS})
+                out.writerow({k: row.get(k, "") for k in FIELDS})  # columns outside FIELDS stay empty
                 f.flush()
                 if not reason:
                     break

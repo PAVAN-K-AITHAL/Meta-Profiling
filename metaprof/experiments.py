@@ -46,6 +46,7 @@ class Experiment:
 # results can be compared without adjusting for depth or memory.
 REF = synth("chase", 4, 1024)
 DEEP = synth("chase", 64, 1024)
+MECH = synth("chase", 16, 1024)
 SWEEP = (5000, 7500, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000,
          1_000_000, 2_000_000, 20_000_000)
 SERVICES = ("nginx", "redis", "postgres", "goapi", "javaapi")
@@ -95,7 +96,7 @@ _ALL = [
               for m in ("off", "fp", "lbr", "dwarf")), 20),
     Experiment(
         "mechanism", "Do timer-based and eBPF profilers have the blind spot too?",
-        "window", (synth("chase", 16, 1024),),
+        "window", (MECH,),
         tuple(f for hz in (99, 999, 4999)
               for f in (perf_f(hz), perf_f(hz, "cpu-clock", f"cpuclock_{hz}"),
                         ebpf("bcc", hz), ebpf("bpftrace", hz))), 20),
@@ -106,7 +107,10 @@ _ALL = [
                                   250_000, 100_000)), 20, uncore=("pinned", "auto")),
     Experiment(
         "heldout", "Does the model predict programs it was never fitted on?",
-        "program", tuple(Workload(n) for n in ("xz", "sort", "json", "sqlite")),
+        # xz_long is xz four times over (about 6 s). The single 1.6 s xz run of
+        # the main session measured below the physical minimum at 2M; its rows
+        # stay in the CSV and the report shows them separately.
+        "program", tuple(Workload(n) for n in ("xz_long", "sort", "json", "sqlite")),
         tuple(perf_c(c) for c in (2_000_000, 500_000, 100_000)), 20),
     Experiment(
         "services", "What do real services lose, in throughput and in latency?",
@@ -117,7 +121,29 @@ _ALL = [
         "window", (REF, DEEP),
         (ATTACH, perf_c(20_000_000), perf_c(500_000), perf_c(100_000), perf_c(100_000, "off")),
         5, per_boot=True),
+    # -- Follow-ups to the main run (exploratory: added after analysis-plan-v1) --
+    Experiment(
+        "freqmode", "Does perf's frequency mode (-F) cost more than its samples explain?",
+        # The same program as `mechanism`. Each -F rate is paired with the
+        # fixed period that gives about the same samples/s at 2.1 GHz, and
+        # -F 10 takes almost no samples: what it costs is the fixed part.
+        "window", (MECH,),
+        (perf_f(10), perf_f(99), perf_f(999), perf_f(4999),
+         perf_c(21_000_000), perf_c(2_100_000), perf_c(420_000)), 20),
+    Experiment(
+        "gaps", "Why do some runs at the shortest periods record too few samples?",
+        # The periods where the main run rejected 3-17% of attempts. Every
+        # profiled run records when its samples started, ended and paused.
+        "window", (synth("alu", 4, 1), synth("chase", 4, 16), synth("chase", 4, 262144)),
+        tuple(perf_c(c) for c in (5000, 7500, 10_000, 20_000)), 10),
+    Experiment(
+        "loadcurve", "Does the queueing model hold across load, not only at 50% and 80%?",
+        # Adds 30, 70 and 90% to the 50 and 80% of `services`; the capacities
+        # come from the same session's calibration, so the loads match.
+        "service", tuple(Workload(s, load=ld) for s in SERVICES for ld in ("30", "70", "90")),
+        (perf_f(4999),), 10),
 ]
+FOLLOWUPS = ("freqmode", "gaps", "loadcurve")
 EXPERIMENTS = {e.name: e for e in _ALL}
 ORDER = [e.name for e in _ALL]  # cheapest first: a set-up problem shows itself early
 

@@ -188,6 +188,51 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(len(runner.finished(path, names)), 11)
         self.assertEqual(len(runner.finished(self.s.dir / "nmi.csv", names)), 12)
 
+    def test_frequency_mode_fixed_cost_is_recovered(self):
+        """-F takes FREQ_FIXED whatever its rate; every pair and -F 10 must find it."""
+        self.assertAlmostEqual(self.r.fixed / simulate.FREQ_FIXED, 1, delta=0.05)
+        for f, (v, _) in self.r._freq_estimates().items():
+            self.assertAlmostEqual(np.mean(v) / simulate.FREQ_FIXED, 1, delta=0.1, msg=f)
+        self.assertIn("| Predicted + fixed |", self.text)
+
+    def test_rejected_runs_are_explained(self):
+        """The simulator's early stops are long pauses; the report must say so."""
+        self.assertIn("## 15. Runs that recorded too few samples", self.text)
+        self.assertRegex(self.text, r"\| \*\*rejected\*\* \| paused \| \d+ \|")
+        self.assertNotRegex(self.text, r"\| valid \| paused \|")
+
+    def test_load_curve_spans_all_loads(self):
+        d = self.r.s.get("loadcurve", config="perf_4999")
+        self.assertEqual(set(d.load), {"30", "70", "90"})
+        for load in ("30%", "50%", "70%", "80%", "90%"):
+            self.assertIn(f"| nginx | {load} |", self.text)
+
+    def test_old_csv_gets_new_columns(self):
+        """The reboot campaign appends to CSVs written before the timing columns existed."""
+        import csv
+        with tempfile.TemporaryDirectory() as d, mock.patch("builtins.print"), \
+                mock.patch.object(config, "RESULTS", Path(d)):
+            s = runner.Session("sim-old", self.cfg, simulated=True)
+            exp = experiments.EXPERIMENTS["replicate"]
+            b = simulate.SimBackend(self.cfg, s)
+            runner.run(exp, s, b, blocks=1)
+            path = s.dir / "replicate.csv"
+            old = [c for c in runner.FIELDS if c not in ("span_s", "max_gap_s", "gap_at_s")]
+            with open(path, newline="") as f:
+                rows = list(csv.DictReader(f))
+            with open(path, "w", newline="") as f:  # as an older version wrote it
+                out = csv.DictWriter(f, old, extrasaction="ignore")
+                out.writeheader()
+                out.writerows(rows)
+            s.boot = "sim1"  # a later boot appends its own blocks
+            runner.run(exp, s, b, blocks=1)
+            with open(path, newline="") as f:
+                new = list(csv.DictReader(f))
+        self.assertEqual(len(new), 2 * len(rows))
+        self.assertEqual([r["cycles_u"] for r in new[:len(rows)]], [r["cycles_u"] for r in rows])
+        self.assertTrue(all(r["span_s"] == "" for r in new[:len(rows)]))
+        self.assertTrue(any(r["span_s"] for r in new[len(rows):]))
+
     def test_real_and_simulated_never_mix(self):
         with mock.patch.object(config, "RESULTS", Path(self.tmp.name)), self.assertRaises(SystemExit):
             runner.Session("sim-test", self.cfg)

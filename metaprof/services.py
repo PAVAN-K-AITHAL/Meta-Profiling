@@ -61,7 +61,26 @@ class Services:
         self.cfg, self.current = cfg, None
         self.env = dict(os.environ, SERVICE_CPUS=cfg["cpus"]["services"],
                         LOADGEN_CPUS=cfg["cpus"]["loadgen"])
-        self._compose("up", "-d", "--build", "--wait", "loadgen", timeout=1800)
+        self._build()
+        self._compose("up", "-d", "--no-build", "--wait", "loadgen", timeout=1800)
+
+    def _build(self):
+        """Build every image once, here, instead of at each container start.
+
+        A build asks Docker Hub about the base images. In the main run a DNS
+        outage failed one mid-experiment; now, if the registry cannot be
+        reached but every image is already built, the run goes on with them.
+        """
+        try:
+            self._compose("build", timeout=1800)
+        except RuntimeError as e:
+            images = subprocess.run([*COMPOSE, "config", "--images"], env=self.env,
+                                    capture_output=True, text=True).stdout.split()
+            missing = [i for i in images if subprocess.run(
+                ["docker", "image", "inspect", i], capture_output=True).returncode]
+            if missing or not images:
+                raise
+            print(f"warning: rebuild failed, using the images already built ({e})", flush=True)
 
     def _compose(self, *args, timeout=300):
         res = subprocess.run([*COMPOSE, *args], env=self.env, capture_output=True, text=True,
@@ -75,7 +94,7 @@ class Services:
             if self.current:
                 # only one service runs at a time, so none shares the CPUs
                 self._compose("stop", self.current[0])
-            self._compose("up", "-d", "--build", "--wait", name, timeout=1800)
+            self._compose("up", "-d", "--no-build", "--wait", name, timeout=1800)
             # Warm-up, discarded. The JVM keeps compiling for about a minute:
             # with less, whichever config ran first in a block looked slow.
             warm = self.cfg["services"].get("warmup_runs_s", {}).get(name)
