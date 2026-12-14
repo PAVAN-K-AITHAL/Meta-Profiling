@@ -1,0 +1,387 @@
+[2026-12-13 01:04:06] nmi: 15 blocks, up to 24 min. Is the uncounted time really spent inside perf's interrupt handler?
+[2026-12-13 01:05:36] nmi: block 1/15 done
+[2026-12-13 01:07:07] nmi: block 2/15 done
+[2026-12-13 01:08:38] nmi: block 3/15 done
+[2026-12-13 01:10:09] nmi: block 4/15 done
+[2026-12-13 01:11:40] nmi: block 5/15 done
+[2026-12-13 01:13:11] nmi: block 6/15 done
+[2026-12-13 01:14:42] nmi: block 7/15 done
+[2026-12-13 01:16:13] nmi: block 8/15 done
+[2026-12-13 01:17:45] nmi: block 9/15 done
+[2026-12-13 01:19:15] nmi: block 10/15 done
+Traceback (most recent call last):
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/backend.py", line 156, in _window
+    prof.start()
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/profilers.py", line 122, in start
+    self._control("enable")
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/profilers.py", line 132, in _control
+    ready, _, _ = select.select([self.ack], [], [], 0.2)
+KeyboardInterrupt
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/backend.py", line 100, in measure
+    return getattr(self, "_" + ctx.exp.kind)(ctx, cfg)
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/backend.py", line 178, in _window
+    prof.abort()
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/profilers.py", line 193, in abort
+    self._kill()
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/profilers.py", line 187, in _kill
+    self.proc.kill()
+  File "/usr/lib/python3.10/subprocess.py", line 2122, in kill
+    self.send_signal(signal.SIGKILL)
+  File "/usr/lib/python3.10/subprocess.py", line 2109, in send_signal
+    os.kill(self.pid, sig)
+KeyboardInterrupt
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/usr/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/__main__.py", line 160, in <module>
+    main()
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/__main__.py", line 156, in main
+    args.fn(args)
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/__main__.py", line 82, in cmd_run
+    runner.run(e, session, backend, args.blocks)
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/runner.py", line 130, in run
+    _group(exp, session, backend, out, f, block, w, u, cfgs)
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/runner.py", line 156, in _group
+    data, reason = backend.measure(ctx, c)
+  File "/home/user/Desktop/Meta-Profiling-eval/metaprof/backend.py", line 100, in measure
+    return getattr(self, "_" + ctx.exp.kind)(ctx, cfg)
+KeyboardInterrupt
+[2026-12-13 01:23:10] nmi: 15 blocks, up to 24 min. Is the uncounted time really spent inside perf's interrupt handler?
+[2026-12-13 01:24:41] nmi: block 1/15 done
+[2026-12-13 01:26:12] nmi: block 2/15 done
+[2026-12-13 01:27:43] nmi: block 3/15 done
+[2026-12-13 01:29:14] nmi: block 4/15 done
+[2026-12-13 01:30:45] nmi: block 5/15 done
+[2026-12-13 01:32:16] nmi: block 6/15 done
+[2026-12-13 01:33:47] nmi: block 7/15 done
+[2026-12-13 01:35:18] nmi: block 8/15 done
+[2026-12-13 01:36:49] nmi: block 9/15 done
+[2026-12-13 01:38:20] nmi: block 10/15 done
+[2026-12-13 01:39:51] nmi: block 11/15 done
+[2026-12-13 01:41:22] nmi: block 12/15 done
+[2026-12-13 01:42:53] nmi: block 13/15 done
+[2026-12-13 01:44:24] nmi: block 14/15 done
+[2026-12-13 01:45:55] nmi: block 15/15 done
+[2026-12-13 01:45:55] stopwatch: 20 blocks, up to 48 min. Do counter-based slowdowns agree with a plain clock? Does the ruler add cost?
+[2026-12-13 01:45:56] calibrated steps_chase_d4_1024k = 270026
+[2026-12-13 01:47:00] calibrated steps_chase_d64_1024k = 269864
+[2026-12-13 01:48:04] stopwatch: block 1/20 done
+[2026-12-13 01:50:10] stopwatch: block 2/20 done
+[2026-12-13 01:52:16] stopwatch: block 3/20 done
+[2026-12-13 01:54:22] stopwatch: block 4/20 done
+[2026-12-13 01:56:28] stopwatch: block 5/20 done
+[2026-12-13 01:58:34] stopwatch: block 6/20 done
+[2026-12-13 02:00:42] stopwatch: block 7/20 done
+[2026-12-13 02:02:48] stopwatch: block 8/20 done
+[2026-12-13 02:04:54] stopwatch: block 9/20 done
+[2026-12-13 02:07:00] stopwatch: block 10/20 done
+[2026-12-13 02:09:06] stopwatch: block 11/20 done
+[2026-12-13 02:11:12] stopwatch: block 12/20 done
+[2026-12-13 02:13:19] stopwatch: block 13/20 done
+[2026-12-13 02:15:25] stopwatch: block 14/20 done
+[2026-12-13 02:17:31] stopwatch: block 15/20 done
+[2026-12-13 02:19:37] stopwatch: block 16/20 done
+[2026-12-13 02:21:44] stopwatch: block 17/20 done
+[2026-12-13 02:23:50] stopwatch: block 18/20 done
+[2026-12-13 02:25:56] stopwatch: block 19/20 done
+[2026-12-13 02:28:02] stopwatch: block 20/20 done
+[2026-12-13 02:28:02] selfsample: 20 blocks, up to 36 min. Is the cliff caused by the profiler sampling its own kernel work?
+[2026-12-13 02:29:27]   invalid: selfsample alu_d4_1k  c5K (attempt 1): sample count is 0.40x the expected (profiler stopped early?)
+[2026-12-13 02:29:41] selfsample: block 1/20 done
+[2026-12-13 02:31:13] selfsample: block 2/20 done
+[2026-12-13 02:32:47] selfsample: block 3/20 done
+[2026-12-13 02:34:19] selfsample: block 4/20 done
+[2026-12-13 02:35:52] selfsample: block 5/20 done
+[2026-12-13 02:36:13]   invalid: selfsample alu_d4_1k  c7.5K (attempt 1): sample count is 0.70x the expected (profiler stopped early?)
+[2026-12-13 02:37:32] selfsample: block 6/20 done
+[2026-12-13 02:38:14]   invalid: selfsample alu_d4_1k  c10K (attempt 1): sample count is 0.78x the expected (profiler stopped early?)
+[2026-12-13 02:39:11] selfsample: block 7/20 done
+[2026-12-13 02:39:45]   invalid: selfsample alu_d4_1k  c20K (attempt 1): sample count is 0.19x the expected (profiler stopped early?)
+[2026-12-13 02:40:50] selfsample: block 8/20 done
+[2026-12-13 02:42:23] selfsample: block 9/20 done
+[2026-12-13 02:43:55] selfsample: block 10/20 done
+[2026-12-13 02:45:28] selfsample: block 11/20 done
+[2026-12-13 02:47:00] selfsample: block 12/20 done
+[2026-12-13 02:48:32] selfsample: block 13/20 done
+[2026-12-13 02:50:05] selfsample: block 14/20 done
+[2026-12-13 02:51:37] selfsample: block 15/20 done
+[2026-12-13 02:52:24]   invalid: selfsample alu_d4_1k  c5K (attempt 1): sample count is 0.23x the expected (profiler stopped early?)
+[2026-12-13 02:53:17] selfsample: block 16/20 done
+[2026-12-13 02:54:50] selfsample: block 17/20 done
+[2026-12-13 02:56:22] selfsample: block 18/20 done
+[2026-12-13 02:57:54] selfsample: block 19/20 done
+[2026-12-13 02:59:27] selfsample: block 20/20 done
+[2026-12-13 02:59:27] rate: 30 blocks, up to 5.0 h. How does cost scale with sampling rate? Does the model predict it?
+[2026-12-13 03:02:29]   invalid: rate chase_d4_128k  c5K (attempt 1): sample count is 0.05x the expected (profiler stopped early?)
+[2026-12-13 03:08:09] rate: block 1/30 done
+[2026-12-13 03:13:09]   invalid: rate chase_d4_262144k  c5K (attempt 1): sample count is 0.40x the expected (profiler stopped early?)
+[2026-12-13 03:15:13]   invalid: rate alu_d4_1k  c20K (attempt 1): sample count is 0.11x the expected (profiler stopped early?)
+[2026-12-13 03:15:54]   invalid: rate chase_d4_16k  c20K (attempt 1): sample count is 0.40x the expected (profiler stopped early?)
+[2026-12-13 03:17:05] rate: block 2/30 done
+[2026-12-13 03:21:38]   invalid: rate chase_d4_262144k  c5K (attempt 1): sample count is 0.61x the expected (profiler stopped early?)
+[2026-12-13 03:22:17]   invalid: rate chase_d4_262144k  c20K (attempt 1): sample count is 0.20x the expected (profiler stopped early?)
+[2026-12-13 03:25:52] rate: block 3/30 done
+[2026-12-13 03:28:32]   invalid: rate chase_d4_262144k  c5K (attempt 1): sample count is 0.00x the expected (profiler stopped early?)
+[2026-12-13 03:30:44]   invalid: rate alu_d4_1k  c7.5K (attempt 1): sample count is 0.54x the expected (profiler stopped early?)
+[2026-12-13 03:33:23]   invalid: rate chase_d4_128k  c5K (attempt 1): sample count is 0.31x the expected (profiler stopped early?)
+[2026-12-13 03:34:48] rate: block 4/30 done
+[2026-12-13 03:35:41]   invalid: rate chase_d4_1024k  c20K (attempt 1): sample count is 0.88x the expected (profiler stopped early?)
+[2026-12-13 03:35:47]   invalid: rate chase_d4_1024k  c20K (attempt 2): sample count is 0.74x the expected (profiler stopped early?)
+[2026-12-13 03:38:44]   invalid: rate chase_d4_16k  c5K (attempt 1): sample count is 0.12x the expected (profiler stopped early?)
+[2026-12-13 03:39:11]   invalid: rate chase_d4_16k  c7.5K (attempt 1): sample count is 0.49x the expected (profiler stopped early?)
+[2026-12-13 03:43:25]   invalid: rate alu_d4_1k  c5K (attempt 1): sample count is 0.65x the expected (profiler stopped early?)
+[2026-12-13 03:43:32]   invalid: rate alu_d4_1k  c5K (attempt 2): sample count is 0.15x the expected (profiler stopped early?)
+[2026-12-13 03:44:05] rate: block 5/30 done
+[2026-12-13 03:48:24]   invalid: rate chase_d4_262144k  c7.5K (attempt 1): sample count is 0.59x the expected (profiler stopped early?)
+[2026-12-13 03:52:47] rate: block 6/30 done
+[2026-12-13 03:53:36]   invalid: rate chase_d4_128k  c5K (attempt 1): sample count is 0.20x the expected (profiler stopped early?)
+[2026-12-13 03:55:40]   invalid: rate chase_d4_16k  c5K (attempt 1): sample count is 0.06x the expected (profiler stopped early?)
+[2026-12-13 03:57:18]   invalid: rate branchy_d4_16384k  c20K (attempt 1): sample count is 0.25x the expected (profiler stopped early?)
+[2026-12-13 03:58:25]   invalid: rate chase_d4_262144k  c10K (attempt 1): sample count is 0.44x the expected (profiler stopped early?)
+[2026-12-13 03:59:06]   invalid: rate chase_d4_1024k  c5K (attempt 1): sample count is 0.16x the expected (profiler stopped early?)
+[2026-12-13 04:01:19]   invalid: rate alu_d4_1k  c5K (attempt 1): sample count is 0.50x the expected (profiler stopped early?)
+[2026-12-13 04:02:04]   invalid: rate alu_d4_1k  c10K (attempt 1): sample count is 0.05x the expected (profiler stopped early?)
+[2026-12-13 04:02:11] rate: block 7/30 done
+[2026-12-13 04:10:47] rate: block 8/30 done
+[2026-12-13 04:13:25]   invalid: rate chase_d4_262144k  c10K (attempt 1): sample count is 0.30x the expected (profiler stopped early?)
+[2026-12-13 04:19:29] rate: block 9/30 done
+[2026-12-13 04:21:18]   invalid: rate chase_d4_16k  c5K (attempt 1): sample count is 0.08x the expected (profiler stopped early?)
+[2026-12-13 04:26:13]   invalid: rate branchy_d4_16384k  c5K (attempt 1): sample count is 0.33x the expected (profiler stopped early?)
+[2026-12-13 04:26:28]   invalid: rate branchy_d4_16384k  c20K (attempt 1): sample count is 0.66x the expected (profiler stopped early?)
+[2026-12-13 04:27:15]   invalid: rate alu_d4_1k  c20K (attempt 1): sample count is 0.15x the expected (profiler stopped early?)
+[2026-12-13 04:28:19]   invalid: rate alu_d4_1k  c5K (attempt 1): sample count is 0.00x the expected (profiler stopped early?)
+[2026-12-13 04:28:26]   invalid: rate alu_d4_1k  c5K (attempt 2): sample count is 0.05x the expected (profiler stopped early?)
+[2026-12-13 04:28:46] rate: block 10/30 done
+[2026-12-13 04:37:20] rate: block 11/30 done
+[2026-12-13 04:40:52]   invalid: rate chase_d4_16k  c20K (attempt 1): sample count is 0.08x the expected (profiler stopped early?)
+[2026-12-13 04:42:04]   invalid: rate chase_d4_1024k  c5K (attempt 1): sample count is 0.74x the expected (profiler stopped early?)
+[2026-12-13 04:44:51]   invalid: rate chase_d4_262144k  c20K (attempt 1): sample count is 0.55x the expected (profiler stopped early?)
+[2026-12-13 04:46:16] rate: block 12/30 done
+[2026-12-13 04:46:23]   invalid: rate chase_d4_1024k  c5K (attempt 1): sample count is 0.27x the expected (profiler stopped early?)
+[2026-12-13 04:54:57] rate: block 13/30 done
+[2026-12-13 04:59:54]   invalid: rate branchy_d4_16384k  c10K (attempt 1): sample count is 0.20x the expected (profiler stopped early?)
+[2026-12-13 05:03:38] rate: block 14/30 done
+[2026-12-13 05:07:49]   invalid: rate chase_d4_1024k  c20K (attempt 1): sample count is 0.55x the expected (profiler stopped early?)
+[2026-12-13 05:10:01]   invalid: rate branchy_d4_16384k  c5K (attempt 1): sample count is 0.76x the expected (profiler stopped early?)
+[2026-12-13 05:10:41]   invalid: rate branchy_d4_16384k  c7.5K (attempt 1): sample count is 0.76x the expected (profiler stopped early?)
+[2026-12-13 05:12:32] rate: block 15/30 done
+[2026-12-13 05:13:28]   invalid: rate chase_d4_262144k  c10K (attempt 1): sample count is 0.79x the expected (profiler stopped early?)
+[2026-12-13 05:14:01]   invalid: rate chase_d4_262144k  c5K (attempt 1): sample count is 0.63x the expected (profiler stopped early?)
+[2026-12-13 05:14:22]   invalid: rate alu_d4_1k  c20K (attempt 1): sample count is 0.62x the expected (profiler stopped early?)
+[2026-12-13 05:14:54]   invalid: rate alu_d4_1k  c5K (attempt 1): sample count is 0.06x the expected (profiler stopped early?)
+[2026-12-13 05:21:34] rate: block 16/30 done
+[2026-12-13 05:22:22]   invalid: rate chase_d4_262144k  c5K (attempt 1): sample count is 0.53x the expected (profiler stopped early?)
+[2026-12-13 05:22:28]   invalid: rate chase_d4_262144k  c5K (attempt 2): sample count is 0.13x the expected (profiler stopped early?)
+[2026-12-13 05:25:10]   invalid: rate branchy_d4_16384k  c5K (attempt 1): sample count is 0.12x the expected (profiler stopped early?)
+[2026-12-13 05:29:38]   invalid: rate chase_d4_16k  c20K (attempt 1): sample count is 0.26x the expected (profiler stopped early?)
+[2026-12-13 05:30:38] rate: block 17/30 done
+[2026-12-13 05:39:13] rate: block 18/30 done
+[2026-12-13 05:39:40]   invalid: rate branchy_d4_16384k  c10K (attempt 1): sample count is 0.55x the expected (profiler stopped early?)
+[2026-12-13 05:40:01]   invalid: rate branchy_d4_16384k  c5K (attempt 1): sample count is 0.07x the expected (profiler stopped early?)
+[2026-12-13 05:42:19]   invalid: rate chase_d4_262144k  c10K (attempt 1): sample count is 0.66x the expected (profiler stopped early?)
+[2026-12-13 05:44:37]   invalid: rate chase_d4_16k  c5K (attempt 1): sample count is 0.06x the expected (profiler stopped early?)
+[2026-12-13 05:44:56]   invalid: rate chase_d4_16k  c7.5K (attempt 1): sample count is 0.14x the expected (profiler stopped early?)
+[2026-12-13 05:48:21] rate: block 19/30 done
+[2026-12-13 05:48:42]   invalid: rate chase_d4_16k  c20K (attempt 1): sample count is 0.79x the expected (profiler stopped early?)
+[2026-12-13 05:53:05]   invalid: rate branchy_d4_16384k  c5K (attempt 1): sample count is 0.64x the expected (profiler stopped early?)
+[2026-12-13 05:55:23]   invalid: rate chase_d4_1024k  c5K (attempt 1): sample count is 0.08x the expected (profiler stopped early?)
+[2026-12-13 05:55:29]   invalid: rate chase_d4_1024k  c5K (attempt 2): sample count is 0.53x the expected (profiler stopped early?)
+[2026-12-13 05:56:05]   invalid: rate chase_d4_128k  c5K (attempt 1): sample count is 0.21x the expected (profiler stopped early?)
+[2026-12-13 05:57:29] rate: block 20/30 done
+[2026-12-13 05:59:36]   invalid: rate chase_d4_262144k  c5K (attempt 1): sample count is 0.12x the expected (profiler stopped early?)
+[2026-12-13 06:03:20]   invalid: rate chase_d4_1024k  c20K (attempt 1): sample count is 0.29x the expected (profiler stopped early?)
+[2026-12-13 06:04:32]   invalid: rate alu_d4_1k  c5K (attempt 1): sample count is 0.13x the expected (profiler stopped early?)
+[2026-12-13 06:06:23] rate: block 21/30 done
+[2026-12-13 06:12:15]   invalid: rate branchy_d4_16384k  c20K (attempt 1): sample count is 0.21x the expected (profiler stopped early?)
+[2026-12-13 06:15:04] rate: block 22/30 done
+[2026-12-13 06:16:22]   invalid: rate chase_d4_1024k  c5K (attempt 1): sample count is 0.70x the expected (profiler stopped early?)
+[2026-12-13 06:23:45] rate: block 23/30 done
+[2026-12-13 06:29:52]   invalid: rate branchy_d4_16384k  c10K (attempt 1): sample count is 0.24x the expected (profiler stopped early?)
+[2026-12-13 06:29:59]   invalid: rate branchy_d4_16384k  c10K (attempt 2): sample count is 0.47x the expected (profiler stopped early?)
+[2026-12-13 06:32:36] rate: block 24/30 done
+[2026-12-13 06:33:22]   invalid: rate chase_d4_1024k  c10K (attempt 1): sample count is 0.33x the expected (profiler stopped early?)
+[2026-12-13 06:41:18] rate: block 25/30 done
+[2026-12-13 06:46:09]   invalid: rate chase_d4_262144k  c5K (attempt 1): sample count is 0.71x the expected (profiler stopped early?)
+[2026-12-13 06:49:58] rate: block 26/30 done
+[2026-12-13 06:58:32] rate: block 27/30 done
+[2026-12-13 07:02:48]   invalid: rate alu_d4_1k  c5K (attempt 1): sample count is 0.00x the expected (profiler stopped early?)
+[2026-12-13 07:02:54]   invalid: rate alu_d4_1k  c5K (attempt 2): sample count is 0.37x the expected (profiler stopped early?)
+[2026-12-13 07:05:49]   invalid: rate chase_d4_16k  c5K (attempt 1): sample count is 0.24x the expected (profiler stopped early?)
+[2026-12-13 07:07:27] rate: block 28/30 done
+[2026-12-13 07:16:04] rate: block 29/30 done
+[2026-12-13 07:18:05]   invalid: rate branchy_d4_16384k  c5K (attempt 1): sample count is 0.60x the expected (profiler stopped early?)
+[2026-12-13 07:24:47] rate: block 30/30 done
+[2026-12-13 07:24:47] depth: 20 blocks, up to 1.9 h. What does unwinding cost per frame? Does the stack's memory layout matter?
+[2026-12-13 07:29:09] depth: block 1/20 done
+[2026-12-13 07:33:31] depth: block 2/20 done
+[2026-12-13 07:37:53] depth: block 3/20 done
+[2026-12-13 07:42:15] depth: block 4/20 done
+[2026-12-13 07:46:37] depth: block 5/20 done
+[2026-12-13 07:50:59] depth: block 6/20 done
+[2026-12-13 07:55:21] depth: block 7/20 done
+[2026-12-13 07:59:43] depth: block 8/20 done
+[2026-12-13 08:04:05] depth: block 9/20 done
+[2026-12-13 08:08:27] depth: block 10/20 done
+[2026-12-13 08:12:49] depth: block 11/20 done
+[2026-12-13 08:17:11] depth: block 12/20 done
+[2026-12-13 08:21:33] depth: block 13/20 done
+[2026-12-13 08:25:55] depth: block 14/20 done
+[2026-12-13 08:30:17] depth: block 15/20 done
+[2026-12-13 08:34:39] depth: block 16/20 done
+[2026-12-13 08:39:01] depth: block 17/20 done
+[2026-12-13 08:43:23] depth: block 18/20 done
+[2026-12-13 08:47:45] depth: block 19/20 done
+[2026-12-13 08:52:07] depth: block 20/20 done
+[2026-12-13 08:52:07] memory: 20 blocks, up to 1.5 h. Does cost depend on the program's working set (L1 to DRAM)?
+[2026-12-13 08:55:37] memory: block 1/20 done
+[2026-12-13 08:59:07] memory: block 2/20 done
+[2026-12-13 09:02:37] memory: block 3/20 done
+[2026-12-13 09:06:07] memory: block 4/20 done
+[2026-12-13 09:09:37] memory: block 5/20 done
+[2026-12-13 09:13:07] memory: block 6/20 done
+[2026-12-13 09:16:37] memory: block 7/20 done
+[2026-12-13 09:20:07] memory: block 8/20 done
+[2026-12-13 09:23:37] memory: block 9/20 done
+[2026-12-13 09:27:07] memory: block 10/20 done
+[2026-12-13 09:30:37] memory: block 11/20 done
+[2026-12-13 09:34:07] memory: block 12/20 done
+[2026-12-13 09:37:37] memory: block 13/20 done
+[2026-12-13 09:41:07] memory: block 14/20 done
+[2026-12-13 09:44:36] memory: block 15/20 done
+[2026-12-13 09:48:06] memory: block 16/20 done
+[2026-12-13 09:51:36] memory: block 17/20 done
+[2026-12-13 09:55:06] memory: block 18/20 done
+[2026-12-13 09:58:36] memory: block 19/20 done
+[2026-12-13 10:02:06] memory: block 20/20 done
+[2026-12-13 10:02:06] callgraph: 20 blocks, up to 51 min. How do the unwinding methods compare, at high and at production rates?
+[2026-12-13 10:04:16] callgraph: block 1/20 done
+[2026-12-13 10:06:27] callgraph: block 2/20 done
+[2026-12-13 10:08:37] callgraph: block 3/20 done
+[2026-12-13 10:10:47] callgraph: block 4/20 done
+[2026-12-13 10:12:57] callgraph: block 5/20 done
+[2026-12-13 10:15:08] callgraph: block 6/20 done
+[2026-12-13 10:17:18] callgraph: block 7/20 done
+[2026-12-13 10:19:28] callgraph: block 8/20 done
+[2026-12-13 10:21:38] callgraph: block 9/20 done
+[2026-12-13 10:23:49] callgraph: block 10/20 done
+[2026-12-13 10:25:59] callgraph: block 11/20 done
+[2026-12-13 10:28:09] callgraph: block 12/20 done
+[2026-12-13 10:30:19] callgraph: block 13/20 done
+[2026-12-13 10:32:29] callgraph: block 14/20 done
+[2026-12-13 10:34:40] callgraph: block 15/20 done
+[2026-12-13 10:36:50] callgraph: block 16/20 done
+[2026-12-13 10:39:00] callgraph: block 17/20 done
+[2026-12-13 10:41:10] callgraph: block 18/20 done
+[2026-12-13 10:43:20] callgraph: block 19/20 done
+[2026-12-13 10:45:31] callgraph: block 20/20 done
+[2026-12-13 10:45:31] mechanism: 20 blocks, up to 36 min. Do timer-based and eBPF profilers have the blind spot too?
+[2026-12-13 10:47:07] mechanism: block 1/20 done
+[2026-12-13 10:48:44] mechanism: block 2/20 done
+[2026-12-13 10:50:21] mechanism: block 3/20 done
+[2026-12-13 10:51:58] mechanism: block 4/20 done
+[2026-12-13 10:53:36] mechanism: block 5/20 done
+[2026-12-13 10:55:12] mechanism: block 6/20 done
+[2026-12-13 10:56:49] mechanism: block 7/20 done
+[2026-12-13 10:58:26] mechanism: block 8/20 done
+[2026-12-13 11:00:03] mechanism: block 9/20 done
+[2026-12-13 11:01:40] mechanism: block 10/20 done
+[2026-12-13 11:03:17] mechanism: block 11/20 done
+[2026-12-13 11:04:55] mechanism: block 12/20 done
+[2026-12-13 11:06:31] mechanism: block 13/20 done
+[2026-12-13 11:08:08] mechanism: block 14/20 done
+[2026-12-13 11:09:45] mechanism: block 15/20 done
+[2026-12-13 11:11:22] mechanism: block 16/20 done
+[2026-12-13 11:12:59] mechanism: block 17/20 done
+[2026-12-13 11:14:36] mechanism: block 18/20 done
+[2026-12-13 11:16:13] mechanism: block 19/20 done
+[2026-12-13 11:17:50] mechanism: block 20/20 done
+[2026-12-13 11:17:50] uncore: 20 blocks, up to 46 min. Is the 1M/500K inversion an artefact of the uncore clock?
+[2026-12-13 11:19:46] uncore: block 1/20 done
+[2026-12-13 11:21:42] uncore: block 2/20 done
+[2026-12-13 11:23:39] uncore: block 3/20 done
+[2026-12-13 11:25:35] uncore: block 4/20 done
+[2026-12-13 11:27:31] uncore: block 5/20 done
+[2026-12-13 11:29:28] uncore: block 6/20 done
+[2026-12-13 11:31:24] uncore: block 7/20 done
+[2026-12-13 11:33:20] uncore: block 8/20 done
+[2026-12-13 11:35:17] uncore: block 9/20 done
+[2026-12-13 11:37:13] uncore: block 10/20 done
+[2026-12-13 11:39:10] uncore: block 11/20 done
+[2026-12-13 11:41:06] uncore: block 12/20 done
+[2026-12-13 11:43:02] uncore: block 13/20 done
+[2026-12-13 11:44:59] uncore: block 14/20 done
+[2026-12-13 11:46:55] uncore: block 15/20 done
+[2026-12-13 11:48:51] uncore: block 16/20 done
+[2026-12-13 11:50:48] uncore: block 17/20 done
+[2026-12-13 11:52:44] uncore: block 18/20 done
+[2026-12-13 11:54:40] uncore: block 19/20 done
+[2026-12-13 11:56:37] uncore: block 20/20 done
+[2026-12-13 11:56:37] heldout: 20 blocks, up to 53 min. Does the model predict programs it was never fitted on?
+[2026-12-13 11:58:46] heldout: block 1/20 done
+[2026-12-13 12:00:53] heldout: block 2/20 done
+[2026-12-13 12:03:01] heldout: block 3/20 done
+[2026-12-13 12:05:09] heldout: block 4/20 done
+[2026-12-13 12:07:16] heldout: block 5/20 done
+[2026-12-13 12:09:24] heldout: block 6/20 done
+[2026-12-13 12:11:31] heldout: block 7/20 done
+[2026-12-13 12:13:39] heldout: block 8/20 done
+[2026-12-13 12:15:46] heldout: block 9/20 done
+[2026-12-13 12:17:54] heldout: block 10/20 done
+[2026-12-13 12:20:02] heldout: block 11/20 done
+[2026-12-13 12:22:11] heldout: block 12/20 done
+[2026-12-13 12:24:19] heldout: block 13/20 done
+[2026-12-13 12:26:26] heldout: block 14/20 done
+[2026-12-13 12:28:35] heldout: block 15/20 done
+[2026-12-13 12:30:43] heldout: block 16/20 done
+[2026-12-13 12:32:51] heldout: block 17/20 done
+[2026-12-13 12:34:59] heldout: block 18/20 done
+[2026-12-13 12:37:06] heldout: block 19/20 done
+[2026-12-13 12:39:15] heldout: block 20/20 done
+[2026-12-13 12:39:15] services: 20 blocks, up to 8.2 h. What do real services lose, in throughput and in latency?
+[2026-12-13 12:41:30] calibrated capacity_redis = 70945.8
+[2026-12-13 12:49:13] calibrated capacity_javaapi = 3210.7
+[2026-12-13 12:52:40] calibrated capacity_goapi = 6190.8
+[2026-12-13 12:57:23] calibrated capacity_nginx = 39290.5
+[2026-12-13 13:02:18] calibrated capacity_postgres = 12111.5
+[2026-12-13 13:06:32] services: block 1/20 done
+[2026-12-13 13:31:33] services: block 2/20 done
+[2026-12-13 13:56:31] services: block 3/20 done
+[2026-12-13 14:21:33] services: block 4/20 done
+[2026-12-13 14:46:33] services: block 5/20 done
+[2026-12-13 15:11:33] services: block 6/20 done
+[2026-12-13 15:36:34] services: block 7/20 done
+[2026-12-13 16:01:33] services: block 8/20 done
+[2026-12-13 16:26:32] services: block 9/20 done
+[2026-12-13 16:51:31] services: block 10/20 done
+[2026-12-13 17:16:30] services: block 11/20 done
+[2026-12-13 17:41:30] services: block 12/20 done
+[2026-12-13 18:06:29] services: block 13/20 done
+[2026-12-13 18:18:14] services FAILED: docker compose up -d --build --wait goapi: 3.20
+
+   7 |     COPY --from=build /goapi /goapi
+
+   8 |     CMD ["/goapi"]
+
+--------------------
+
+failed to solve: alpine:3.20: failed to resolve source metadata for docker.io/library/alpine:3.20: failed to do request: Head "https://registry-1.docker.io/v2/library/alpine/manifests/3.20": dial tcp: lookup registry-1.docker.io on 127.0.0.53:53: read udp 127.0.0.1:50517->127.0.0.53:53: i/o timeout
+
+
+[2026-12-13 18:18:14] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-13 18:19:44] replicate: block 1/5 done
+[2026-12-13 18:21:14] replicate: block 2/5 done
+[2026-12-13 18:22:44] replicate: block 3/5 done
+[2026-12-13 18:24:14] replicate: block 4/5 done
+[2026-12-13 18:25:44] replicate: block 5/5 done
+Failed: services
+
+Next: python3 -m metaprof analyze main
