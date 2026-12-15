@@ -13,12 +13,26 @@
 | `callgraph` | 1 | 40 | 400 | 0 | 0 |
 | `mechanism` | 1 | 20 | 280 | 0 | 0 |
 | `uncore` | 1 | 40 | 360 | 0 | 0 |
-| `heldout` | 1 | 80 | 400 | 0 | 0 |
+| `heldout` | 1 | 100 | 500 | 0 | 0 |
 | `services` | 1 | 300 | 1800 | 0 | 0 |
 | `replicate` | 1 | 10 | 70 | 0 | 0 |
+| `freqmode` | 1 | 20 | 180 | 0 | 0 |
+| `gaps` | 1 | 30 | 190 | 11 | 1 |
+| `loadcurve` | 1 | 150 | 450 | 0 | 0 |
 
 Invalid attempts by reason (all are kept in the CSVs):
 
+- `gaps`: 1 x sample count is 0.06x the expected
+- `gaps`: 1 x sample count is 0.07x the expected
+- `gaps`: 1 x sample count is 0.12x the expected
+- `gaps`: 1 x sample count is 0.20x the expected
+- `gaps`: 1 x sample count is 0.25x the expected
+- `gaps`: 1 x sample count is 0.34x the expected
+- `gaps`: 1 x sample count is 0.37x the expected
+- `gaps`: 1 x sample count is 0.43x the expected
+- `gaps`: 1 x sample count is 0.49x the expected
+- `gaps`: 1 x sample count is 0.60x the expected
+- `gaps`: 1 x sample count is 0.76x the expected
 - `rate`: 3 x sample count is 0.00x the expected
 - `rate`: 3 x sample count is 0.05x the expected
 - `rate`: 3 x sample count is 0.06x the expected
@@ -87,13 +101,15 @@ Two unprofiled runs per group, compared as if one were profiled. The interval sh
 | `callgraph` | slowdown | 0.001% | [-0.001%, 0.003%] | yes | 0.007% | 40 |
 | `mechanism` | slowdown | 0.000% | [-0.003%, 0.003%] | yes | 0.007% | 20 |
 | `uncore` | slowdown | -0.005% | [-0.015%, 0.005%] | yes | 0.034% | 40 |
-| `heldout` | slowdown | 0.161% | [-0.049%, 0.435%] | yes | 1.131% | 80 |
+| `heldout` | slowdown | 0.149% | [-0.026%, 0.383%] | yes | 1.037% | 100 |
 | `services` | goapi throughput | 0.015% | [-0.126%, 0.152%] | yes | 0.325% | 20 |
 | `services` | javaapi throughput | -0.015% | [-0.129%, 0.113%] | yes | 0.284% | 20 |
 | `services` | nginx throughput | 0.005% | [-0.143%, 0.153%] | yes | 0.349% | 20 |
 | `services` | postgres throughput | 0.046% | [-0.089%, 0.196%] | yes | 0.337% | 20 |
 | `services` | redis throughput | -0.045% | [-0.173%, 0.088%] | yes | 0.303% | 20 |
 | `replicate` | slowdown | 0.000% | [-0.005%, 0.006%] | yes | 0.009% | 10 |
+| `freqmode` | slowdown | -0.002% | [-0.006%, 0.001%] | yes | 0.007% | 20 |
+| `gaps` | slowdown | 0.015% | [-0.005%, 0.037%] | yes | 0.060% | 30 |
 
 
 ## 2. Is the uncounted time really the interrupt handler?
@@ -171,7 +187,7 @@ Tracing itself changes the slowdown by 1.349%.
 | c5K | 221,579 | 99.72% [99.61%, 99.78%] | 95.25% [95.14%, 95.32%] | 97.32% | 94.25% | 1.44% | 4,551 | 4,456 |
 | c7.5K | 175,204 | 80.33% [80.27%, 80.38%] | 75.63% [75.57%, 75.68%] | 77.37% | 19.33% | 1.13% | 4,585 | 4,458 |
 | c10K | 144,856 | 67.14% [67.09%, 67.19%] | 62.89% [62.84%, 62.94%] | 64.33% | 11.48% | 0.93% | 4,633 | 4,463 |
-| c20K | 85,537 | 41.89% [41.80%, 41.96%] | 38.81% [38.73%, 38.88%] | 38.85% | 5.04% | 0.55% | 5,013 | 4,494 |
+| c20K | 85,537 | 41.89% [41.80%, 41.96%] | 38.81% [38.73%, 38.88%] | 38.86% | 5.04% | 0.55% | 5,013 | 4,494 |
 | c50K | 38,408 | 20.13% [20.11%, 20.16%] | 18.14% [18.12%, 18.17%] | 18.44% | 2.44% | 0.25% | 5,346 | 4,550 |
 | c100K | 20,008 | 11.42% [11.38%, 11.46%] | 9.83% [9.79%, 9.86%] | 10.26% | 1.77% | 0.16% | 5,575 | 4,714 |
 | c200K | 10,214 | 6.81% [6.78%, 6.83%] | 5.57% [5.55%, 5.60%] | 5.66% | 1.31% | 0.09% | 6,312 | 5,121 |
@@ -221,7 +237,7 @@ Tracing itself changes the slowdown by 1.349%.
 | c10K | 144,237 | 66.39% [66.34%, 66.44%] | 62.72% [62.67%, 62.76%] | 63.62% | 9.90% | 0.96% | 4,584 | 4,526 |
 | c20K | 85,308 | 40.15% [40.11%, 40.19%] | 37.56% [37.53%, 37.59%] | 37.97% | 4.16% | 0.63% | 4,665 | 4,559 |
 | c50K | 38,351 | 19.13% [19.10%, 19.15%] | 17.77% [17.75%, 17.78%] | 17.54% | 1.66% | 0.30% | 5,077 | 4,630 |
-| c100K | 20,012 | 10.37% [10.33%, 10.40%] | 9.53% [9.52%, 9.55%] | 9.52% | 0.93% | 0.18% | 5,286 | 4,692 |
+| c100K | 20,012 | 10.37% [10.33%, 10.40%] | 9.53% [9.52%, 9.55%] | 9.51% | 0.93% | 0.18% | 5,286 | 4,692 |
 | c200K | 10,225 | 5.60% [5.57%, 5.62%] | 5.04% [5.02%, 5.05%] | 5.16% | 0.59% | 0.10% | 5,415 | 4,905 |
 | c500K | 4,140 | 2.91% [2.87%, 2.95%] | 2.51% [2.50%, 2.53%] | 2.31% | 0.41% | 0.04% | 6,692 | 6,030 |
 | c1M | 2,081 | 1.62% [1.59%, 1.66%] | 1.38% [1.37%, 1.40%] | 1.24% | 0.24% | 0.00% | 7,230 | 6,703 |
@@ -233,7 +249,7 @@ Tracing itself changes the slowdown by 1.349%.
 - k = 4,671 + 3,124 g, x = 4,061 + 1,930 g + 94.5 per frame, g = c (r + 0.0001) / (c (r + 0.0001) + 4,217), r = L2 misses (L3 references) per cycle
 - Covariate chosen by leave-one-program-out error: none 7.4%, L1D replacements 5.7%, L2 misses (L3 references) 3.8%, branch misses 8.3%
 - Events per 1,000 cycles without a profiler:
-  - alu_d4_1k: L1D replacements 0.00285, L2 misses (L3 references) 0.00282, branch misses 0.0457
+  - alu_d4_1k: L1D replacements 0.00284, L2 misses (L3 references) 0.00278, branch misses 0.0457
   - branchy_d4_16384k: L1D replacements 12.3, L2 misses (L3 references) 12.4, branch misses 21.7
   - chase_d120_1024k: L1D replacements 25.8, L2 misses (L3 references) 20.7, branch misses 0.0307
   - chase_d16_1024k: L1D replacements 25.8, L2 misses (L3 references) 20.7, branch misses 0.0306
@@ -241,8 +257,8 @@ Tracing itself changes the slowdown by 1.349%.
   - chase_d32_1024k: L1D replacements 25.8, L2 misses (L3 references) 20.7, branch misses 0.0308
   - chase_d4_1024k: L1D replacements 25.8, L2 misses (L3 references) 20.7, branch misses 0.0307
   - chase_d4_128k: L1D replacements 73.6, L2 misses (L3 references) 0.76, branch misses 0.099
-  - chase_d4_16k: L1D replacements 0.0283, L2 misses (L3 references) 0.00296, branch misses 0.204
-  - chase_d4_262144k: L1D replacements 9.37, L2 misses (L3 references) 8.54, branch misses 0.00978
+  - chase_d4_16k: L1D replacements 0.0286, L2 misses (L3 references) 0.00299, branch misses 0.204
+  - chase_d4_262144k: L1D replacements 9.37, L2 misses (L3 references) 8.53, branch misses 0.00976
   - chase_d64_1024k: L1D replacements 25.8, L2 misses (L3 references) 20.7, branch misses 0.0307
   - chase_d8_1024k: L1D replacements 25.8, L2 misses (L3 references) 20.7, branch misses 0.0307
   - chase_d96_1024k: L1D replacements 25.8, L2 misses (L3 references) 20.7, branch misses 0.0307
@@ -308,7 +324,7 @@ Per-sample cost does depend on the working set: a program that evicts the handle
 | chase_d4_1024k (fitted) | 11.42% [11.38%, 11.45%] | 10,287 | 10,777 | -4.55% [-4.88%, -4.23%] | -0.00% [-0.34%, 0.33%] | 1.77% |
 | chase_d4_128k (fitted) | 11.66% [11.26%, 12.07%] | 9,999 | 9,211 | 8.56% [7.95%, 9.19%] | -2.80% [-3.34%, -2.23%] | 2.32% |
 | chase_d4_16k (fitted) | 9.48% [9.45%, 9.50%] | 9,118 | 9,122 | -0.05% [-0.24%, 0.16%] | -11.37% [-11.54%, -11.18%] | 0.82% |
-| chase_d4_262144k (fitted) | 10.38% [10.34%, 10.42%] | 9,980 | 9,969 | 0.11% [-0.15%, 0.39%] | -2.98% [-3.24%, -2.71%] | 0.94% |
+| chase_d4_262144k (fitted) | 10.38% [10.34%, 10.42%] | 9,980 | 9,969 | 0.11% [-0.15%, 0.40%] | -2.98% [-3.24%, -2.71%] | 0.94% |
 | chase_d4_8192k | 11.35% [11.30%, 11.40%] | 10,540 | 10,767 | -2.11% [-2.34%, -1.89%] | 2.46% [2.22%, 2.69%] | 1.45% |
 | chase_d64_1024k (fitted) | 16.41% [16.39%, 16.44%] | 16,282 | 16,445 | -0.99% [-1.17%, -0.79%] | 0.00% [-0.18%, 0.20%] | 2.01% |
 | chase_d64_128k | 17.10% [16.58%, 17.68%] | 16,039 | 14,902 | 7.63% [7.27%, 8.10%] | -1.49% [-1.83%, -1.06%] | 3.04% |
@@ -385,39 +401,46 @@ Per-sample cost does depend on the working set: a program that evicts the handle
 | sort | 2,000,000 | 0.8 | 0.71% [0.65%, 0.77%] | 0.59% [0.57%, 0.60%] | 0.66% | 0.07% | 12.4% |
 | sqlite | 100,000 | 0.0 | 10.76% [10.43%, 11.09%] | 9.27% [9.23%, 9.30%] | 9.74% | 0.47% | 5.1% |
 | sqlite | 500,000 | 0.0 | 2.54% [2.14%, 2.95%] | 2.09% [2.06%, 2.11%] | 2.40% | 0.31% | 14.7% |
-| sqlite | 2,000,000 | 0.0 | 0.48% [0.13%, 0.84%] | 0.43% [0.41%, 0.45%] | 0.66% | 0.23% | 52.3% |
-| xz | 100,000 | 0.0 | 10.34% [10.22%, 10.46%] | 9.02% [9.00%, 9.04%] | 9.72% | 0.70% | 7.8% |
-| xz | 500,000 | 0.0 | 2.45% [2.32%, 2.59%] | 2.03% [2.01%, 2.06%] | 2.39% | 0.36% | 17.7% |
-| xz | 2,000,000 | 0.0 | 0.25% [0.17%, 0.34%] | 0.21% [0.18%, 0.24%] | 0.66% | 0.45% | 219.9% |
+| sqlite | 2,000,000 | 0.0 | 0.48% [0.13%, 0.84%] | 0.43% [0.41%, 0.45%] | 0.66% | 0.23% | 52.4% |
+| xz (replaced) | 100,000 | 0.0 | 10.34% [10.22%, 10.46%] | 9.02% [9.00%, 9.04%] | 9.72% | 0.70% | 7.8% |
+| xz (replaced) | 500,000 | 0.0 | 2.45% [2.32%, 2.59%] | 2.03% [2.01%, 2.06%] | 2.39% | 0.36% | 17.7% |
+| xz (replaced) | 2,000,000 | 0.0 | 0.25% [0.17%, 0.34%] | 0.21% [0.18%, 0.24%] | 0.66% | 0.45% | 219.9% |
+| xz_long | 100,000 | 0.0 | 10.87% [10.80%, 10.94%] | 9.44% [9.42%, 9.46%] | 9.72% | 0.28% | 3.0% |
+| xz_long | 500,000 | 0.0 | 2.91% [2.82%, 3.00%] | 2.39% [2.38%, 2.39%] | 2.39% | 0.01% | 0.3% |
+| xz_long | 2,000,000 | 0.0 | 0.86% [0.71%, 1.04%] | 0.56% [0.55%, 0.58%] | 0.66% | 0.10% | 17.1% |
 
-Prediction error, weighted by size: **7.0%** (total error / total CPU taken). Mean error: 0.28% points; unweighted mean relative error: 30.3%, dominated by the cells with the least CPU taken. *Slowdown* also includes cache pollution, which the model does not predict. These programs are built without frame pointers, so perf records only a few frames: they test the per-sample cost, not the cost per frame.
+Prediction error, weighted by size: **4.5%** (total error / total CPU taken). Mean error: 0.18% points; unweighted mean relative error: 11.5%, dominated by the cells with the least CPU taken. *Slowdown* also includes cache pollution, which the model does not predict. These programs are built without frame pointers, so perf records only a few frames: they test the per-sample cost, not the cost per frame.
+
+*(replaced)*: the first `xz` runs took 1.6 s, and at 2M measured less CPU taken than any program can lose per sample; `xz_long` (the same work, four times over) replaced them after the main run. Counting the replaced rows too, the weighted error is 6.2%.
 
 ## 12. Real services
 
 *Throughput loss* is measured at saturation and uses no PMU counter. Latency ratios are at 80% of capacity, from intended arrival times (1 = no change).
 
-| Service | Profiler | Throughput loss | Predicted | CPU per request | p50 ratio | p99 ratio |
-|---|---|---|---|---|---|---|
-| nginx | perf_99 | 0.54% [0.36%, 0.73%] | 0.10% | 0.57% [0.45%, 0.70%] | 1.116 [0.981, 1.328] | 1.098 [0.893, 1.315] |
-| nginx | perf_999 | 2.00% [1.83%, 2.18%] | 0.98% | 2.22% [2.07%, 2.36%] | 1.090 [0.994, 1.210] | 1.205 [0.963, 1.498] |
-| nginx | perf_4999 | 8.31% [8.09%, 8.54%] | 4.73% | 9.18% [9.01%, 9.33%] | 1.253 [1.149, 1.380] | 1.294 [1.065, 1.551] |
-| nginx | bpftrace_99 | 0.28% [0.11%, 0.44%] | n/a | 0.32% [0.23%, 0.42%] | 1.000 [0.934, 1.090] | 1.234 [0.990, 1.540] |
-| redis | perf_99 | 0.56% [0.43%, 0.67%] | 0.10% | 0.67% [0.54%, 0.81%] | 1.017 [1.014, 1.020] | 1.176 [0.837, 1.603] |
-| redis | perf_999 | 2.12% [1.99%, 2.26%] | 1.04% | 2.36% [2.23%, 2.49%] | 1.057 [1.054, 1.060] | 1.236 [0.846, 1.717] |
-| redis | perf_4999 | 7.34% [7.20%, 7.49%] | 4.88% | 8.48% [8.31%, 8.65%] | 1.294 [1.285, 1.302] | 1.324 [1.022, 1.699] |
-| redis | bpftrace_99 | 0.35% [0.19%, 0.49%] | n/a | 0.34% [0.20%, 0.48%] | 1.001 [0.998, 1.004] | 0.871 [0.683, 1.085] |
-| postgres | perf_99 | 1.19% [1.01%, 1.37%] | 0.07% | 1.30% [1.14%, 1.47%] | 1.024 [1.017, 1.031] | 1.018 [0.991, 1.045] |
-| postgres | perf_999 | 2.39% [2.22%, 2.56%] | 0.68% | 2.56% [2.38%, 2.74%] | 1.066 [1.057, 1.075] | 1.054 [1.027, 1.085] |
-| postgres | perf_4999 | 7.32% [7.13%, 7.51%] | 3.25% | 8.19% [7.97%, 8.40%] | 1.278 [1.265, 1.291] | 1.264 [1.197, 1.350] |
-| postgres | bpftrace_99 | 0.29% [0.12%, 0.47%] | n/a | 0.29% [0.13%, 0.46%] | 1.001 [0.996, 1.006] | 0.991 [0.966, 1.017] |
-| goapi | perf_99 | 0.72% [0.59%, 0.87%] | 0.07% | 0.65% [0.55%, 0.73%] | 1.017 [1.009, 1.025] | 1.025 [0.980, 1.072] |
-| goapi | perf_999 | 2.08% [1.99%, 2.16%] | 0.69% | 2.08% [2.01%, 2.15%] | 1.075 [1.065, 1.084] | 1.077 [1.025, 1.135] |
-| goapi | perf_4999 | 6.31% [6.17%, 6.45%] | 3.12% | 6.60% [6.49%, 6.71%] | 1.261 [1.240, 1.284] | 1.299 [1.246, 1.352] |
-| goapi | bpftrace_99 | 0.28% [0.17%, 0.40%] | n/a | 0.29% [0.20%, 0.39%] | 1.004 [0.996, 1.012] | 0.998 [0.956, 1.041] |
-| javaapi | perf_99 | 1.00% [0.66%, 1.48%] | 0.07% | 1.11% [0.65%, 1.78%] | 1.022 [1.006, 1.035] | 1.017 [0.908, 1.115] |
-| javaapi | perf_999 | 2.02% [1.87%, 2.17%] | 0.70% | 1.99% [1.87%, 2.11%] | 1.082 [1.056, 1.116] | 1.213 [1.035, 1.400] |
-| javaapi | perf_4999 | 5.47% [5.22%, 5.84%] | 3.13% | 5.66% [5.27%, 6.28%] | 1.209 [1.175, 1.245] | 1.462 [1.207, 1.762] |
-| javaapi | bpftrace_99 | 0.64% [0.27%, 1.07%] | n/a | 0.88% [0.25%, 1.65%] | 0.991 [0.974, 1.008] | 0.994 [0.893, 1.084] |
+*Predicted + fixed*: the model plus the fixed cost of perf's frequency mode (0.275% of each CPU, section 14; exploratory).
+
+| Service | Profiler | Throughput loss | Predicted | Predicted + fixed | CPU per request | p50 ratio | p99 ratio |
+|---|---|---|---|---|---|---|---|
+| nginx | perf_99 | 0.54% [0.36%, 0.73%] | 0.10% | 0.37% | 0.57% [0.45%, 0.70%] | 1.116 [0.981, 1.328] | 1.098 [0.893, 1.315] |
+| nginx | perf_999 | 2.00% [1.83%, 2.18%] | 0.98% | 1.26% | 2.22% [2.07%, 2.36%] | 1.090 [0.994, 1.210] | 1.205 [0.963, 1.498] |
+| nginx | perf_4999 | 8.31% [8.09%, 8.54%] | 4.73% | 5.00% | 9.18% [9.01%, 9.33%] | 1.253 [1.149, 1.380] | 1.294 [1.065, 1.551] |
+| nginx | bpftrace_99 | 0.28% [0.11%, 0.44%] | n/a | n/a | 0.32% [0.23%, 0.42%] | 1.000 [0.934, 1.090] | 1.234 [0.990, 1.540] |
+| redis | perf_99 | 0.56% [0.43%, 0.67%] | 0.10% | 0.38% | 0.67% [0.54%, 0.81%] | 1.017 [1.014, 1.020] | 1.176 [0.837, 1.603] |
+| redis | perf_999 | 2.12% [1.99%, 2.26%] | 1.04% | 1.31% | 2.36% [2.23%, 2.49%] | 1.057 [1.054, 1.060] | 1.236 [0.846, 1.717] |
+| redis | perf_4999 | 7.34% [7.20%, 7.49%] | 4.89% | 5.17% | 8.48% [8.31%, 8.65%] | 1.294 [1.285, 1.302] | 1.324 [1.022, 1.699] |
+| redis | bpftrace_99 | 0.35% [0.19%, 0.49%] | n/a | n/a | 0.34% [0.20%, 0.48%] | 1.001 [0.998, 1.004] | 0.871 [0.683, 1.085] |
+| postgres | perf_99 | 1.19% [1.01%, 1.37%] | 0.07% | 0.34% | 1.30% [1.14%, 1.47%] | 1.024 [1.017, 1.031] | 1.018 [0.991, 1.045] |
+| postgres | perf_999 | 2.39% [2.22%, 2.56%] | 0.68% | 0.96% | 2.56% [2.38%, 2.74%] | 1.066 [1.057, 1.075] | 1.054 [1.027, 1.085] |
+| postgres | perf_4999 | 7.32% [7.13%, 7.51%] | 3.25% | 3.52% | 8.19% [7.97%, 8.40%] | 1.278 [1.265, 1.291] | 1.264 [1.197, 1.350] |
+| postgres | bpftrace_99 | 0.29% [0.12%, 0.47%] | n/a | n/a | 0.29% [0.13%, 0.46%] | 1.001 [0.996, 1.006] | 0.991 [0.966, 1.017] |
+| goapi | perf_99 | 0.72% [0.59%, 0.87%] | 0.07% | 0.35% | 0.65% [0.55%, 0.73%] | 1.017 [1.009, 1.025] | 1.025 [0.980, 1.072] |
+| goapi | perf_999 | 2.08% [1.99%, 2.16%] | 0.69% | 0.96% | 2.08% [2.01%, 2.15%] | 1.075 [1.065, 1.084] | 1.077 [1.025, 1.135] |
+| goapi | perf_4999 | 6.31% [6.17%, 6.45%] | 3.13% | 3.40% | 6.60% [6.49%, 6.71%] | 1.261 [1.240, 1.284] | 1.299 [1.246, 1.352] |
+| goapi | bpftrace_99 | 0.28% [0.17%, 0.40%] | n/a | n/a | 0.29% [0.20%, 0.39%] | 1.004 [0.996, 1.012] | 0.998 [0.956, 1.041] |
+| javaapi | perf_99 | 1.00% [0.66%, 1.48%] | 0.07% | 0.35% | 1.11% [0.65%, 1.78%] | 1.022 [1.006, 1.035] | 1.017 [0.908, 1.115] |
+| javaapi | perf_999 | 2.02% [1.87%, 2.17%] | 0.70% | 0.98% | 1.99% [1.87%, 2.11%] | 1.082 [1.056, 1.116] | 1.213 [1.035, 1.400] |
+| javaapi | perf_4999 | 5.47% [5.22%, 5.84%] | 3.14% | 3.42% | 5.66% [5.27%, 6.28%] | 1.209 [1.175, 1.245] | 1.462 [1.207, 1.762] |
+| javaapi | bpftrace_99 | 0.64% [0.27%, 1.07%] | n/a | n/a | 0.88% [0.25%, 1.65%] | 0.991 [0.974, 1.008] | 0.994 [0.893, 1.084] |
 
 **Where the throughput goes.** Shares of the service CPUs at saturation, from counters on those CPUs in every run. *Slower service code*: user cycles beyond what the work needed without a profiler. *Extra kernel work*: kernel cycles the counters saw, the interrupt handler's counted part included. *Uncounted*: cycles no counter saw, mostly the handler's blind spot (idle time would land here too). The three add up to the loss in the first column. The model predicts the handler's time (kernel + uncounted) but not slower service code. *Instructions per request*: if this rises, the service did more work rather than the same work more slowly.
 
@@ -429,7 +452,7 @@ Prediction error, weighted by size: **7.0%** (total error / total CPU taken). Me
 | nginx | bpftrace_99 | 0.28% [0.11%, 0.44%] | 0.08% [0.04%, 0.13%] | 0.27% [0.19%, 0.35%] | -0.07% [-0.21%, 0.05%] | n/a | 0.32% [0.17%, 0.49%] | 0.07% [-0.02%, 0.17%] |
 | redis | perf_99 | 0.56% [0.43%, 0.67%] | 0.05% [-0.08%, 0.19%] | 0.30% [0.19%, 0.41%] | 0.21% [0.00%, 0.41%] | 0.10% | 0.46% [0.19%, 0.75%] | -0.13% [-0.79%, 0.57%] |
 | redis | perf_999 | 2.12% [1.99%, 2.26%] | 0.33% [0.24%, 0.41%] | 1.06% [0.95%, 1.16%] | 0.74% [0.60%, 0.88%] | 1.04% | 1.63% [1.42%, 1.87%] | 0.51% [0.01%, 0.99%] |
-| redis | perf_4999 | 7.34% [7.20%, 7.49%] | 0.78% [0.67%, 0.91%] | 3.19% [3.06%, 3.32%] | 3.37% [3.21%, 3.52%] | 4.88% | 3.95% [3.64%, 4.31%] | 1.28% [0.71%, 1.85%] |
+| redis | perf_4999 | 7.34% [7.20%, 7.49%] | 0.78% [0.67%, 0.91%] | 3.19% [3.06%, 3.32%] | 3.37% [3.21%, 3.52%] | 4.89% | 3.95% [3.64%, 4.31%] | 1.28% [0.71%, 1.85%] |
 | redis | bpftrace_99 | 0.35% [0.19%, 0.49%] | -0.04% [-0.14%, 0.06%] | 0.55% [0.42%, 0.69%] | -0.17% [-0.33%, 0.01%] | n/a | 0.21% [-0.03%, 0.47%] | -0.45% [-1.00%, 0.04%] |
 | postgres | perf_99 | 1.19% [1.01%, 1.37%] | 0.20% [0.08%, 0.31%] | 0.71% [0.65%, 0.78%] | 0.28% [0.22%, 0.35%] | 0.07% | 0.33% [0.16%, 0.49%] | 0.03% [-0.06%, 0.12%] |
 | postgres | perf_999 | 2.39% [2.22%, 2.56%] | 0.35% [0.23%, 0.47%] | 1.23% [1.15%, 1.33%] | 0.80% [0.73%, 0.87%] | 0.68% | 0.68% [0.49%, 0.85%] | -0.04% [-0.12%, 0.06%] |
@@ -437,11 +460,11 @@ Prediction error, weighted by size: **7.0%** (total error / total CPU taken). Me
 | postgres | bpftrace_99 | 0.29% [0.12%, 0.47%] | 0.12% [0.02%, 0.23%] | 0.21% [0.13%, 0.30%] | -0.05% [-0.10%, 0.01%] | n/a | 0.14% [0.01%, 0.28%] | 0.08% [-0.01%, 0.17%] |
 | goapi | perf_99 | 0.72% [0.59%, 0.87%] | 0.11% [0.02%, 0.21%] | 0.30% [0.27%, 0.32%] | 0.31% [0.23%, 0.40%] | 0.07% | 0.10% [0.00%, 0.18%] | 0.05% [-0.03%, 0.11%] |
 | goapi | perf_999 | 2.08% [1.99%, 2.16%] | 0.41% [0.34%, 0.46%] | 0.96% [0.94%, 0.99%] | 0.71% [0.61%, 0.80%] | 0.69% | 0.45% [0.38%, 0.51%] | 0.06% [-0.01%, 0.15%] |
-| goapi | perf_4999 | 6.31% [6.17%, 6.45%] | 0.98% [0.86%, 1.09%] | 2.95% [2.93%, 2.98%] | 2.38% [2.27%, 2.48%] | 3.12% | 1.18% [1.09%, 1.28%] | 0.09% [-0.01%, 0.19%] |
+| goapi | perf_4999 | 6.31% [6.17%, 6.45%] | 0.98% [0.86%, 1.09%] | 2.95% [2.93%, 2.98%] | 2.38% [2.27%, 2.48%] | 3.13% | 1.18% [1.09%, 1.28%] | 0.09% [-0.01%, 0.19%] |
 | goapi | bpftrace_99 | 0.28% [0.17%, 0.40%] | 0.10% [-0.00%, 0.21%] | 0.21% [0.19%, 0.23%] | -0.03% [-0.11%, 0.05%] | n/a | 0.10% [0.00%, 0.19%] | 0.03% [-0.04%, 0.09%] |
 | javaapi | perf_99 | 1.00% [0.66%, 1.48%] | 0.34% [0.05%, 0.75%] | 0.29% [0.25%, 0.35%] | 0.37% [0.31%, 0.43%] | 0.07% | 0.24% [0.10%, 0.43%] | 0.15% [-0.06%, 0.44%] |
 | javaapi | perf_999 | 2.02% [1.87%, 2.17%] | 0.24% [0.13%, 0.36%] | 0.85% [0.79%, 0.92%] | 0.92% [0.87%, 0.96%] | 0.70% | 0.34% [0.28%, 0.41%] | -0.06% [-0.17%, 0.04%] |
-| javaapi | perf_4999 | 5.47% [5.22%, 5.84%] | 0.80% [0.61%, 1.10%] | 2.27% [2.17%, 2.38%] | 2.40% [2.34%, 2.47%] | 3.13% | 0.84% [0.71%, 1.03%] | 0.10% [-0.04%, 0.30%] |
+| javaapi | perf_4999 | 5.47% [5.22%, 5.84%] | 0.80% [0.61%, 1.10%] | 2.27% [2.17%, 2.38%] | 2.40% [2.34%, 2.47%] | 3.14% | 0.84% [0.71%, 1.03%] | 0.10% [-0.04%, 0.30%] |
 | javaapi | bpftrace_99 | 0.64% [0.27%, 1.07%] | 0.29% [0.00%, 0.64%] | 0.29% [0.19%, 0.40%] | 0.05% [-0.00%, 0.11%] | n/a | 0.19% [-0.02%, 0.43%] | 0.14% [-0.00%, 0.31%] |
 
 **From CPU time to latency.** Mean latency at 4,999 Hz, against an M/M/c queue whose capacity shrinks by the measured throughput loss:
@@ -489,6 +512,75 @@ Prediction error, weighted by size: **7.0%** (total error / total CPU taken). Me
 
 Cost of an attached profiler that never samples: -0.00% [-0.00%, 0.00%].
 
+## 14. The fixed cost of perf's frequency mode (exploratory)
+
+Added after the main run, whose services lost 0.5-1.2% at 99 Hz against 0.1% predicted. `-F` asks the kernel to keep a sample rate, so it re-tunes the period as it runs; `-c` keeps a fixed period. Each `-F` rate is paired with the fixed period giving about the same samples/s.
+
+| Mode | Samples/s | CPU taken | Cycles per sample | Uncounted share |
+|---|---|---|---|---|
+| -F 4999 | 4,998 | 3.507% [3.500%, 3.512%] | 14,702 | 50% |
+| -F 999 | 999 | 0.953% [0.951%, 0.955%] | 19,984 | 50% |
+| -F 99 | 99 | 0.343% [0.341%, 0.345%] | 72,543 | 51% |
+| -F 10 | 10 | 0.282% [0.279%, 0.284%] | 586,006 | 51% |
+| -c 420,000 | 4,910 | 3.147% [3.142%, 3.153%] | 13,431 | 50% |
+| -c 2,100,000 | 994 | 0.668% [0.665%, 0.670%] | 14,065 | 49% |
+| -c 21,000,000 | 100 | 0.069% [0.067%, 0.072%] | 14,579 | 51% |
+
+**CPU taken beyond the samples.** `-F` run minus its fixed-period partner of the same group, scaled to the `-F` run's sample rate. If `-F` costs only its samples, this is 0; a fixed cost shows as the same value at every rate.
+
+| Mode | Beyond the samples | Groups |
+|---|---|---|
+| -F 99 | 0.274% [0.272%, 0.277%] | 20 |
+| -F 999 | 0.282% [0.280%, 0.285%] | 20 |
+| -F 4999 | 0.303% [0.299%, 0.307%] | 20 |
+| -F 10 | 0.275% [0.272%, 0.277%] | 20 |
+
+Fixed cost of `-F`, from `-F 10`: **0.275%** of the CPU. Section 12 adds it to the services' predictions.
+
+## 15. Runs that recorded too few samples (exploratory)
+
+Every profiled window records when its samples ran: from the first to the last (as a share of the time perf was enabled) and its longest gap. All experiments with these columns are pooled; `gaps` repeats the shortest periods of `rate`.
+
+| Run | Pattern | Runs | Sample ratio (median) | Span / enabled time | Longest gap (s) | Gap starts at |
+|---|---|---|---|---|---|---|
+| **rejected** | late start or early end | 11 | 0.34 | 43% | 0.000 | 0% |
+| valid | ran throughout | 259 | 1.00 | 100% | 0.000 | 10% |
+
+Rejected share by period: c10K 17.1%, c5K 11.8%, c7.5K 3.2%
+
+## 16. Latency across load (exploratory)
+
+Mean latency at 4,999 Hz over unprofiled, at each load, against the M/M/c queue of section 12 (capacity shrunk by the measured saturation loss). 50% and 80% come from `services`, the rest from `loadcurve`.
+
+| Service | Load | Mean latency ratio | M/M/c predicted | p99 ratio | Runs |
+|---|---|---|---|---|---|
+| nginx | 30% | 1.011 [1.006, 1.016] | 1.111 | 1.023 [1.011, 1.032] | 10 |
+| nginx | 50% | 1.113 [1.086, 1.142] | 1.164 | 1.422 [1.243, 1.624] | 20 |
+| nginx | 70% | 1.224 [1.106, 1.326] | 1.333 | 1.317 [1.122, 1.504] | 10 |
+| nginx | 80% | 1.365 [1.199, 1.532] | 1.645 | 1.294 [1.065, 1.551] | 20 |
+| nginx | 90% | 1.782 [1.408, 2.194] | 5.681 | 1.397 [0.888, 2.020] | 10 |
+| redis | 30% | 0.991 [0.987, 0.996] | 1.117 | 1.029 [1.025, 1.033] | 10 |
+| redis | 50% | 1.032 [1.022, 1.044] | 1.172 | 1.007 [0.995, 1.021] | 20 |
+| redis | 70% | 1.242 [1.118, 1.417] | 1.324 | 1.701 [1.039, 2.766] | 10 |
+| redis | 80% | 1.316 [1.196, 1.447] | 1.580 | 1.324 [1.022, 1.699] | 20 |
+| redis | 90% | 3.915 [2.882, 4.844] | 3.758 | 2.801 [1.756, 3.877] | 10 |
+| postgres | 30% | 1.036 [1.033, 1.039] | 1.097 | 1.058 [1.048, 1.068] | 10 |
+| postgres | 50% | 1.044 [1.040, 1.047] | 1.141 | 1.068 [1.059, 1.076] | 20 |
+| postgres | 70% | 1.107 [1.097, 1.116] | 1.281 | 1.134 [1.113, 1.155] | 10 |
+| postgres | 80% | 1.248 [1.226, 1.271] | 1.524 | 1.264 [1.197, 1.350] | 20 |
+| postgres | 90% | 12.311 [5.589, 20.806] | 3.597 | 10.867 [7.168, 14.782] | 10 |
+| goapi | 30% | 1.042 [1.034, 1.050] | 1.082 | 1.071 [1.042, 1.101] | 10 |
+| goapi | 50% | 1.096 [1.080, 1.112] | 1.119 | 1.422 [1.284, 1.562] | 20 |
+| goapi | 70% | 1.211 [1.145, 1.263] | 1.232 | 1.244 [1.120, 1.355] | 10 |
+| goapi | 80% | 1.500 [1.439, 1.568] | 1.419 | 1.299 [1.246, 1.352] | 20 |
+| goapi | 90% | 2.157 [2.013, 2.287] | 2.628 | 1.356 [1.279, 1.422] | 10 |
+| javaapi | 30% | 1.046 [1.036, 1.059] | 1.070 | 1.062 [1.002, 1.135] | 10 |
+| javaapi | 50% | 1.070 [1.056, 1.083] | 1.102 | 1.127 [1.060, 1.196] | 20 |
+| javaapi | 70% | 1.128 [1.020, 1.247] | 1.195 | 1.097 [0.850, 1.364] | 10 |
+| javaapi | 80% | 1.363 [1.199, 1.554] | 1.342 | 1.462 [1.207, 1.762] | 20 |
+| javaapi | 90% | 1.696 [1.268, 2.025] | 2.149 | 1.427 [1.071, 1.728] | 10 |
+
+
 ## Confirmatory checks (Holm-corrected)
 
 Each is an equivalence test with a margin fixed in advance. *Confirmed*: shown to lie within the margin. *Not confirmed*: outside it, or too noisy to tell; read the estimate and interval in its section.
@@ -509,7 +601,7 @@ Each is an equivalence test with a margin fixed in advance. *Confirmed*: shown t
 | Model predicts the per-sample cost (chase_d64_16k) | 2.4% | 3e-30 | **Confirmed** |
 | Model predicts the per-sample cost (chase_d64_128k) | 7.6% | 9.8e-10 | **Confirmed** |
 | Model predicts the per-sample cost (chase_d64_262144k) | 2.2% | 2.3e-29 | **Confirmed** |
-| Model predicts the per-sample cost (chase_d4_8192k) | -2.1% | 3.7e-24 | **Confirmed** |
+| Model predicts the per-sample cost (chase_d4_8192k) | -2.1% | 3.8e-24 | **Confirmed** |
 | Model predicts the per-sample cost (chase_d64_8192k) | 1.1% | 3.5e-28 | **Confirmed** |
 | No blind spot: bcc at 4999 Hz | 0.2% | 8.6e-59 | **Confirmed** |
 | No blind spot: bpftrace at 4999 Hz | 0.1% | 4.6e-56 | **Confirmed** |
