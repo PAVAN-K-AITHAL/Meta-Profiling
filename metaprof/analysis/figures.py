@@ -97,7 +97,7 @@ def services(r, ax):
     ax.axhline(0, color=GREY, lw=0.6)
     ax.set(ylabel="Throughput loss (%)", xticks=range(len(SERVICES)))
     ax.set_xticklabels(SERVICES)
-    ax.legend(fontsize=7, ncols=2)
+    ax.legend(fontsize=7, ncol=2)
 
 
 def draw(r):
