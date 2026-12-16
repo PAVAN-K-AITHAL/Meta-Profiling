@@ -15,7 +15,7 @@
 | `uncore` | 1 | 40 | 360 | 0 | 0 |
 | `heldout` | 1 | 100 | 500 | 0 | 0 |
 | `services` | 1 | 300 | 1800 | 0 | 0 |
-| `replicate` | 1 | 10 | 70 | 0 | 0 |
+| `replicate` | 16 | 160 | 1120 | 0 | 0 |
 | `freqmode` | 1 | 20 | 180 | 0 | 0 |
 | `gaps` | 1 | 30 | 190 | 11 | 1 |
 | `loadcurve` | 1 | 150 | 450 | 0 | 0 |
@@ -83,8 +83,6 @@ Invalid attempts by reason (all are kept in the CSVs):
 - `selfsample`: 1 x sample count is 0.70x the expected
 - `selfsample`: 1 x sample count is 0.78x the expected
 
-**Intervals below are within-boot only** (most boots in any experiment: 1; 5 are needed). Run `scripts/reboot_campaign.sh`.
-
 
 ## 1. Placebo: what does "no difference" look like?
 
@@ -107,7 +105,7 @@ Two unprofiled runs per group, compared as if one were profiled. The interval sh
 | `services` | nginx throughput | 0.005% | [-0.143%, 0.153%] | yes | 0.349% | 20 |
 | `services` | postgres throughput | 0.046% | [-0.089%, 0.196%] | yes | 0.337% | 20 |
 | `services` | redis throughput | -0.045% | [-0.173%, 0.088%] | yes | 0.303% | 20 |
-| `replicate` | slowdown | 0.000% | [-0.005%, 0.006%] | yes | 0.009% | 10 |
+| `replicate` | slowdown | 0.001% | [-0.000%, 0.002%] | yes | 0.007% | 160 |
 | `freqmode` | slowdown | -0.002% | [-0.006%, 0.001%] | yes | 0.007% | 20 |
 | `gaps` | slowdown | 0.015% | [-0.005%, 0.037%] | yes | 0.060% | 30 |
 
@@ -134,14 +132,14 @@ Tracing itself changes the slowdown by 1.349%.
 
 | Workload | Period | Slowdown by clock | by counters | Difference |
 |---|---|---|---|---|
-| chase_d4_1024k | c20M | 0.08% [0.06%, 0.11%] | 0.09% | -0.006% |
+| chase_d4_1024k | c20M | 0.08% [0.06%, 0.11%] | 0.09% | -0.005% |
 | chase_d4_1024k | c2M | 0.85% [0.81%, 0.88%] | 0.86% | -0.012% |
 | chase_d4_1024k | c1M | 1.58% [1.55%, 1.61%] | 1.58% | -0.001% |
-| chase_d4_1024k | c500K | 3.02% [2.99%, 3.05%] | 3.01% | 0.011% |
-| chase_d4_1024k | c100K | 11.52% [11.49%, 11.56%] | 11.44% | 0.082% |
-| chase_d64_1024k | c20M | 0.11% [0.08%, 0.14%] | 0.12% | -0.015% |
-| chase_d64_1024k | c500K | 4.26% [4.24%, 4.29%] | 4.29% | -0.024% |
-| chase_d64_1024k | c100K | 16.59% [16.55%, 16.62%] | 16.54% | 0.049% |
+| chase_d4_1024k | c500K | 3.02% [2.99%, 3.05%] | 3.01% | 0.006% |
+| chase_d4_1024k | c100K | 11.52% [11.49%, 11.56%] | 11.42% | 0.108% |
+| chase_d64_1024k | c20M | 0.11% [0.08%, 0.14%] | 0.12% | -0.014% |
+| chase_d64_1024k | c500K | 4.26% [4.24%, 4.29%] | 4.29% | -0.023% |
+| chase_d64_1024k | c100K | 16.59% [16.55%, 16.62%] | 16.45% | 0.133% |
 
 - Slowdown caused by the ruler alone (chase_d4_1024k): -0.00% [-0.03%, 0.02%]
 - Slowdown caused by the ruler alone (chase_d64_1024k): 0.00% [-0.03%, 0.03%]
@@ -187,7 +185,7 @@ Tracing itself changes the slowdown by 1.349%.
 | c5K | 221,579 | 99.72% [99.61%, 99.78%] | 95.25% [95.14%, 95.32%] | 97.32% | 94.25% | 1.44% | 4,551 | 4,456 |
 | c7.5K | 175,204 | 80.33% [80.27%, 80.38%] | 75.63% [75.57%, 75.68%] | 77.37% | 19.33% | 1.13% | 4,585 | 4,458 |
 | c10K | 144,856 | 67.14% [67.09%, 67.19%] | 62.89% [62.84%, 62.94%] | 64.33% | 11.48% | 0.93% | 4,633 | 4,463 |
-| c20K | 85,537 | 41.89% [41.80%, 41.96%] | 38.81% [38.73%, 38.88%] | 38.86% | 5.04% | 0.55% | 5,013 | 4,494 |
+| c20K | 85,537 | 41.89% [41.80%, 41.96%] | 38.81% [38.73%, 38.88%] | 38.85% | 5.04% | 0.55% | 5,013 | 4,494 |
 | c50K | 38,408 | 20.13% [20.11%, 20.16%] | 18.14% [18.12%, 18.17%] | 18.44% | 2.44% | 0.25% | 5,346 | 4,550 |
 | c100K | 20,008 | 11.42% [11.38%, 11.46%] | 9.83% [9.79%, 9.86%] | 10.26% | 1.77% | 0.16% | 5,575 | 4,714 |
 | c200K | 10,214 | 6.81% [6.78%, 6.83%] | 5.57% [5.55%, 5.60%] | 5.66% | 1.31% | 0.09% | 6,312 | 5,121 |
@@ -237,7 +235,7 @@ Tracing itself changes the slowdown by 1.349%.
 | c10K | 144,237 | 66.39% [66.34%, 66.44%] | 62.72% [62.67%, 62.76%] | 63.62% | 9.90% | 0.96% | 4,584 | 4,526 |
 | c20K | 85,308 | 40.15% [40.11%, 40.19%] | 37.56% [37.53%, 37.59%] | 37.97% | 4.16% | 0.63% | 4,665 | 4,559 |
 | c50K | 38,351 | 19.13% [19.10%, 19.15%] | 17.77% [17.75%, 17.78%] | 17.54% | 1.66% | 0.30% | 5,077 | 4,630 |
-| c100K | 20,012 | 10.37% [10.33%, 10.40%] | 9.53% [9.52%, 9.55%] | 9.51% | 0.93% | 0.18% | 5,286 | 4,692 |
+| c100K | 20,012 | 10.37% [10.33%, 10.40%] | 9.53% [9.52%, 9.55%] | 9.52% | 0.93% | 0.18% | 5,286 | 4,692 |
 | c200K | 10,225 | 5.60% [5.57%, 5.62%] | 5.04% [5.02%, 5.05%] | 5.16% | 0.59% | 0.10% | 5,415 | 4,905 |
 | c500K | 4,140 | 2.91% [2.87%, 2.95%] | 2.51% [2.50%, 2.53%] | 2.31% | 0.41% | 0.04% | 6,692 | 6,030 |
 | c1M | 2,081 | 1.62% [1.59%, 1.66%] | 1.38% [1.37%, 1.40%] | 1.24% | 0.24% | 0.00% | 7,230 | 6,703 |
@@ -326,7 +324,7 @@ Per-sample cost does depend on the working set: a program that evicts the handle
 | chase_d4_16k (fitted) | 9.48% [9.45%, 9.50%] | 9,118 | 9,122 | -0.05% [-0.24%, 0.16%] | -11.37% [-11.54%, -11.18%] | 0.82% |
 | chase_d4_262144k (fitted) | 10.38% [10.34%, 10.42%] | 9,980 | 9,969 | 0.11% [-0.15%, 0.40%] | -2.98% [-3.24%, -2.71%] | 0.94% |
 | chase_d4_8192k | 11.35% [11.30%, 11.40%] | 10,540 | 10,767 | -2.11% [-2.34%, -1.89%] | 2.46% [2.22%, 2.69%] | 1.45% |
-| chase_d64_1024k (fitted) | 16.41% [16.39%, 16.44%] | 16,282 | 16,445 | -0.99% [-1.17%, -0.79%] | 0.00% [-0.18%, 0.20%] | 2.01% |
+| chase_d64_1024k (fitted) | 16.41% [16.39%, 16.44%] | 16,282 | 16,444 | -0.99% [-1.17%, -0.79%] | 0.00% [-0.18%, 0.20%] | 2.01% |
 | chase_d64_128k | 17.10% [16.58%, 17.68%] | 16,039 | 14,902 | 7.63% [7.27%, 8.10%] | -1.49% [-1.83%, -1.06%] | 3.04% |
 | chase_d64_16k | 14.61% [14.58%, 14.64%] | 15,138 | 14,789 | 2.36% [2.26%, 2.47%] | -7.03% [-7.12%, -6.93%] | 1.03% |
 | chase_d64_262144k | 15.51% [15.48%, 15.54%] | 15,987 | 15,636 | 2.24% [2.12%, 2.37%] | -1.81% [-1.93%, -1.70%] | 1.26% |
@@ -499,18 +497,29 @@ Prediction error, weighted by size: **4.5%** (total error / total CPU taken). Me
 
 | Workload | Config | Boot variant | Boots | Slowdown | k | x |
 |---|---|---|---|---|---|---|
-| chase_d4_1024k | attach | default | 1 | 0.00% [-0.00%, 0.00%] | n/a | n/a |
-| chase_d4_1024k | c100K | default | 1 | 11.35% [11.30%, 11.40%] | 5,514 | 4,714 |
-| chase_d4_1024k | c100K_off | default | 1 | 8.69% [8.66%, 8.71%] | 5,237 | 2,237 |
-| chase_d4_1024k | c20M | default | 1 | 0.09% [0.08%, 0.09%] | 7,199 | 5,953 |
-| chase_d4_1024k | c500K | default | 1 | 3.01% [2.99%, 3.04%] | 6,749 | 5,343 |
-| chase_d64_1024k | attach | default | 1 | -0.00% [-0.01%, 0.00%] | n/a | n/a |
-| chase_d64_1024k | c100K | default | 1 | 16.39% [16.34%, 16.45%] | 5,550 | 10,714 |
-| chase_d64_1024k | c100K_off | default | 1 | 8.72% [8.70%, 8.74%] | 5,260 | 2,241 |
-| chase_d64_1024k | c20M | default | 1 | 0.12% [0.12%, 0.13%] | 7,516 | 12,367 |
-| chase_d64_1024k | c500K | default | 1 | 4.29% [4.26%, 4.32%] | 6,760 | 11,684 |
+| chase_d4_1024k | attach | default | 9 | 0.00% [-0.00%, 0.00%] | n/a | n/a |
+| chase_d4_1024k | attach | ghes-off | 7 | 0.00% [-0.00%, 0.01%] | n/a | n/a |
+| chase_d4_1024k | c100K | default | 9 | 11.38% [11.33%, 11.43%] | 5,545 | 4,703 |
+| chase_d4_1024k | c100K | ghes-off | 7 | 8.05% [8.01%, 8.15%] | 2,462 | 4,651 |
+| chase_d4_1024k | c100K_off | default | 9 | 8.69% [8.66%, 8.72%] | 5,234 | 2,246 |
+| chase_d4_1024k | c100K_off | ghes-off | 7 | 5.37% [5.36%, 5.38%] | 2,180 | 2,231 |
+| chase_d4_1024k | c20M | default | 9 | 0.09% [0.08%, 0.09%] | 7,436 | 5,977 |
+| chase_d4_1024k | c20M | ghes-off | 7 | 0.06% [0.06%, 0.06%] | 3,275 | 5,930 |
+| chase_d4_1024k | c500K | default | 9 | 3.02% [2.99%, 3.04%] | 6,813 | 5,362 |
+| chase_d4_1024k | c500K | ghes-off | 7 | 2.01% [2.00%, 2.01%] | 2,668 | 5,251 |
+| chase_d64_1024k | attach | default | 9 | 0.00% [-0.00%, 0.00%] | n/a | n/a |
+| chase_d64_1024k | attach | ghes-off | 7 | 0.00% [-0.00%, 0.00%] | n/a | n/a |
+| chase_d64_1024k | c100K | default | 9 | 16.41% [16.36%, 16.46%] | 5,574 | 10,702 |
+| chase_d64_1024k | c100K | ghes-off | 7 | 13.26% [13.23%, 13.28%] | 2,487 | 10,653 |
+| chase_d64_1024k | c100K_off | default | 9 | 8.71% [8.67%, 8.77%] | 5,232 | 2,247 |
+| chase_d64_1024k | c100K_off | ghes-off | 7 | 5.37% [5.36%, 5.39%] | 2,185 | 2,235 |
+| chase_d64_1024k | c20M | default | 9 | 0.12% [0.12%, 0.12%] | 7,356 | 12,342 |
+| chase_d64_1024k | c20M | ghes-off | 7 | 0.10% [0.09%, 0.10%] | 3,436 | 12,293 |
+| chase_d64_1024k | c500K | default | 9 | 4.29% [4.27%, 4.31%] | 6,824 | 11,643 |
+| chase_d64_1024k | c500K | ghes-off | 7 | 3.29% [3.28%, 3.31%] | 2,696 | 11,530 |
 
-Cost of an attached profiler that never samples: -0.00% [-0.00%, 0.00%].
+Between-boot SD of the slowdown at c100K: 0.077%; within-boot: 0.055%.
+Cost of an attached profiler that never samples: 0.00% [-0.00%, 0.00%].
 
 ## 14. The fixed cost of perf's frequency mode (exploratory)
 
@@ -544,7 +553,7 @@ Every profiled window records when its samples ran: from the first to the last (
 | Run | Pattern | Runs | Sample ratio (median) | Span / enabled time | Longest gap (s) | Gap starts at |
 |---|---|---|---|---|---|---|
 | **rejected** | late start or early end | 11 | 0.34 | 43% | 0.000 | 0% |
-| valid | ran throughout | 259 | 1.00 | 100% | 0.000 | 10% |
+| valid | ran throughout | 859 | 1.00 | 100% | 0.000 | 10% |
 
 Rejected share by period: c10K 17.1%, c5K 11.8%, c7.5K 3.2%
 
@@ -588,14 +597,14 @@ Each is an equivalence test with a margin fixed in advance. *Confirmed*: shown t
 | Check | Estimate | p | Verdict |
 |---|---|---|---|
 | Handler time rises one-for-one with uncounted time (slope 1 +/- 0.1) | slope 1.006 | 1.3e-34 | **Confirmed** |
-| Clock = counters (chase_d4_1024k, c20M) | differ by -0.006% | 3.1e-20 | **Confirmed** |
+| Clock = counters (chase_d4_1024k, c20M) | differ by -0.005% | 1.7e-19 | **Confirmed** |
 | Clock = counters (chase_d4_1024k, c2M) | differ by -0.012% | 6.7e-17 | **Confirmed** |
 | Clock = counters (chase_d4_1024k, c1M) | differ by -0.001% | 9.2e-19 | **Confirmed** |
-| Clock = counters (chase_d4_1024k, c500K) | differ by 0.011% | 2.1e-21 | **Confirmed** |
-| Clock = counters (chase_d4_1024k, c100K) | differ by 0.082% | 7.9e-24 | **Confirmed** |
-| Clock = counters (chase_d64_1024k, c20M) | differ by -0.015% | 1.9e-19 | **Confirmed** |
-| Clock = counters (chase_d64_1024k, c500K) | differ by -0.024% | 1.3e-09 | **Confirmed** |
-| Clock = counters (chase_d64_1024k, c100K) | differ by 0.049% | 6.5e-13 | **Confirmed** |
+| Clock = counters (chase_d4_1024k, c500K) | differ by 0.006% | 5.6e-21 | **Confirmed** |
+| Clock = counters (chase_d4_1024k, c100K) | differ by 0.108% | 8.5e-22 | **Confirmed** |
+| Clock = counters (chase_d64_1024k, c20M) | differ by -0.014% | 6.2e-19 | **Confirmed** |
+| Clock = counters (chase_d64_1024k, c500K) | differ by -0.023% | 2.3e-23 | **Confirmed** |
+| Clock = counters (chase_d64_1024k, c100K) | differ by 0.133% | 1e-19 | **Confirmed** |
 | The ruler costs nothing (chase_d4_1024k) | -0.001% | 4.6e-20 | **Confirmed** |
 | The ruler costs nothing (chase_d64_1024k) | 0.001% | 2.5e-18 | **Confirmed** |
 | Model predicts the per-sample cost (chase_d64_16k) | 2.4% | 3e-30 | **Confirmed** |

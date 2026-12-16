@@ -421,3 +421,93 @@ failed to solve: alpine:3.20: failed to resolve source metadata for docker.io/li
 [2026-12-15 06:14:25] loadcurve: block 8/10 done
 [2026-12-15 06:28:36] loadcurve: block 9/10 done
 [2026-12-15 06:42:46] loadcurve: block 10/10 done
+[2026-12-15 21:40:17] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 21:41:53] replicate: block 1/5 done
+[2026-12-15 21:43:29] replicate: block 2/5 done
+[2026-12-15 21:45:04] replicate: block 3/5 done
+[2026-12-15 21:46:40] replicate: block 4/5 done
+[2026-12-15 21:48:16] replicate: block 5/5 done
+[2026-12-15 21:53:31] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 21:55:07] replicate: block 1/5 done
+[2026-12-15 21:56:43] replicate: block 2/5 done
+[2026-12-15 21:58:19] replicate: block 3/5 done
+[2026-12-15 21:59:55] replicate: block 4/5 done
+[2026-12-15 22:01:31] replicate: block 5/5 done
+[2026-12-15 22:06:35] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 22:08:12] replicate: block 1/5 done
+[2026-12-15 22:09:48] replicate: block 2/5 done
+[2026-12-15 22:11:24] replicate: block 3/5 done
+[2026-12-15 22:13:00] replicate: block 4/5 done
+[2026-12-15 22:14:35] replicate: block 5/5 done
+[2026-12-15 22:19:40] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 22:21:17] replicate: block 1/5 done
+[2026-12-15 22:22:53] replicate: block 2/5 done
+[2026-12-15 22:24:28] replicate: block 3/5 done
+[2026-12-15 22:26:04] replicate: block 4/5 done
+[2026-12-15 22:27:40] replicate: block 5/5 done
+[2026-12-15 22:32:45] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 22:34:22] replicate: block 1/5 done
+[2026-12-15 22:35:57] replicate: block 2/5 done
+[2026-12-15 22:37:33] replicate: block 3/5 done
+[2026-12-15 22:39:09] replicate: block 4/5 done
+[2026-12-15 22:40:45] replicate: block 5/5 done
+[2026-12-15 22:45:51] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 22:47:28] replicate: block 1/5 done
+[2026-12-15 22:49:04] replicate: block 2/5 done
+[2026-12-15 22:50:40] replicate: block 3/5 done
+[2026-12-15 22:52:16] replicate: block 4/5 done
+[2026-12-15 22:53:52] replicate: block 5/5 done
+[2026-12-15 22:58:59] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 23:00:35] replicate: block 1/5 done
+[2026-12-15 23:02:11] replicate: block 2/5 done
+[2026-12-15 23:03:47] replicate: block 3/5 done
+[2026-12-15 23:05:23] replicate: block 4/5 done
+[2026-12-15 23:06:59] replicate: block 5/5 done
+[2026-12-15 23:12:06] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 23:13:42] replicate: block 1/5 done
+[2026-12-15 23:15:18] replicate: block 2/5 done
+[2026-12-15 23:16:54] replicate: block 3/5 done
+[2026-12-15 23:18:30] replicate: block 4/5 done
+[2026-12-15 23:20:06] replicate: block 5/5 done
+[2026-12-15 23:25:13] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 23:26:50] replicate: block 1/5 done
+[2026-12-15 23:28:26] replicate: block 2/5 done
+[2026-12-15 23:30:02] replicate: block 3/5 done
+[2026-12-15 23:31:38] replicate: block 4/5 done
+[2026-12-15 23:33:13] replicate: block 5/5 done
+[2026-12-15 23:38:21] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 23:39:57] replicate: block 1/5 done
+[2026-12-15 23:41:33] replicate: block 2/5 done
+[2026-12-15 23:43:09] replicate: block 3/5 done
+[2026-12-15 23:44:45] replicate: block 4/5 done
+[2026-12-15 23:46:21] replicate: block 5/5 done
+[2026-12-15 23:51:29] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-15 23:53:05] replicate: block 1/5 done
+[2026-12-15 23:54:41] replicate: block 2/5 done
+[2026-12-15 23:56:17] replicate: block 3/5 done
+[2026-12-15 23:57:53] replicate: block 4/5 done
+[2026-12-15 23:59:29] replicate: block 5/5 done
+[2026-12-16 00:04:35] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-16 00:06:11] replicate: block 1/5 done
+[2026-12-16 00:07:47] replicate: block 2/5 done
+[2026-12-16 00:09:23] replicate: block 3/5 done
+[2026-12-16 00:10:59] replicate: block 4/5 done
+[2026-12-16 00:12:35] replicate: block 5/5 done
+[2026-12-16 00:17:41] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-16 00:19:17] replicate: block 1/5 done
+[2026-12-16 00:20:53] replicate: block 2/5 done
+[2026-12-16 00:22:29] replicate: block 3/5 done
+[2026-12-16 00:24:05] replicate: block 4/5 done
+[2026-12-16 00:25:41] replicate: block 5/5 done
+[2026-12-16 00:30:50] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-16 00:32:26] replicate: block 1/5 done
+[2026-12-16 00:34:02] replicate: block 2/5 done
+[2026-12-16 00:35:38] replicate: block 3/5 done
+[2026-12-16 00:37:14] replicate: block 4/5 done
+[2026-12-16 00:38:50] replicate: block 5/5 done
+[2026-12-16 00:43:58] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-16 00:45:34] replicate: block 1/5 done
+[2026-12-16 00:47:10] replicate: block 2/5 done
+[2026-12-16 00:48:46] replicate: block 3/5 done
+[2026-12-16 00:50:22] replicate: block 4/5 done
+[2026-12-16 00:51:57] replicate: block 5/5 done
