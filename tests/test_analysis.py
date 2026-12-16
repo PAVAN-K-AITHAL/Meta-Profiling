@@ -84,7 +84,10 @@ class EndToEnd(unittest.TestCase):
             cls.s = runner.Session("sim-test", cls.cfg, simulated=True)
             cls.backend = simulate.SimBackend(cls.cfg, cls.s)
             for e in experiments.find(["all"]):
-                runner.run(e, cls.s, cls.backend, blocks=6)
+                if e.name in ("mitigations", "tick"):  # several kinds of boot
+                    runner.simulate(e, cls.s, cls.backend, blocks=3)
+                else:
+                    runner.run(e, cls.s, cls.backend, blocks=6)
             cls.r = Report(cls.s.dir)
             cls.r.build()
         cls.text = (cls.s.dir / "report.md").read_text(encoding="utf-8")
@@ -96,7 +99,9 @@ class EndToEnd(unittest.TestCase):
     def test_every_section_has_data(self):
         self.assertNotIn("Not run yet", self.text)
         self.assertIn("SIMULATED DATA", self.text)
-        self.assertEqual(len(list((self.s.dir / "figures").glob("*.pdf"))), 5)
+        # every figure but `ghes`, which needs boots with GHES off; PDF and PNG
+        for kind in ("pdf", "png"):
+            self.assertEqual(len(list((self.s.dir / "figures").glob(f"*.{kind}"))), 14)
 
     def test_model_recovers_the_truth(self):
         m = json.loads((self.s.dir / "model.json").read_text())

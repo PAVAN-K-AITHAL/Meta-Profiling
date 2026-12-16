@@ -23,6 +23,8 @@ COVARIATES = {"L1-dcache-load-misses": "l1d_misses",   # L1D lines replaced
               "branch-misses": "branch_misses"}
 EXTRA_EVENTS = list(COVARIATES)
 TOOL_EVENTS = ["cycles", "instructions", "task-clock"]
+# Software events: counted by the kernel, so they take no hardware counter.
+SWITCH_EVENTS = {"context-switches": "ctx_switches", "cpu-migrations": "migrations"}
 
 
 class RulerError(Exception):
@@ -106,6 +108,12 @@ def cpu_ruler(cpu, extras, seconds, ruler_cpu, command=None):
 def covariates(counts):
     """{column: count} for the covariate events present in a ruler's counts."""
     return {col: counts[ev] for ev, col in COVARIATES.items() if ev in counts}
+
+
+def switches(counts):
+    """{column: events per second, over all the counted CPUs}, if they were counted."""
+    return {col: counts[ev] / (counts["window_ns"] / 1e9)
+            for ev, col in SWITCH_EVENTS.items() if ev in counts}
 
 
 def pid_ruler(pid, seconds, ruler_cpu):

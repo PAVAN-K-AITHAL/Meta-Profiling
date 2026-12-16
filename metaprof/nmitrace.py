@@ -5,7 +5,7 @@ clock, so it keeps working while the PMU is off: this is the direct test of
 the claim that uncounted cycles are time inside perf's handler.
 
 Two more numbers help explain the kernel cycles that *are* counted: time in
-other NMI handlers (firmware, backtrace...), and how often the handler
+other NMI handlers (GHES error polling, backtrace...), and how often the handler
 deferred work to an irq_work interrupt.
 """
 import os
@@ -31,11 +31,16 @@ def parse(text):
             "irq_work_per_nmi": text.count(" irq_work_entry: ") / len(perf)}
 
 
+def tracefs():
+    """Where tracefs offers nmi:nmi_handler, or None."""
+    return next((p for p in ("/sys/kernel/tracing", "/sys/kernel/debug/tracing")
+                 if os.path.exists(f"{p}/{EVENTS[0]}")), None)
+
+
 class NmiTrace:
     def __init__(self, cpu):
         self.cpu = int(cpu)
-        self.root = next((p for p in ("/sys/kernel/tracing", "/sys/kernel/debug/tracing")
-                          if os.path.exists(f"{p}/{EVENTS[0]}")), None)
+        self.root = tracefs()
         if not self.root:
             raise RuntimeError("tracepoint nmi:nmi_handler not found (is tracefs mounted?)")
         self.events = [e for e in EVENTS if os.path.exists(f"{self.root}/{e}")]

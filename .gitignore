@@ -5,6 +5,7 @@ __pycache__/
 
 # Built workload binaries
 workloads/synth
+workloads/fp/
 
 # Profiler output (large, and reproducible)
 perf.data*

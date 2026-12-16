@@ -110,7 +110,7 @@ tail results/main/campaign.log
 
 **If it stops itself** ("campaign stopped: a run failed" in `campaign.log`), it has already switched everything back. Read the log, fix the cause, and start again with the number of boots still wanted; the boots already done are kept.
 
-**To cancel**: `sudo scripts/reboot_campaign.sh stop`. If it then says "This boot still runs with ghes or mitigations off", reboot once.
+**To cancel**: `sudo scripts/reboot_campaign.sh stop`. If it then says "This boot still runs with changed kernel options", reboot once.
 
 **When it ends**, the machine is back to its normal boot. Check that `cat /proc/cmdline` contains neither `ghes.disable=1` nor `mitigations=off`.
 
@@ -140,10 +140,156 @@ That completes machine 1.
 
 | Message | Cause and fix |
 |---|---|
-| `This boot is 'ghes-off': only replicate may run in it` | A campaign boot. Let the campaign finish, or `stop` it and reboot |
+| `This boot is 'ghes-off': none of the chosen experiments may run in it` | A campaign boot. Let the campaign finish, or `stop` it and reboot |
 | `docker compose build ...` in the log, then `using the images already built` | The registry was unreachable; the run went on with step 2's images. Nothing to do |
 | `docker compose ...` fails and no images exist | Repeat step 2 with internet access, then run step 3's command again |
 | `multiplexed` | Something else holds a hardware counter (another profiler, the watchdog). Run `harden` again |
 | `only N of M req/s reached without a profiler` (in `loadcurve`, at 90%) | The service could not keep up with 90% of its capacity in that run; it is retried. If every attempt fails, report it: 90% is then above the service's real capacity |
 | `CPUs [...] are not isolated` after a reboot | The kernel command line lost `isolcpus`: `sudo scripts/isolate.sh`, reboot |
 | The machine does not come back during the campaign | Power-cycle it; the campaign counts the crashed boot as used and continues. If it keeps failing, `stop` from a normal boot |
+
+---
+
+# Addendum: the remaining experiments
+
+Everything above is done. This part runs the five experiments of [ANALYSIS_PLAN_ADDENDUM.md](ANALYSIS_PLAN_ADDENDUM.md): about **3.5 hours on a normal boot, then about 4.5 hours of unattended reboots**. All data go into a new session, `addendum`. Nothing writes to `results/main`.
+
+| Step | What | Boot kind | Blocks | Time | Attended? |
+|---|---|---|---|---|---|
+| A1 | Update, tag the plan, build the programs | normal | | 30 min | yes |
+| A2 | `heldout_fp`, `gaps`, `scope` | normal | 20, 10, 10 | 3.3 h (53 min, 24 min, 2 h) | no |
+| A3 | Analyse, check, push | normal | | 15 min | yes |
+| A4 | Campaign: `mitigations` and `tick` | 4 kinds, 5 boots each | 5 per boot | about 4.5 h | no, the machine is unusable |
+| A5 | Final analysis and push | normal | | 15 min | yes |
+
+This order needs the fewest reboots: everything that can run on one boot does, and one campaign serves both per-boot experiments. Run times are upper limits; the campaign's assumes the 5 minutes per reboot of the last one.
+
+## A1. Update, tag, build
+
+```bash
+git pull
+git status --short            # must be empty, or every row is marked as run with changed code
+cat /proc/cmdline             # no ghes.disable=1, mitigations=off or nohz_full
+
+# Before any measurement: fix the plan. -a records who and when
+git tag -a analysis-plan-v1.1 -m "Addendum: mitigations, scope, tick, heldout_fp, gaps diagnostics"
+git push origin analysis-plan-v1.1
+
+# Programs with frame pointers: downloads pinned sources, 5-15 min. WITHOUT sudo
+bash scripts/build_fp.sh
+
+# The load generator changed (it now reports the spread of latency)
+export SERVICE_CPUS=1-2 LOADGEN_CPUS=9-13
+sudo -E docker compose -f services/docker-compose.yml build
+
+sudo python3 -m metaprof harden
+sudo python3 -m metaprof doctor
+```
+
+`doctor` has a new list, "For the addendum's experiments". `absent` is not an error: that part is skipped, and the report says why. Check these:
+
+| Line | If `absent` |
+|---|---|
+| `heldout_fp  frame-pointer builds` | Run `bash scripts/build_fp.sh`. Its logs are in `workloads/fp/*.log` |
+| `tick  tick functions traceable` | Usually one was inlined by the compiler. `tick` still runs. If both are missing, look for the names with `sudo grep -e 'perf.*tick' -e 'perf.*freq' /sys/kernel/tracing/available_filter_functions` and put them in `[tick]` in `config/testbed.toml`, then commit |
+| `tick  CONFIG_HZ readable` | Note the value by hand: `grep CONFIG_HZ= /boot/config-$(uname -r)` |
+| `tick  CONFIG_NO_HZ_FULL` | Leave `--nohz-full` out in step A4 |
+| `mitigations  tracepoint nmi:nmi_handler` | The traced runs are skipped, the rest still works |
+
+## A2. Experiments on the normal boot
+
+```bash
+sudo bash -c 'nohup python3 -m metaprof run heldout_fp gaps scope --session addendum \
+     > results/addendum-console.log 2>&1 &'
+tail -f results/addendum/run.log
+```
+
+If it stops, run the same command again: it continues from the last finished group. `invalid: gaps ...` lines are expected.
+
+| Experiment | Purpose |
+|---|---|
+| `heldout_fp` | Tests the cost per stack frame on real programs. The only confirmatory checks of the addendum |
+| `gaps` | What the kernel and perf report when sampling stops silently |
+| `scope` | Whether context switches explain why services lose more than predicted |
+
+## A3. Analyse, check, push
+
+```bash
+sudo chown -R $USER results
+python3 -m metaprof analyze addendum --model main     # the model comes from main, which is only read
+python3 scripts/recompute.py results/addendum         # the raw data, checked by independent code
+git add results/addendum results/addendum-console.log
+git commit -m "Add addendum results (heldout_fp, gaps, scope)"
+git push
+```
+
+`--model main` is needed every time: this session has no `rate` and `depth` of its own to fit a model on.
+
+In the output of `recompute.py`, lines that start with `!` are valid rows that break a rule. There should be none.
+
+## A4. Reboot campaign
+
+**First decide about `--mitigations-off`.** Those boots have no protection against Meltdown, Spectre and similar attacks. Use them only if nobody else can run code on the machine.
+
+```bash
+# Recommended: 5 boots each of as shipped, GHES off, mitigations off, nohz_full
+sudo scripts/reboot_campaign.sh start 20 addendum --ghes-off --mitigations-off --nohz-full \
+     --run=mitigations,tick
+
+# If mitigations must stay on
+sudo scripts/reboot_campaign.sh start 15 addendum --ghes-off --nohz-full --run=mitigations,tick
+```
+
+Five boots per kind is the minimum for intervals that cover reboots. With time to spare, use 28 boots (7 per kind).
+
+| Boot kind | Runs | Time per boot, with the reboot |
+|---|---|---|
+| as shipped | `mitigations`, `tick` | 20 min |
+| `--ghes-off`, `--mitigations-off` | `mitigations` | 12 min |
+| `--nohz-full` | `tick` | 13 min |
+
+Every boot now checks that it really is the planned kind. If not, the campaign stops, switches everything back, and writes `this boot should be '...' but is '...'` to `results/addendum/campaign.log`. The usual cause is a kernel option that another file in `/etc/default/grub.d` overrides.
+
+`status` and `stop` work as in step 5. Afterwards, `cat /proc/cmdline` must contain none of `ghes.disable=1`, `mitigations=off` and `nohz_full`.
+
+**Optional: more boots for `replicate` with mitigations off**, into `main`, as first planned in step 5 (21 boots, about 4.5 h). `mitigations` covers the same question, so do this only if the paper needs it in `replicate`:
+
+```bash
+sudo scripts/reboot_campaign.sh start 21 main --ghes-off --mitigations-off
+```
+
+## A5. Final analysis
+
+```bash
+sudo chown -R $USER results
+python3 -m metaprof analyze addendum --model main
+python3 scripts/recompute.py results/addendum
+git add results/addendum && git commit -m "Add addendum campaign results" && git push
+```
+
+## How to read the report
+
+`results/addendum/report.md`:
+
+| Section | What to look at | What it means |
+|---|---|---|
+| Data quality | Boots per experiment | `mitigations`: 15. `tick`: 10. Others: 1 |
+| 15 (`gaps`) | The *Diagnostics* table, rejected against valid | *Warned* and *Limit lowered* must be 0% on a hardened machine. A difference in perf's CPU time or wake-ups points at perf record; also read `kernel.log` in the session folder. No difference: the cause was not found |
+| 17 (`mitigations`) | *Difference from the boots as shipped* | *Change in k* for ghes-off: expect -3,000 to -4,200 cycles. *Change in x* for mitigations-off: what the mitigations cost per sample. An interval that contains 0 means no effect was shown |
+| 18 (`scope`) | *Per task minus per CPU*, then *Closes the gap* | `yes` for `-C`: a cost per context switch explains why services lose more than predicted. `no`: it does not, and the gap stays open |
+| 18 (`scope`) | *Predicted* | Compare with the 4,999 Hz predictions in `results/main`. A clear rise means that the old stack depths were too short ([AUDIT.md](AUDIT.md), A9) |
+| 19 (`tick`) | *Scheduler ticks per second*, row `none`, on nohz-full | Must be near 0. If not, `nohz_full` did not take effect: do not interpret those boots |
+| 19 (`tick`) | *Fixed cost of -F*, against *CPU in outer* | About equal: the fixed cost is the tick's perf work. On nohz-full the cost should stay or grow, not vanish |
+| 20 (`heldout_fp`) | *Relative error* against *Without m* | *Without m* clearly worse: real programs confirm the cost per frame. About equal: their stacks were too short to tell |
+| Confirmatory checks | Four rows | *Not confirmed* is a result too. Do not change the margin |
+
+## If something goes wrong
+
+| Message | Cause and fix |
+|---|---|
+| `skipping everything: no frame-pointer build of ...` | Run `bash scripts/build_fp.sh`, then repeat step A2 |
+| `run without sudo` from `build_fp.sh` | GNU coreutils refuses to be configured as root |
+| `python failed: see ...python.log` | Read the end of that log; usually a missing package. `heldout_fp` needs all three programs |
+| `this boot should be ... but is ...` | See step A4 |
+| `this kernel was built without CONFIG_NO_HZ_FULL` | Leave out `--nohz-full`. The report then covers normal boots only |
+| `needs the target's process ids` | `docker top` found nothing: the service's container is not running |

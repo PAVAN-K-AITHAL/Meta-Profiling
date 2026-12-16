@@ -9,7 +9,8 @@ import math
 
 import numpy as np
 
-from ..experiments import DEEP, EXPERIMENTS, REF, SERVICES
+from ..experiments import ADDENDUM, DEEP, EXPERIMENTS, REF, SERVICES
+from . import addendum
 from . import model as M
 from . import stats as S
 from .data import Session
@@ -22,6 +23,7 @@ MARGIN = {
     "timer": 0.05,        # uncounted share for timer-driven profilers
     "memory": 0.10,       # predicted vs measured cost per sample, relative
     "service": 0.01,      # throughput lost at 99 Hz
+    "heldout_fp": 0.10,   # measured vs predicted CPU taken at 100K, relative (addendum)
 }
 FIT_MAX_PERIOD = 5_000_000  # below ~400 samples/s, per-sample cost is mostly noise
 MODEL_MAX_ERROR = 10.0      # %: the model's decision rule
@@ -38,9 +40,13 @@ def num(v, digits=0):
 
 
 class Report:
-    def __init__(self, path):
+    def __init__(self, path, base=None):
+        """base: another session to take the cost model from. It is only read."""
         self.s = Session(path)
         self.lines, self.checks, self.model, self.fixed = [], [], None, None
+        self.base = Report(base) if base else None
+        skipped = self.s.dir / "skipped.json"
+        self.skipped = json.loads(skipped.read_text()) if skipped.exists() else {}
 
     # -- helpers -------------------------------------------------------------
 
@@ -55,7 +61,10 @@ class Report:
         """Start a section; False (and a note) if its data are missing."""
         self.add("", f"## {title}", "")
         missing = [e for e in experiments if self.s.get(e).empty]
-        if missing:
+        skipped = [(e, c, why) for e in experiments for c, why in self.skipped.get(e, {}).items()]
+        for e, c, why in skipped:
+            self.add(f"*Skipped on this machine: `{e}`{'' if c == '*' else f', `{c}`'}: {why}.*", "")
+        if missing and not any(c == "*" for _, c, _ in skipped):
             self.add(f"*Not run yet: `{'`, `'.join(missing)}`.*")
         return not missing
 
@@ -185,7 +194,7 @@ class Report:
             self.check(f"The ruler costs nothing ({w})", p, pct(d.slowdown.mean(), 3))
             self.add(f"- Slowdown caused by the ruler alone ({w}): {self.ci(d, 'slowdown')}")
 
-    def fit_model(self):
+    def fit_model(self, write=True):
         """Fit on the sweep and the depth experiment; everything else is a test."""
         pts = []
         for exp, sub in (("rate", self.s.get("rate", variant=DEFAULT)),
@@ -196,13 +205,17 @@ class Report:
                 if c <= FIT_MAX_PERIOD:
                     pts.append(dict(program=w, period=c, depth=g.depth.iloc[0], k=g.k.mean(),
                                     x=g.x.mean(), stolen=g.stolen.mean(), exp=exp,
-                                    rates=self.s.rates.get(w, {})))
+                                    rates=self.s.rates.get(w, {}),
+                                    blocks={f"{b}/{n}": (k, x) for b, n, k, x in
+                                            zip(g.boot_id, g.block, g.k, g.x)}))
         if (len({p["program"] for p in pts}) < 3 or len({p["period"] for p in pts}) < 4
                 or len({p["depth"] for p in pts}) < 3):
             return
         ghz = float(self.s.get("rate").ghz.mean())
         self.points = pts
         self.model, self.scores = M.select(pts, ghz)
+        if not write:
+            return
         out = {**self.model.as_dict(), "simulated": self.s.simulated,
                "machine": next(iter(self.s.raw.values())).machine.iloc[0]}
         (self.s.dir / "model.json").write_text(json.dumps(out, indent=1))
@@ -244,7 +257,48 @@ class Report:
                    [[n, f"{a:.1f}%", f"{b:.2f}", f"{w:.1f}%"] for n, (a, b, w) in cv.items()])
         own = cv[M.PROPOSED][0]
         passed = own <= MODEL_MAX_ERROR and all(own < cv[r][0] for r in M.RIVALS if r in cv)
-        self.add(f"Decision rule: **{'met' if passed else 'NOT met'}**.")
+        self.add(f"Decision rule: **{'met' if passed else 'NOT met'}**.", "")
+        self._families()
+        self._uncertainty()
+
+    def _families(self):
+        """Exploratory: the same validation, leaving out whole families of programs."""
+        families = {M.family(p) for p in self.points}
+        programs = {p["program"] for p in self.points}
+        if len(families) < 3 or len(families) == len(programs):
+            return
+        self.add(f"**Leave-one-family-out prediction error (exploratory).** {len(programs)} programs, but "
+                 f"only {len(families)} families: programs that differ only in stack depth run the same loop "
+                 "on the same memory, so above, a program left out still has its twins in the training set. "
+                 "Here the whole family is left out.", "")
+        cv = M.cross_validate(self.points, self.model.ghz, M.family)
+        self.table(["Model", "Mean relative error", "Mean absolute error (points)", "Worst family"],
+                   [[n, f"{a:.1f}%", f"{b:.2f}", f"{w:.1f}%"] for n, (a, b, w) in cv.items()
+                    if n == M.PROPOSED or n in M.RIVALS])
+        self.table(["Family left out", "Cells", "Error", "Cells at depths the others cover", "Their error"],
+                   [[f, n, pct(e, 1), k, pct(i, 1)] for f, n, e, k, i in
+                    M.family_errors(self.points, self.model.ghz)])
+        self.add("If the remaining families all have one stack depth, the cost per frame cannot be "
+                 "estimated from them; the last column leaves out the depths they do not cover.", "")
+
+    def _uncertainty(self):
+        draws = M.bootstrap(self.points, self.model.ghz, self.model.covariate or None)
+        if len(draws) < 50:
+            return
+        self.add(f"**How well the data fix the parameters (exploratory).** {len(draws)} bootstrap samples of "
+                 "blocks, refitted each time with the chosen covariate. h and r0 are searched on a grid, so "
+                 "their intervals are grid points.", "")
+
+        def show(v):
+            return "n/a" if not np.isfinite(v) else f"{v:,.0f}" if abs(v) >= 100 else f"{v:.3g}"
+        lo, hi = np.quantile(draws, [0.025, 0.975], axis=0)
+        self.table(["Parameter", "Estimate", "95% interval"],
+                   [[n, show(getattr(self.model, n)), f"[{show(a)}, {show(b)}]"]
+                    for n, a, b in zip(M.PARAMETERS, lo, hi)])
+        cor = M.correlations(draws)
+        self.add("Correlations between the estimates (h and r0 as logarithms; n/a: never moved). Near "
+                 "+1 or -1, only the combination of two parameters is known, not each one.", "")
+        self.table(["", *M.PARAMETERS], [[n, *(num(v, 2) for v in row)] for n, row in zip(M.PARAMETERS, cor)])
 
     def selfsample(self):
         if not self.section("5. Is the cliff the profiler sampling itself?", "selfsample"):
@@ -345,8 +399,10 @@ class Report:
             self.add(f"- {u}: " + (f"shorter period cheaper at {', '.join(bad)}" if bad
                                    else "cost falls steadily with the period"))
 
-    def _frame_offset(self):
+    def frame_offset(self):
         """Frames perf records beyond synth's DEPTH argument (main, libc...)."""
+        if self.base:
+            return self.base.frame_offset()
         df = self.s.get("stopwatch")
         if df.empty or df.mean_depth.notna().sum() == 0:
             return 3.0
@@ -364,7 +420,7 @@ class Report:
             return
         current = {w.name for w in EXPERIMENTS["heldout"].workloads}
         rows, errs, rel, got_all, old = [], [], [], [], {"err": [], "got": []}
-        off = self._frame_offset()
+        off = self.frame_offset()
         for (w, c), g in df.groupby(["workload", "period"]):
             depth = max(0.0, g.mean_depth.mean() - off)
             pred = self.model.stolen(depth, period=c, rate=self.rate(w))
@@ -402,7 +458,7 @@ class Report:
         if not self.section("12. Real services", "services"):
             return
         df = self.s.get("services")
-        off, rows, queue, power, split = self._frame_offset(), [], [], [], []
+        off, rows, queue, power, split = self.frame_offset(), [], [], [], []
         raw = self.s.raw["services"]
         for svc in SERVICES:
             d = df[df.workload == svc]
@@ -445,7 +501,7 @@ class Report:
                     if cfg == "perf_4999" and not lo.empty:
                         loss = float(np.clip(sat.throughput_loss.mean(), 0, 0.95))
                         queue.append([svc, f"{load}%", self.ci(lo, "lat_mean_ratio", lambda v: num(v, 3)),
-                                      num(M.latency_inflation(loss, int(load) / 100, cpus), 3)])
+                                      *self._queue(svc, load, loss)])
             placebo = d[(d.config == "none2") & (d.load == "sat")].throughput_loss
             power.append([svc, pct(busy, 0) + ("" if not busy < 0.8 else " **(generator-bound?)**"),
                           pct(placebo.std()), num(S.blocks_needed(placebo.std(), MARGIN["service"]))])
@@ -470,20 +526,68 @@ class Report:
             self.table(["Service", "Profiler", "Throughput loss", "Slower service code",
                         "Extra kernel work", "Uncounted", "Predicted", "IPC loss",
                         "Instructions per request"], split)
-        self.add("**From CPU time to latency.** Mean latency at 4,999 Hz, against an M/M/c queue whose "
-                 "capacity shrinks by the measured throughput loss:", "")
-        self.table(["Service", "Load", "Measured ratio", "Predicted ratio"], queue)
+        self.add("**From CPU time to latency.** Mean latency at 4,999 Hz, against queues whose "
+                 "capacity shrinks by the measured throughput loss. " + self.QUEUE_NOTE, "")
+        self.table(["Service", "Load", "Measured ratio", *self.QUEUE_COLUMNS], queue)
         self.add("**Is the test strong enough?** `Busy` is the service CPUs' utilisation at saturation. "
                  "`Blocks` is how many are needed for an 80% chance of confirming < 1% if the true "
                  "cost is 0.", "")
         self.table(["Service", "Busy", "Placebo SD", "Blocks"], power)
 
+    QUEUE_COLUMNS = ("True load", "M/M/c", "Service-time SCV", "M/G/c")
+    QUEUE_NOTE = ("*True load*: the offered rate over the mean saturated throughput of the unprofiled runs. "
+                  "The nominal load divides by one calibration run instead, which can be off. *M/M/c* "
+                  "assumes exponential service times. *M/G/c* is the Allen-Cunneen approximation "
+                  "(exploratory): it uses the squared coefficient of variation (SCV) of the service time, "
+                  "estimated from unprofiled latencies at the lowest load.")
+
+    def true_load(self, svc, load):
+        """Offered rate / mean saturated throughput without a profiler; nominal if unknown."""
+        sat, offered = [], []
+        for e in ("services", "loadcurve"):
+            df = self.s.raw.get(e)
+            if df is None:
+                continue
+            b = df[(df.valid == 1) & (df.workload == svc) & df.config.isin(["none", "none2"])]
+            sat += list(b[b.load == "sat"].rps.dropna())
+            offered += list(b[b.load == str(load)].offered_rps.dropna())
+        return float(np.mean(offered) / np.mean(sat)) if sat and offered else int(load) / 100
+
+    def service_scv(self, svc):
+        """Squared coefficient of variation of the service time, from unprofiled runs at the
+        lowest load, where requests hardly queue. The recorded SD if there is one; older data
+        have only quantiles, from which a lognormal gives it. NaN if there are no such runs."""
+        parts = [df[(df.valid == 1) & (df.workload == svc) & df.config.isin(["none", "none2"])
+                    & (df.load != "sat")]
+                 for e, df in self.s.raw.items() if e in ("services", "loadcurve")]
+        parts = [p for p in parts if len(p)]
+        if not parts:
+            return math.nan
+        low = str(min(int(v) for p in parts for v in p.load))
+        v = []
+        for p in parts:
+            for _, row in p[p.load == low].iterrows():
+                sd = row.get("lat_sd_ms", math.nan)
+                v.append((sd / row.lat_mean_ms) ** 2 if np.isfinite(sd)
+                         else M.lognormal_scv(row.lat_p50_ms, row.lat_p90_ms))
+        return float(np.median(v))
+
+    def _queue(self, svc, load, loss):
+        """Table cells: true load, M/M/c, SCV and M/G/c predictions of the mean-latency ratio."""
+        if not np.isfinite(loss):
+            return ["n/a"] * 4
+        loss, cpus = float(np.clip(loss, 0, 0.95)), SERVICE_CPUS.get(svc, 2)
+        rho, scv = self.true_load(svc, load), self.service_scv(svc)
+        return [pct(rho, 1), num(M.latency_inflation(loss, rho, cpus), 3), num(scv, 2),
+                num(M.latency_inflation(loss, rho, cpus, scv), 3) if np.isfinite(scv) else "n/a"]
+
     def replicate(self):
         if not self.section("13. Across reboots, without mitigations, and without GHES", "replicate"):
             return
         self.add("*default*: as shipped. *mitigations-off*: CPU security mitigations disabled. "
-                 "*ghes-off*: firmware error-source polling disabled (`ghes.disable=1`); on our "
-                 "server it runs on every NMI, adding about 1 us per sample.", "")
+                 "*ghes-off*: the platform GHES NMI handler disabled (`ghes.disable=1`). It polls "
+                 "for hardware errors reported by the platform, and on our server it runs on every "
+                 "NMI, adding 1.5-2 us per sample.", "")
         df, rows = self.s.get("replicate"), []
         for (w, c, v), x in df[df.config != "none2"].groupby(["workload", "config", "variant"]):
             rows.append([w, c, v, x.boot_id.nunique(), self.ci(x, "slowdown"), num(x.k.mean()),
@@ -509,18 +613,7 @@ class Report:
         the cost per sample; scaled to the -F run's sample rate, the remainder is
         the fixed part. -F 10 takes so few samples that it is nearly all fixed.
         """
-        df = self.s.get("freqmode")
-        if df.empty:
-            return {}
-        by = df.pivot_table(index=["gid", "boot_id"], columns="config", values=["stolen", "hz"])
-        out = {}
-        for f, c in self.FREQ_PAIRS + (("perf_10", "c21M"),):
-            if ("stolen", f) in by and ("stolen", c) in by:
-                est = by["stolen", f] - by["stolen", c] * by["hz", f] / by["hz", c]
-                est = est.dropna()
-                if len(est):
-                    out[f] = (est.values, est.index.get_level_values("boot_id"))
-        return out
+        return addendum.beyond(self.s.get("freqmode"), self.FREQ_PAIRS + (("perf_10", "c21M"),))
 
     def _fixed_cost(self):
         est = self._freq_estimates().get("perf_10")
@@ -588,6 +681,7 @@ class Report:
             share = bad.groupby("config").size() / df.groupby("config").size()
             self.add("Rejected share by period: " + ", ".join(
                 f"{c} {pct(v, 1)}" for c, v in share.dropna().sort_values(ascending=False).items()))
+        addendum.diagnostics(self, df)
 
     def loadcurve(self):
         if not self.section("16. Latency across load (exploratory)", "loadcurve"):
@@ -600,16 +694,13 @@ class Report:
         rows = []
         for svc in SERVICES:
             loss = sat[sat.workload == svc].throughput_loss.mean() if not sat.empty else math.nan
-            cpus = SERVICE_CPUS.get(svc, 2)
             for load, g in sorted(df[df.workload == svc].groupby("load"), key=lambda kv: int(kv[0])):
-                pred = (M.latency_inflation(float(np.clip(loss, 0, 0.95)), int(load) / 100, cpus)
-                        if np.isfinite(loss) else math.nan)
                 rows.append([svc, f"{load}%", self.ci(g, "lat_mean_ratio", lambda v: num(v, 3)),
-                             num(pred, 3), self.ci(g, "lat_p99_ratio", lambda v: num(v, 3)), len(g)])
-        self.add("Mean latency at 4,999 Hz over unprofiled, at each load, against the M/M/c queue "
+                             *self._queue(svc, load, loss), self.ci(g, "lat_p99_ratio", lambda v: num(v, 3)), len(g)])
+        self.add("Mean latency at 4,999 Hz over unprofiled, at each load, against the queues "
                  "of section 12 (capacity shrunk by the measured saturation loss). 50% and 80% come "
                  "from `services`, the rest from `loadcurve`.", "")
-        self.table(["Service", "Load", "Mean latency ratio", "M/M/c predicted", "p99 ratio", "Runs"], rows)
+        self.table(["Service", "Load", "Mean latency ratio", *self.QUEUE_COLUMNS, "p99 ratio", "Runs"], rows)
 
     def confirmatory(self):
         self.add("", "## Confirmatory checks (Holm-corrected)", "",
@@ -626,16 +717,30 @@ class Report:
             raise SystemExit(f"no data in {self.s.dir}")
         self.fit_model()
         self.fixed = self._fixed_cost()
+        if self.base:
+            self.base.fit_model(write=False)
+            if not self.base.model:
+                raise SystemExit(f"{self.base.s.dir} has no `rate` and `depth` data to fit the model on")
+            self.model, self.points = self.base.model, self.base.points
+            self.fixed = self.base._fixed_cost() if self.fixed is None else self.fixed
+            self.s.rates = {**self.base.s.rates, **self.s.rates}
         self.add(f"# Report: {self.s.dir.name}", "")
         if self.s.simulated:
             self.add("> **SIMULATED DATA.** For testing the pipeline. Not results.", "")
         follow = [self.freqmode, self.gaps, self.loadcurve]
         if not any(n in self.s.raw for n in ("freqmode", "gaps", "loadcurve")):
             follow = []  # a session without the follow-ups gets no empty sections for them
-        for part in (self.quality, self.placebo, self.blind_spot, self.stopwatch, self.scaling,
-                     self.selfsample, self.depth, self.memory, self.callgraph, self.mechanism,
-                     self.uncore, self.heldout, self.services, self.replicate, *follow,
-                     self.confirmatory):
+        if self.base:
+            self.add("Cost model, frame offset and, unless measured here, the fixed cost of `-F`: from "
+                     f"session `{self.base.s.dir.name}`.", "")
+        core = (self.blind_spot, self.stopwatch, self.scaling, self.selfsample, self.depth, self.memory,
+                self.callgraph, self.mechanism, self.uncore, self.heldout, self.services, self.replicate)
+        if set(self.s.raw) <= {*ADDENDUM, "gaps"}:
+            core = ()  # a session for the addendum alone: no page of empty sections
+            follow = [self.gaps] if "gaps" in self.s.raw else []
+        added = [lambda f=f: f(self) for e, f in addendum.SECTIONS.items()
+                 if e in self.s.raw or e in self.skipped]
+        for part in (self.quality, self.placebo, *core, *follow, *added, self.confirmatory):
             part()
         path = self.s.dir / "report.md"
         path.write_text("\n".join(self.lines) + "\n", encoding="utf-8")

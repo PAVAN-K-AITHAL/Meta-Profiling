@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 WORKLOADS = ROOT / "workloads"
 SERVICES = ROOT / "services"
+FP_BIN = WORKLOADS / "fp" / "bin"  # programs built with frame pointers
 
 
 def load(path=None):

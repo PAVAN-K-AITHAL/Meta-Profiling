@@ -50,6 +50,14 @@ class Service:
         row["cpu_s"] = after - before if "" not in (before, after) else ""
         return row
 
+    def pids(self):
+        """Host ids of the container's processes, for per-task profiling."""
+        out = subprocess.run(["docker", "top", f"metaprof-{self.name}", "-eo", "pid"],
+                             capture_output=True, text=True).stdout.split()[1:]
+        if not out:
+            raise RuntimeError(f"no processes found in metaprof-{self.name}")
+        return [int(p) for p in out]
+
     def capacity(self):
         """Saturated throughput without a profiler; the load levels derive from it."""
         self.load(0, seed=0)  # warm caches and JIT first

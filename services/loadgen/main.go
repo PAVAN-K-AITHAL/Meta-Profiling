@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"math/rand"
 	"net"
 	"net/http"
@@ -245,12 +246,17 @@ func main() {
 	for _, v := range all {
 		sum += v
 	}
+	mean, squares := sum/float64(len(all)), 0.0
+	for _, v := range all {
+		squares += (v - mean) * (v - mean)
+	}
 	q := func(p float64) float64 { return all[min(len(all)-1, int(p*float64(len(all))))] }
 	json.NewEncoder(os.Stdout).Encode(map[string]any{
 		"rps":         float64(len(all)) / finish.Sub(recFrom).Seconds(),
 		"requests":    sumTotal, // including warm-up: the divisor for CPU time
 		"errors":      sumErr,
-		"lat_mean_ms": sum / float64(len(all)),
+		"lat_mean_ms": mean,
+		"lat_sd_ms":   math.Sqrt(squares / float64(len(all))),
 		"lat_p50_ms":  q(.50), "lat_p90_ms": q(.90), "lat_p99_ms": q(.99),
 		"lat_p999_ms": q(.999), "lat_max_ms": all[len(all)-1],
 	})

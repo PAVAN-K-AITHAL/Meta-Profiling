@@ -1,5 +1,6 @@
 """Host control: put the machine in a known state, record it, and undo it."""
 import glob
+import gzip
 import json
 import os
 import platform
@@ -7,11 +8,13 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from . import config
+from . import config, ftrace, nmitrace
 
 STATE = config.RESULTS / ".host_state.json"
 VULN = "/sys/devices/system/cpu/vulnerabilities"
 UNCORE = "/sys/devices/system/cpu/intel_uncore_frequency"
+CODE = ("metaprof", "workloads", "services", "config")  # what a run's result depends on
+FP_PROGRAMS = ("xz", "sort", "python3")                  # scripts/build_fp.sh
 
 
 def read(path, default="n/a"):
@@ -140,20 +143,144 @@ def mitigations_tag():
 
 
 def ghes_tag():
-    """'off' if firmware error-source polling (GHES) is disabled, else 'on'.
+    """'off' if the platform's GHES NMI handler is disabled, else 'on'.
+
+    GHES (Generic Hardware Error Source) is how the platform's firmware reports
+    hardware errors; the handler that polls it is kernel code.
 
     When enabled with an NMI error source, ghes_notify_nmi runs on every NMI,
-    perf's included: on our Broadwell it adds about 1 us to every sample.
+    perf's included: on our Broadwell it adds 1.5-2 us to every sample.
     """
     off = ("ghes.disable=1" in read("/proc/cmdline", "").split()
            or read("/sys/module/ghes/parameters/disable", "N") == "Y")
     return "off" if off else "on"
 
 
-def variant():
-    """The boot's configuration: 'default', or what was switched off."""
-    off = [n for n, tag in (("mitigations", mitigations_tag()), ("ghes", ghes_tag())) if tag == "off"]
-    return "+".join(f"{n}-off" for n in off) or "default"
+def nohz_cpus():
+    """CPUs whose scheduler tick stops when one task runs alone (nohz_full=)."""
+    text = read("/sys/devices/system/cpu/nohz_full", "")
+    return set(config.parse_cpus(text)) if text[:1].isdigit() else set()
+
+
+def nohz_tag(cfg=None):
+    """'on' if the workload CPU was booted with nohz_full, else 'off'."""
+    cfg = cfg or config.load()
+    return "on" if cfg["cpus"]["workload"] in nohz_cpus() else "off"
+
+
+def variant_name(mitigations, ghes, nohz="off"):
+    parts = ((mitigations == "off", "mitigations-off"), (ghes == "off", "ghes-off"),
+             (nohz == "on", "nohz-full"))
+    return "+".join(name for on, name in parts if on) or "default"
+
+
+def variant(cfg=None):
+    """The boot's configuration: 'default', or what differs from it."""
+    return variant_name(mitigations_tag(), ghes_tag(), nohz_tag(cfg))
+
+
+def kernel_option(name):
+    """The running kernel's CONFIG_<name>: its value, 'n' if unset, '' if unreadable."""
+    text = read(f"/boot/config-{platform.release()}", "")
+    if not text:
+        try:
+            with gzip.open("/proc/config.gz", "rt") as f:
+                text = f.read()
+        except OSError:
+            return ""
+    return next((ln.split("=", 1)[1].strip('"') for ln in text.splitlines()
+                 if ln.startswith(f"CONFIG_{name}=")), "n")
+
+
+def code_version():
+    """The commit being run, with '+' if the code differs from it."""
+    git = ["git", "-c", f"safe.directory={config.ROOT}", "-C", str(config.ROOT)]
+    head = _sh([*git, "rev-parse", "--short=10", "HEAD"])
+    return head + ("+" if _sh([*git, "status", "--porcelain", "--", *CODE]) else "")
+
+
+def timer_interrupts(cpu, label):
+    """Interrupts so far in the row `label` of /proc/interrupts on one CPU, or None."""
+    return parse_interrupts(read("/proc/interrupts", ""), cpu, label)
+
+
+def parse_interrupts(text, cpu, label):
+    lines = text.splitlines()
+    if not lines or f"CPU{cpu}" not in lines[0].split():
+        return None
+    col = lines[0].split().index(f"CPU{cpu}")
+    for ln in lines[1:]:
+        f = ln.split()
+        # the row's name is its first field (LOC:) or, for a numbered interrupt, appears later
+        if f and (f[0] == f"{label}:" or label in f[1 + len(lines[0].split()):]):
+            return int(f[1 + col])
+    return None
+
+
+def kernel_log():
+    """Every line of the kernel log."""
+    return _sh(["dmesg"]).splitlines()
+
+
+def new_log_lines(before, after):
+    """Lines of `after` that came after the last line of `before`."""
+    if not before:
+        return after
+    for i in range(len(after) - 1, -1, -1):
+        if after[i] == before[-1]:
+            return after[i + 1:]
+    return after  # the old end has rotated out of the buffer
+
+
+def sampling_limits():
+    """perf's own throttle settings, which the kernel lowers when handlers run long."""
+    return {"cpu_pct": read("/proc/sys/kernel/perf_cpu_time_max_percent", ""),
+            "rate": read("/proc/sys/kernel/perf_event_max_sample_rate", "")}
+
+
+def missing(exp, cfg):
+    """Why an experiment, or some of its configs, cannot run here.
+
+    -> {config name, or '*' for all of them: reason}. Empty if nothing is missing.
+    """
+    out = {}
+    if exp.name == "heldout_fp":
+        absent = [p for p in FP_PROGRAMS if not (config.FP_BIN / p).exists()]
+        if absent:
+            return {"*": f"no frame-pointer build of {', '.join(absent)}: run bash scripts/build_fp.sh"}
+    for c in exp.all_configs():
+        if c.ftrace and not ftrace.traceable(cfg.get("tick", {}).get("functions", [])):
+            out[c.name] = "the ftrace function profiler, or every function in [tick], is absent"
+        if c.trace and not nmitrace.tracefs():
+            out[c.name] = "the tracepoint nmi:nmi_handler is absent"
+    return out
+
+
+def features(cfg):
+    """What the addendum's experiments need -> [(experiment, what, ok, detail)]."""
+    tick = cfg.get("tick", {})
+    names = tick.get("functions", [])
+    found = ftrace.traceable(names)
+    hz, full = kernel_option("HZ"), kernel_option("NO_HZ_FULL")
+    label = tick.get("timer_interrupt", "")
+    irqs = timer_interrupts(cfg["cpus"]["workload"], label)
+    built = [p for p in FP_PROGRAMS if (config.FP_BIN / p).exists()]
+    log = _sh(["dmesg"])
+    return [
+        ("all", "boot kind", True, variant(cfg)),
+        ("mitigations", "tracepoint nmi:nmi_handler", bool(nmitrace.tracefs()), ""),
+        ("mitigations", "GHES present", os.path.isdir("/sys/module/ghes"),
+         "ghes-off boots will match default ones if absent"),
+        ("tick", "CONFIG_HZ readable", hz.isdigit(), hz),
+        ("tick", "CONFIG_NO_HZ_FULL (for nohz-full boots)", full == "y", full),
+        ("tick", "tick functions traceable", found == names,
+         ", ".join(f"{n}: {'yes' if n in found else 'no'}" for n in names)),
+        ("tick", f"timer interrupts ({label})", irqs is not None, "" if irqs is None else str(irqs)),
+        ("scope", "docker", shutil.which("docker") is not None, ""),
+        ("gaps", "kernel log readable", log not in ("", "n/a"), ""),
+        ("heldout_fp", "frame-pointer builds", len(built) == len(FP_PROGRAMS),
+         f"{', '.join(built) or 'none'} of {', '.join(FP_PROGRAMS)} (scripts/build_fp.sh)"),
+    ]
 
 
 def boot_id():
@@ -168,6 +295,8 @@ def snapshot():
     return {
         "boot_id": boot_id(), "kernel": platform.release(), "perf": _sh(["perf", "--version"]),
         "cmdline": read("/proc/cmdline"), "mitigations": mitigations_tag(), "ghes": ghes_tag(),
+        "nohz": nohz_tag(), "config_hz": kernel_option("HZ"),
+        "config_no_hz_full": kernel_option("NO_HZ_FULL"),
         "vulnerabilities": {os.path.basename(p): read(p) for p in sorted(glob.glob(f"{VULN}/*"))},
         "lscpu": cpu, "microcode": next((ln.split(":")[1].strip() for ln in
                                          read("/proc/cpuinfo", "").splitlines()
@@ -176,7 +305,7 @@ def snapshot():
         "uncore_max": read(f"{UNCORE}/package_00_die_00/max_freq_khz"),
         "git": _sh(["git", "-c", f"safe.directory={config.ROOT}", "-C", str(config.ROOT), "rev-parse", "HEAD"]),
         "git_dirty": bool(_sh(["git", "-c", f"safe.directory={config.ROOT}", "-C", str(config.ROOT), "status", "--porcelain",
-                               "--", "metaprof", "workloads", "services", "config"])),
+                               "--", *CODE])),
         "settings": files,
     }
 

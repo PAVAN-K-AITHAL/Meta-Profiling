@@ -21,7 +21,7 @@ def cmd_list(args):
         unit = "blocks per boot" if e.per_boot else "blocks"
         est = experiments.fmt_hours(h) + ("/boot" if e.per_boot else "")
         print(f"  {name:11s} {est:>12s} {e.blocks:3d} {unit:16s} {e.concern}")
-    print(f"\n  Total without `replicate`: about {total:.0f} h")
+    print(f"\n  Total without the per-boot experiments: about {total:.0f} h")
 
 
 def show_preflight(cfg):
@@ -31,10 +31,20 @@ def show_preflight(cfg):
     return not any(level == "error" for level, _ in problems)
 
 
+def show_features(cfg):
+    """What the addendum's experiments need. Anything missing is skipped, not an error."""
+    print("\n  For the addendum's experiments:")
+    for exp, what, ok, detail in system.features(cfg):
+        print(f"  {'ok' if ok else 'absent':6s} {exp:11s} {what}" + (f": {detail}" if detail else ""))
+    print()
+
+
 def cmd_doctor(args):
     """Pre-flight, then one real measurement of each kind the host supports."""
     cfg = config.load(args.config)
-    if not show_preflight(cfg):
+    ready = show_preflight(cfg)
+    show_features(cfg)
+    if not ready:
         sys.exit("\nFix the errors above first.")
     from .backend import RealBackend
     from .profilers import BASELINE, available, ebpf, perf_c, traced
@@ -71,15 +81,19 @@ def cmd_run(args):
     else:
         if not show_preflight(cfg):
             sys.exit("\nPre-flight failed; nothing was run.")
-        if system.variant() != "default" and not all(e.per_boot for e in exps):
-            sys.exit(f"This boot is '{system.variant()}': only `replicate` may run in it.")
+        kind = system.variant(cfg)
+        for e in [e for e in exps if kind not in e.boot_kinds]:
+            print(f"  skip   {e.name}: it does not run in a '{kind}' boot")
+            exps.remove(e)
+        if not exps:
+            sys.exit(f"This boot is '{kind}': none of the chosen experiments may run in it.")
         from .backend import RealBackend
         session = runner.Session(args.session, cfg)
         backend = RealBackend(cfg, session)
     failed = []
     for e in exps:
         try:
-            runner.run(e, session, backend, args.blocks)
+            (runner.simulate if args.simulate else runner.run)(e, session, backend, args.blocks)
         except RuntimeError as err:  # e.g. Docker is down: do the others anyway
             session.log(f"{e.name} FAILED: {err}")
             failed.append(e.name)
@@ -91,7 +105,8 @@ def cmd_run(args):
 def cmd_analyze(args):
     from .analysis.report import Report
     for name in args.sessions:
-        print(f"Report: {Report(session_dir(name)).build()}")
+        base = session_dir(args.model) if args.model else None
+        print(f"Report: {Report(session_dir(name), base).build()}")
 
 
 def cmd_compare(args):
@@ -144,6 +159,10 @@ def main():
     p.add_argument("--simulate", action="store_true", help="fake data, any OS; writes results/sim-*")
     p = command("analyze", cmd_analyze, "write report.md, model.json and figures/")
     p.add_argument("sessions", nargs="+")
+    p.add_argument("--model", metavar="SESSION", help="take the cost model from this session (read "
+                   "only), for a session without `rate` and `depth`")
+    command("bootkind", lambda a: print(system.variant(config.load(a.config))),
+            "print this boot's configuration, e.g. default or ghes-off")
     p = command("compare", cmd_compare, "compare fitted models between sessions (machines)")
     p.add_argument("sessions", nargs="+")
     p = command("advise", cmd_advise, "sampling rate for an overhead budget")

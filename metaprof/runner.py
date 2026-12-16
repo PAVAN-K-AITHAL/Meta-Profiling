@@ -39,6 +39,15 @@ FIELDS = [
     # fixed-work runs and services
     "seconds", "offered_rps", "rps", "requests", "errors", "cpu_s", "lat_mean_ms", "lat_p50_ms",
     "lat_p90_ms", "lat_p99_ms", "lat_p999_ms", "lat_max_ms",
+    # -- added with analysis-plan-v1.1; older CSVs get these columns left empty --
+    "code", "nohz", "config_hz", "scope", "lat_sd_ms",
+    # services: per second over the service CPUs, then perf's bookkeeping records per run
+    "ctx_switches", "migrations", "side_mmap", "side_comm", "side_fork", "side_switch",
+    # scheduler ticks: interrupts per second, and the kernel functions behind them
+    "timer_irq_hz", "tick_fn_hz", "tick_fn_ns", "adjust_fn_hz", "adjust_fn_ns",
+    # diagnostics: perf's own limits before and after, kernel messages, perf's own work
+    "perf_cpu_pct", "perf_rate_before", "perf_rate_after", "dmesg_new", "dmesg_too_long",
+    "tool_cpu_s", "wakeups",
 ]
 
 
@@ -59,6 +68,11 @@ class Session:
         self.boot = "sim0" if simulated else system.boot_id()
         self.mitigations = "on" if simulated else system.mitigations_tag()
         self.ghes = "on" if simulated else system.ghes_tag()
+        self.nohz = "off" if simulated else system.nohz_tag(cfg)
+        self.hz = "250" if simulated else system.kernel_option("HZ")
+        # Recorded in every row: one boot can run several versions of the code,
+        # and the state file below is written only once per boot.
+        self.code = "simulated" if simulated else system.code_version()
         if not simulated:
             path = self.dir / f"state_{self.boot}.json"
             if not path.exists():
@@ -69,6 +83,23 @@ class Session:
         print(line, flush=True)
         with open(self.dir / "run.log", "a", encoding="utf-8") as f:
             f.write(line + "\n")
+
+    def set_boot(self, boot, kind="default"):
+        """Simulation only: pretend the machine rebooted into `kind`."""
+        self.boot = boot
+        self.mitigations = "off" if "mitigations-off" in kind else "on"
+        self.ghes = "off" if "ghes-off" in kind else "on"
+        self.nohz = "on" if "nohz-full" in kind else "off"
+
+    def skip(self, name, reasons):
+        """Remember what could not run and why, for the report."""
+        path = self.dir / "skipped.json"
+        old = json.loads(path.read_text()) if path.exists() else {}
+        new = {**old, name: reasons}
+        if not reasons:
+            new.pop(name)
+        if new != old:
+            path.write_text(json.dumps(new, indent=1))
 
     def calibration(self, key, compute):
         """A value measured once per session (e.g. the steps in a 5 s run)."""
@@ -123,10 +154,17 @@ def seed_for(*parts):
 
 def run(exp, session, backend, blocks=None):
     blocks = blocks or exp.blocks
-    cfgs = [c for c in exp.all_configs() if session.simulated or available(c)]
-    for c in exp.all_configs():
-        if c not in cfgs:
-            session.log(f"{exp.name}: {c.tool} is not installed, skipping {c.name}")
+    cfgs, missing = list(exp.all_configs()), {}
+    if not session.simulated:
+        missing = {c.name: f"{c.tool} is not installed" for c in cfgs if not available(c)}
+        missing.update(system.missing(exp, session.cfg))
+        for name, reason in missing.items():
+            session.log(f"{exp.name}: skipping {'everything' if name == '*' else name}: {reason}")
+        if exp.name in experiments.ADDENDUM:
+            session.skip(exp.name, missing)
+        if "*" in missing:
+            return
+        cfgs = [c for c in cfgs if c.name not in missing]
     crossed = len(exp.uncore) > 1
     if crossed and not session.simulated and not system.uncore_available():
         session.log(f"{exp.name}: uncore frequency is not controllable here, skipped")
@@ -166,6 +204,18 @@ def run(exp, session, backend, blocks=None):
         system.set_uncore("pinned")
 
 
+def simulate(exp, session, backend, blocks=None, boots=5):
+    """Run one simulated experiment, over made-up boots of each kind it needs."""
+    if not exp.per_boot:
+        return run(exp, session, backend, blocks)
+    first = session.boot
+    for i in range(boots):
+        for kind in exp.boot_kinds:
+            session.set_boot(first if (i, kind) == (0, "default") else f"sim_{kind}_{i}", kind)
+            run(exp, session, backend, blocks)
+    session.set_boot(first)
+
+
 def _group(exp, session, backend, out, f, block, w, u, cfgs):
     gid = uuid.uuid4().hex[:12]
     order = list(cfgs)
@@ -178,7 +228,8 @@ def _group(exp, session, backend, out, f, block, w, u, cfgs):
             for attempt in range(1, session.cfg["measure"]["max_attempts"] + 1):
                 row = dict(simulated=int(session.simulated), machine=session.cfg["machine"]["name"],
                            boot_id=session.boot, mitigations=session.mitigations,
-                           ghes=session.ghes, gid=gid,
+                           ghes=session.ghes, nohz=session.nohz, config_hz=session.hz,
+                           code=session.code, scope=c.scope if c.tool != "none" else "", gid=gid,
                            timestamp=datetime.now().isoformat(timespec="milliseconds"),
                            experiment=exp.name, block=block, workload=w.name, mode=w.mode,
                            depth=w.depth or "", kb=w.kb or "", pad=w.pad, load=w.load, uncore=u,

@@ -6,7 +6,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 
-from . import config, perfstat, system
+from . import config, ftrace, perfstat, system
 from .nmitrace import NmiTrace
 from .perfstat import RulerError
 from .profilers import HUGE_PERIOD, Profiler, ProfilerError
@@ -36,6 +36,12 @@ def expected_samples(cfg, row, rec_s):
         return cfg.freq * rec_s
     counted = row["cycles_u"] + (0 if cfg.event.endswith(":u") else row["cycles_k"])
     return counted / cfg.period / (row["window_ns"] / 1e9) * rec_s
+
+
+def expected_for_work(cfg, row):
+    """The same, for fixed work counted from start to end: one per period of cycles."""
+    counted = row["cycles_u"] + (0 if cfg.event.endswith(":u") else row["cycles_k"])
+    return counted / cfg.period
 
 
 def invalid_reason(cfg, row):
@@ -94,6 +100,24 @@ class RealBackend:
             self.services.down()
             self.services = None
 
+    def _diagnose(self, prof, cfg, ctx):
+        """Before a window -> a function that returns what changed by its end."""
+        log, limits = system.kernel_log(), system.sampling_limits()
+
+        def after(tool_cpu_s):
+            new = system.new_log_lines(log, system.kernel_log())
+            if new:
+                with open(self.session.dir / "kernel.log", "a", encoding="utf-8") as f:
+                    f.write(f"# {ctx.exp.name} block {ctx.block} {ctx.workload.name} {cfg.name}\n")
+                    f.writelines(line + "\n" for line in new)
+            row = {"perf_cpu_pct": limits["cpu_pct"], "perf_rate_before": limits["rate"],
+                   "perf_rate_after": system.sampling_limits()["rate"], "dmesg_new": len(new),
+                   "dmesg_too_long": sum("interrupt took too long" in line for line in new)}
+            if cfg.tool == "perf":
+                row.update(tool_cpu_s=tool_cpu_s, wakeups=prof.wakeups())
+            return row
+        return after
+
     def measure(self, ctx, cfg):
         """-> (row values, reason). An empty reason means the measurement is valid."""
         try:
@@ -102,8 +126,8 @@ class RealBackend:
                 subprocess.SubprocessError) as e:
             return {}, f"{type(e).__name__}: {e}".replace("\n", " ")[:300]
 
-    def _profiler(self, cfg, cpus):
-        return Profiler(cfg, cpus, self.c["profiler"], self.m["data_dir"])
+    def _profiler(self, cfg, cpus, pids=()):
+        return Profiler(cfg, cpus, self.c["profiler"], self.m["data_dir"], pids)
 
     # -- workloads -----------------------------------------------------------
 
@@ -151,22 +175,38 @@ class RealBackend:
         if ctx.proc.poll() is not None:
             raise SystemExit(f"workload {ctx.workload.name} died")
         prof = self._profiler(cfg, c["workload"])
-        rulers, trace, nmi = [], None, {}
+        rulers, trace, nmi, functions, extra = [], None, {}, None, {}
+        tick = self.cfg.get("tick", {}) if "nohz-full" in ctx.exp.boot_kinds else {}
+        after = self._diagnose(prof, cfg, ctx) if ctx.exp.diagnostics else None
         try:
             prof.start()
             time.sleep(self.m["settle_s"])
             if cfg.trace:
                 trace = NmiTrace(c["workload"])
                 trace.start()
+            if cfg.ftrace:
+                functions = ftrace.FunctionProfile(c["workload"], tick["functions"])
+                functions.start()
+            t0 = time.monotonic()
+            irqs = system.timer_interrupts(c["workload"], tick["timer_interrupt"]) if tick else None
             # Unprofiled windows have counters to spare: they count every covariate
             extras = list(perfstat.COVARIATES) if cfg.tool == "none" else [ctx.extra]
             rulers.append(perfstat.cpu_ruler(c["workload"], extras, seconds, c["ruler"]).start())
             if prof.pid:
                 rulers.append(perfstat.pid_ruler(prof.pid, seconds, c["ruler"]).start())
             counts = [r.finish() for r in rulers]
+            if irqs is not None:
+                now = system.timer_interrupts(c["workload"], tick["timer_interrupt"])
+                extra["timer_irq_hz"] = (now - irqs) / (time.monotonic() - t0)
+            if functions:
+                extra.update(functions.stop(time.monotonic() - t0))
+                functions = None
             if trace:
                 nmi, trace = trace.stop(), None
+            used = prof.own_cpu_s() if after and prof.pid else ""
             quality = prof.stop()
+            if after:
+                extra.update(after(used))
         except BaseException:
             for r in rulers:
                 r.cancel()
@@ -175,13 +215,15 @@ class RealBackend:
                     trace.stop()
                 except (RuntimeError, OSError):
                     pass
+            if functions:
+                functions.cancel()
             prof.abort()
             raise
         cpu = counts[0]
         row = {"window_ns": cpu["window_ns"], "instr_u": cpu["instructions:u"],
                "cycles_u": cpu["cycles:u"], "cycles_k": cpu["cycles:k"],
                "ref_cycles": cpu.get("ref-cycles", ""), "extra_event": ctx.extra,
-               **perfstat.covariates(cpu), **nmi, **quality}
+               **perfstat.covariates(cpu), **nmi, **extra, **quality}
         if len(counts) > 1:
             row.update(tool_cycles=counts[1].get("cycles", 0),
                        tool_task_ms=counts[1].get("task-clock", 0),
@@ -231,6 +273,8 @@ class RealBackend:
             row.update(window_ns=counts["window_ns"], instr_u=counts["instructions:u"],
                        cycles_u=counts["cycles:u"], cycles_k=counts["cycles:k"],
                        **perfstat.covariates(counts))
+            if cfg.tool == "perf" and cfg.period < HUGE_PERIOD:
+                row["expected_samples"] = expected_for_work(cfg, row)
         if cfg.tool == "perf" and cfg.callgraph == "fp":
             row["mean_depth"] = prof.mean_depth()
         return row, invalid_reason(cfg, row)
@@ -240,7 +284,14 @@ class RealBackend:
 
     def _program(self, ctx, cfg):
         text = self._prepare_heldout()
-        argv = {"xz": ["xz", "-T1", "-1", "-c", "-k", text],
+        fp = str(config.FP_BIN)  # built with frame pointers by scripts/build_fp.sh
+        argv = {"xz_fp": ["bash", "-c", "for i in 1 2 3 4; do \"$1/xz\" -T1 -1 -c -k \"$0\" >/dev/null; done",
+                          text, fp],
+                "sort_fp": ["bash", "-c", "for i in {1..60}; do LC_ALL=C \"$1/sort\" --parallel=1 -S 200M "
+                            "-k5 \"$0\" >/dev/null; done", text, fp],
+                "json_fp": [f"{fp}/python3", str(HELDOUT), "json"],
+                "sqlite_fp": [f"{fp}/python3", str(HELDOUT), "sqlite"],
+                "xz": ["xz", "-T1", "-1", "-c", "-k", text],
                 # four times over (about 6 s): one 1.6 s run was too short to time
                 "xz_long": ["bash", "-c", "for i in 1 2 3 4; do xz -T1 -1 -c -k \"$0\" >/dev/null; done",
                             text],
@@ -257,13 +308,13 @@ class RealBackend:
         if w.load != "sat":
             cap = self.session.calibration(f"capacity_{w.name}", svc.capacity)
             rate = cap * int(w.load) / 100
-        prof = self._profiler(cfg, self.c["services"])
+        prof = self._profiler(cfg, self.c["services"], svc.pids() if cfg.scope == "task" else ())
         try:
             prof.start()
             time.sleep(self.m["settle_s"])
             # The same arrival times for every config of a block, so arrival
             # randomness cancels in the comparison.
-            ruler = self._service_ruler(cfg)
+            ruler = self._service_ruler(cfg, ctx.exp)
             try:
                 row = svc.load(rate, seed=ctx.block + 1)
                 row.update(self._service_counts(ruler, w, cfg))
@@ -283,7 +334,7 @@ class RealBackend:
             row["mean_depth"] = prof.mean_depth()
         return row, invalid_reason(cfg, row)
 
-    def _service_ruler(self, cfg):
+    def _service_ruler(self, cfg, exp):
         """Counts the service CPUs in every run, profiled or not.
 
         User and kernel cycles and user instructions in every run split a
@@ -294,6 +345,7 @@ class RealBackend:
         experiment shows that counting costs nothing measurable.
         """
         extras = list(perfstat.COVARIATES) if cfg.tool == "none" else []
+        extras += list(perfstat.SWITCH_EVENTS) if exp.switches else []
         return perfstat.cpu_ruler(self.c["services"], extras, 900, self.c["ruler"]).start()
 
     def _service_counts(self, ruler, w, cfg):
@@ -314,4 +366,5 @@ def service_row(counts):
     return {"window_ns": counts["window_ns"], "instr_u": counts["instructions:u"],
             "cycles_u": counts["cycles:u"], "cycles_k": counts["cycles:k"],
             "ref_cycles": counts.get("ref-cycles", ""),
-            "cycles": counts["cycles:u"] + counts["cycles:k"], **perfstat.covariates(counts)}
+            "cycles": counts["cycles:u"] + counts["cycles:k"], **perfstat.covariates(counts),
+            **perfstat.switches(counts)}

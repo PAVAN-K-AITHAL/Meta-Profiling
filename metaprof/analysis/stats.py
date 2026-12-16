@@ -47,6 +47,33 @@ def ci(values, boots, level=0.95, draws=4000, seed=20261210):
     return float(centre), float(np.quantile(means, a)), float(np.quantile(means, 1 - a))
 
 
+def ci_diff(a, boots_a, b, boots_b, level=0.95, draws=4000, seed=20261210):
+    """(mean(a) - mean(b), lo, hi) for two independent sets of boots.
+
+    The same hierarchy as `ci`: boots are resampled where each side has
+    MIN_BOOTS of them, otherwise blocks (a within-boot interval).
+    """
+    rng = np.random.default_rng(seed)
+
+    def resample(values, boots):
+        values, boots = np.asarray(values, float), np.asarray(boots)
+        ok = np.isfinite(values)
+        values, boots = values[ok], boots[ok]
+        if len(values) < 2:
+            return np.nan, np.full(draws, np.nan)
+        groups = [values[boots == u] for u in np.unique(boots)]
+        if len(groups) < MIN_BOOTS:
+            return values.mean(), rng.choice(values, (draws, len(values))).mean(axis=1)
+        # each group's resampled mean, for every draw, then a resample of the groups
+        means = np.array([rng.choice(g, (draws, len(g))).mean(axis=1) for g in groups])
+        pick = rng.integers(0, len(groups), (len(groups), draws))
+        return np.mean([g.mean() for g in groups]), np.take_along_axis(means, pick, 0).mean(axis=0)
+
+    (ma, da), (mb, db) = resample(a, boots_a), resample(b, boots_b)
+    q = (1 - level) / 2
+    return float(ma - mb), float(np.quantile(da - db, q)), float(np.quantile(da - db, 1 - q))
+
+
 def tost(values, boots, margin):
     """Two one-sided tests that |mean| < margin. -> (p, n). Small p: equivalent."""
     x = cluster_means(values, boots)

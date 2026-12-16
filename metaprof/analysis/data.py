@@ -7,9 +7,11 @@ import pandas as pd
 from ..experiments import EXPERIMENTS
 from ..perfstat import COVARIATES
 from ..profilers import HUGE_PERIOD
+from ..system import variant_name
 
 TEXT = {"machine", "boot_id", "mitigations", "ghes", "gid", "timestamp", "experiment", "workload",
-        "mode", "load", "uncore", "config", "tool", "event", "callgraph", "reason", "extra_event"}
+        "mode", "load", "uncore", "config", "tool", "event", "callgraph", "reason", "extra_event",
+        "code", "nohz", "scope"}
 COV_COLUMNS = list(COVARIATES.values())
 
 
@@ -49,6 +51,8 @@ def _upgrade(df):
         df[c] = df[c].fillna("")
     if "ghes" not in df:
         df["ghes"] = "on"
+    if "nohz" not in df:
+        df["nohz"] = "off"
     for col in COV_COLUMNS + ["cycles"]:
         if col not in df:
             df[col] = np.nan
@@ -56,9 +60,7 @@ def _upgrade(df):
         for event, col in COVARIATES.items():
             hit = df.extra_event == event
             df.loc[hit, col] = df.loc[hit, "extra_count"]
-    df["variant"] = np.where(df.mitigations == "off", "mitigations-off", "")
-    df["variant"] = np.where(df.ghes == "off", (df.variant + "+ghes-off").str.lstrip("+"), df.variant)
-    df["variant"] = df.variant.replace("", "default")
+    df["variant"] = [variant_name(*tags) for tags in zip(df.mitigations, df.ghes, df.nohz)]
     return df
 
 

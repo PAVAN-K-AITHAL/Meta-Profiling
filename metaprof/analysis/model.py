@@ -26,6 +26,7 @@ Which event is r is chosen by cross-validation on the programs used for
 fitting; with no event (r = 0, r0 = 1), g = c / (c + h).
 """
 import math
+import re
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -136,19 +137,31 @@ def predict(model, p):
                         if model.covariate else 0.0)
 
 
-def _folds(points):
-    """Leave one program out: all its rates and depths at once."""
-    programs = sorted({p["program"] for p in points})
-    for prog in programs:
-        yield prog, [p for p in points if p["program"] != prog], [p for p in points if p["program"] == prog]
+def program(p):
+    return p["program"]
 
 
-def select(points, ghz):
-    """The proposed model: covariate chosen by leave-one-program-out, then refitted."""
+def family(p):
+    """Programs that differ only in stack depth are one family: chase_d8_1024k -> chase_1024k.
+
+    They run the same loop on the same memory, so leaving out one of them
+    still leaves its twins in the training set.
+    """
+    return re.sub(r"_d\d+", "", p["program"])
+
+
+def _folds(points, key=program):
+    """Leave one program (or family) out: all its rates and depths at once."""
+    for name in sorted({key(p) for p in points}):
+        yield name, [p for p in points if key(p) != name], [p for p in points if key(p) == name]
+
+
+def select(points, ghz, key=program):
+    """The proposed model: covariate chosen by leave-one-out over `key`, then refitted."""
     scores = {}
     for cov in COVARIATES:
         errs = []
-        for _, train, test in _folds(points):
+        for _, train, test in _folds(points, key):
             m = fit(train, ghz, cov)
             if m is None:
                 break
@@ -205,20 +218,22 @@ RIVALS = {
 }
 
 
-def cross_validate(points, ghz):
+def cross_validate(points, ghz, key=program):
     """Leave one program out -> {model: (MAPE %, MAE in points, worst program MAPE %)}.
+
+    key=family leaves out every program of a family at once.
 
     For the proposed model the covariate is selected again inside every fold,
     from the training programs only, so the held-out program never influences
     its own prediction. Fixed-covariate variants are shown for information.
     """
-    builders = {PROPOSED: lambda p, ghz: select(p, ghz)[0], **RIVALS}
+    builders = {PROPOSED: lambda p, ghz: select(p, ghz, key)[0], **RIVALS}
     builders.update({f"  with {desc} only": (lambda cov: lambda p, ghz: fit(p, ghz, cov))(cov)
                      for cov, desc in COVARIATES.items()})
     out = {}
     for name, build in builders.items():
         rel, absolute, worst = [], [], []
-        for _, train, test in _folds(points):
+        for _, train, test in _folds(points, key):
             m = build(train, ghz)
             if m is None:
                 break
@@ -233,23 +248,95 @@ def cross_validate(points, ghz):
     return out
 
 
+def family_errors(points, ghz):
+    """Leave one family out -> [(family, cells, error, cells at depths the training set
+    covers, their error)], errors as mean relative errors.
+
+    If every other family has the same stack depth, the cost per frame cannot
+    be estimated from them, and cells at other depths are extrapolations.
+    """
+    out = []
+    for name, train, test in _folds(points, family):
+        m = select(train, ghz, family)[0]
+        depths = [p["depth"] for p in train]
+        err = [(abs(predict(m, p) / p["stolen"] - 1), min(depths) <= p["depth"] <= max(depths))
+               for p in test]
+        inside = [e for e, covered in err if covered]
+        out.append((name, len(err), float(np.mean([e for e, _ in err])), len(inside),
+                    float(np.mean(inside)) if inside else math.nan))
+    return out
+
+
+PARAMETERS = ("k0", "k1", "x0", "x1", "m", "h", "r0")
+
+
+def bootstrap(points, ghz, cov, draws=400, seed=20261210):
+    """How well the data pin the parameters down -> array (draws, 7), columns PARAMETERS.
+
+    Blocks are resampled within each experiment, the same blocks for all its
+    cells, because the cells of a block were measured side by side. The
+    covariate stays the chosen one. Each point needs `blocks`: {block: (k, x)}.
+    """
+    rng = np.random.default_rng(seed)
+    parts = []
+    for exp in sorted({p["exp"] for p in points}):
+        cells = [i for i, p in enumerate(points) if p["exp"] == exp]
+        units = sorted({b for i in cells for b in points[i]["blocks"]})
+        v = np.array([[points[i]["blocks"].get(b, (np.nan, np.nan)) for b in units] for i in cells])
+        parts.append((cells, np.nan_to_num(v), np.isfinite(v[..., 0])))
+    out = []
+    for _ in range(draws):
+        new = [dict(p) for p in points]
+        for cells, v, ok in parts:
+            w = ok * rng.multinomial(ok.shape[1], np.full(ok.shape[1], 1 / ok.shape[1]))
+            if (w.sum(axis=1) == 0).any():
+                break  # a cell lost every block in this draw
+            mean = (v * w[..., None]).sum(axis=1) / w.sum(axis=1)[:, None]
+            for i, (k, x) in zip(cells, mean):
+                new[i].update(k=k, x=x)
+        else:
+            m = fit(new, ghz, cov)
+            out.append([getattr(m, name) for name in PARAMETERS])
+    return np.array(out)
+
+
+def correlations(draws):
+    """Correlation matrix of bootstrap draws; h and r0, searched on a log grid, as logs."""
+    d = draws.copy()
+    for name in ("h", "r0"):
+        i = PARAMETERS.index(name)
+        d[:, i] = np.log10(np.maximum(d[:, i], 1e-9))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.corrcoef(d, rowvar=False)  # NaN where a parameter never moved
+
+
 # -- from stolen CPU time to latency -----------------------------------------
 
-def mmc_response(rho, servers, service=1.0):
-    """Mean response time of an M/M/c queue at utilisation rho."""
+def lognormal_scv(p50, p90):
+    """Squared coefficient of variation of a lognormal with these quantiles."""
+    return math.exp((math.log(p90 / p50) / 1.2815515655446004) ** 2) - 1
+
+
+def mmc_response(rho, servers, service=1.0, scv=1.0):
+    """Mean response time of an M/M/c queue at utilisation rho.
+
+    scv, the squared coefficient of variation of the service time, turns it
+    into the Allen-Cunneen approximation for M/G/c: the M/M/c wait is scaled
+    by (1 + scv) / 2, where the 1 is that of Poisson arrivals.
+    """
     if rho >= 1:
         return math.inf
     a = rho * servers
     tail = a**servers / math.factorial(servers) / (1 - rho)
     wait = tail / (sum(a**i / math.factorial(i) for i in range(servers)) + tail)
-    return service * (1 + wait / (servers * (1 - rho)))
+    return service * (1 + (1 + scv) / 2 * wait / (servers * (1 - rho)))
 
 
-def latency_inflation(stolen, rho, servers):
+def latency_inflation(stolen, rho, servers, scv=1.0):
     """Predicted mean-latency ratio when profiling takes `stolen` of each CPU.
 
     Service times stretch by 1/(1 - stolen), and utilisation rises with them,
     so the effect grows with load.
     """
     s = 1 / (1 - stolen)
-    return mmc_response(rho * s, servers, s) / mmc_response(rho, servers)
+    return mmc_response(rho * s, servers, s, scv) / mmc_response(rho, servers, scv=scv)

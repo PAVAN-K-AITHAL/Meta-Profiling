@@ -493,7 +493,7 @@ Prediction error, weighted by size: **4.5%** (total error / total CPU taken). Me
 
 ## 13. Across reboots, without mitigations, and without GHES
 
-*default*: as shipped. *mitigations-off*: CPU security mitigations disabled. *ghes-off*: firmware error-source polling disabled (`ghes.disable=1`); on our server it runs on every NMI, adding about 1 us per sample.
+*default*: as shipped. *mitigations-off*: CPU security mitigations disabled. *ghes-off*: firmware error-source polling disabled (`ghes.disable=1`); on our server it runs on every NMI, adding 1.5-2 us per sample.
 
 | Workload | Config | Boot variant | Boots | Slowdown | k | x |
 |---|---|---|---|---|---|---|

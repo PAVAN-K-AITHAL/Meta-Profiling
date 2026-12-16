@@ -7,7 +7,7 @@ Each experiment answers one concern a reviewer would raise (see README.md).
   program    fixed work, real programs timed from outside
   service    a containerised service under load
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .profilers import ATTACH, BASELINE, PLACEBO, Config, ebpf, perf_c, perf_f, traced
 
@@ -37,6 +37,9 @@ class Experiment:
     blocks: int
     per_boot: bool = False          # `blocks` counts per boot, not per session
     uncore: tuple = ("pinned",)     # uncore settings to cross with the workloads
+    boot_kinds: tuple = ("default",)  # system.variant() values it may run in
+    diagnostics: bool = False       # record the kernel log and perf's own limits and CPU time
+    switches: bool = False          # service: count context switches and migrations too
 
     def all_configs(self):
         return (BASELINE, PLACEBO) + self.configs
@@ -50,6 +53,19 @@ MECH = synth("chase", 16, 1024)
 SWEEP = (5000, 7500, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000,
          1_000_000, 2_000_000, 20_000_000)
 SERVICES = ("nginx", "redis", "postgres", "goapi", "javaapi")
+HELDOUT_FP = ("xz_fp", "sort_fp", "json_fp", "sqlite_fp")
+
+
+def per_task(cfg):
+    """The same profiler, attached to the service's processes instead of its CPUs."""
+    return replace(cfg, name=cfg.name + "_task", scope="task")
+
+
+def ftraced(cfg):
+    """The same profiler, with the kernel's per-tick functions timed."""
+    return replace(cfg, name=cfg.name + "_traced", ftrace=True)
+
+
 
 _ALL = [
     Experiment(
@@ -120,7 +136,7 @@ _ALL = [
         "replicate", "Do results hold across reboots, and without GHES or security mitigations?",
         "window", (REF, DEEP),
         (ATTACH, perf_c(20_000_000), perf_c(500_000), perf_c(100_000), perf_c(100_000, "off")),
-        5, per_boot=True),
+        5, per_boot=True, boot_kinds=("default", "ghes-off", "mitigations-off")),
     # -- Follow-ups to the main run (exploratory: added after analysis-plan-v1) --
     Experiment(
         "freqmode", "Does perf's frequency mode (-F) cost more than its samples explain?",
@@ -135,15 +151,42 @@ _ALL = [
         # The periods where the main run rejected 3-17% of attempts. Every
         # profiled run records when its samples started, ended and paused.
         "window", (synth("alu", 4, 1), synth("chase", 4, 16), synth("chase", 4, 262144)),
-        tuple(perf_c(c) for c in (5000, 7500, 10_000, 20_000)), 10),
+        tuple(perf_c(c) for c in (5000, 7500, 10_000, 20_000)), 10, diagnostics=True),
     Experiment(
         "loadcurve", "Does the queueing model hold across load, not only at 50% and 80%?",
         # Adds 30, 70 and 90% to the 50 and 80% of `services`; the capacities
         # come from the same session's calibration, so the loads match.
         "service", tuple(Workload(s, load=ld) for s in SERVICES for ld in ("30", "70", "90")),
         (perf_f(4999),), 10),
+    # -- Second addendum (ANALYSIS_PLAN_ADDENDUM.md, analysis-plan-v1.1) --
+    Experiment(
+        "mitigations", "Which part of the cost per sample do GHES and security mitigations add?",
+        # The traced run splits the uncounted time into the handler itself and
+        # what lies around it: interrupt entry and exit, where mitigations act.
+        "window", (REF, DEEP),
+        (perf_c(500_000), perf_c(100_000), traced(perf_c(100_000), "c100K_traced")),
+        5, per_boot=True, boot_kinds=("default", "ghes-off", "mitigations-off")),
+    Experiment(
+        "scope", "Do context switches explain why services lose more than the model predicts?",
+        "service", tuple(Workload(s, load="sat") for s in SERVICES),
+        tuple(f(perf_f(hz)) for hz in (99, 999, 4999) for f in (lambda c: c, per_task)),
+        10, switches=True),
+    Experiment(
+        "tick", "Is the fixed cost of -F the work perf does at every scheduler tick?",
+        # c210M, c21M and c2.1M give about 10, 100 and 1,000 samples/s at 2.1 GHz.
+        "window", (MECH,),
+        tuple(perf_f(hz) for hz in (10, 99, 999))
+        + (perf_c(210_000_000), perf_c(21_000_000), perf_c(2_100_000))
+        + tuple(ftraced(c) for c in (perf_f(10), perf_f(99), perf_f(999), perf_c(21_000_000))),
+        5, per_boot=True, boot_kinds=("default", "nohz-full")),
+    Experiment(
+        "heldout_fp", "Does the cost per frame hold for real programs with deep stacks?",
+        # The programs of `heldout`, built with frame pointers by scripts/build_fp.sh.
+        "program", tuple(Workload(n) for n in HELDOUT_FP),
+        tuple(perf_c(c) for c in (2_000_000, 500_000, 100_000)), 20),
 ]
 FOLLOWUPS = ("freqmode", "gaps", "loadcurve")
+ADDENDUM = ("mitigations", "scope", "tick", "heldout_fp")
 EXPERIMENTS = {e.name: e for e in _ALL}
 ORDER = [e.name for e in _ALL]  # cheapest first: a set-up problem shows itself early
 

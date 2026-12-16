@@ -25,6 +25,8 @@ class Config:
     freq: int = 0
     callgraph: str = "off"    # off | fp | lbr | dwarf
     trace: bool = False       # time the NMI handler during the window
+    ftrace: bool = False      # time the kernel's per-tick functions during the window
+    scope: str = "cpu"        # cpu: every task on the target CPUs | task: the target processes
 
 
 BASELINE = Config("none")
@@ -68,8 +70,11 @@ class Profiler:
     reports neither lost nor throttled samples in that case.
     """
 
-    def __init__(self, cfg, target_cpus, profiler_cpu, data_dir):
+    def __init__(self, cfg, target_cpus, profiler_cpu, data_dir, pids=()):
         self.cfg, self.cpus, self.cpu = cfg, str(target_cpus), str(profiler_cpu)
+        self.pids = pids
+        if cfg.scope == "task" and not pids:
+            raise ProfilerError(f"{cfg.name} needs the target's process ids")
         self.dir = Path(data_dir)
         self.dir.mkdir(parents=True, exist_ok=True)
         self.data, self.log = self.dir / "perf.data", self.dir / "profiler.log"
@@ -80,7 +85,10 @@ class Profiler:
         if c.tool == "perf":
             # -m: a 4 MB ring buffer per CPU. The default lost samples at the
             # highest rates and with DWARF stacks.
-            cmd = ["perf", "record", "-e", c.event, "-C", self.cpus, "-o", str(self.data),
+            # -p follows the processes' threads, and their children (perf inherits by default)
+            target = (["-p", ",".join(map(str, self.pids))] if c.scope == "task"
+                      else ["-C", self.cpus])
+            cmd = ["perf", "record", "-e", c.event, *target, "-o", str(self.data),
                    "--no-buildid", "-D", "-1", "-m", "1024",
                    f"--control=fifo:{self.dir}/ctl,{self.dir}/ack"]
             cmd += ["-c", str(c.period)] if c.period else ["-F", str(c.freq)]
@@ -146,6 +154,21 @@ class Profiler:
             return any("perf_event" in x for x in links)
         except OSError:
             return False
+
+    def own_cpu_s(self):
+        """CPU time the profiler's process has used so far."""
+        try:
+            f = Path(f"/proc/{self.proc.pid}/stat").read_text().rsplit(")", 1)[1].split()
+            return (int(f[11]) + int(f[12])) / os.sysconf("SC_CLK_TCK")
+        except (OSError, IndexError, ValueError):
+            return ""
+
+    def wakeups(self):
+        """How often the ring buffer woke perf record, from its closing message."""
+        try:
+            return parse_wakeups(self.log.read_text(errors="replace"))
+        except OSError:
+            return ""
 
     def alive(self):
         return self.cfg.tool == "none" or (self.proc is not None and self.proc.poll() is None)
@@ -240,13 +263,16 @@ class Profiler:
         except (OSError, subprocess.SubprocessError):
             return {}
 
-    def mean_depth(self, limit_lines=200_000):
-        """Average recorded call-chain length of the last perf.data."""
+    def mean_depth(self):
+        """Average recorded call-chain length of the last perf.data, over the whole run.
+
+        Until analysis-plan-v1.1 this read only the first 200,000 lines, which
+        for the services was the start-up and warm-up (AUDIT.md, check A9).
+        """
         p = subprocess.Popen(["perf", "script", "-i", str(self.data), "-F", "ip"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        depth = chain_depth(line for _, line in zip(range(limit_lines), p.stdout))
+        depth = chain_depth(p.stdout)
         p.stdout.close()
-        p.kill()
         p.wait()
         return depth
 
@@ -259,7 +285,17 @@ def parse_record_stats(text):
         raise ProfilerError(f"unreadable perf.data: {text[:200]}")
     return {"file_samples": counts.get("SAMPLE", 0),
             "lost": counts.get("LOST", 0) + counts.get("LOST_SAMPLES", 0),
-            "throttled": counts.get("THROTTLE", 0)}
+            "throttled": counts.get("THROTTLE", 0),
+            # bookkeeping records: what per-task profiling writes as tasks come and go
+            "side_mmap": counts.get("MMAP", 0) + counts.get("MMAP2", 0),
+            "side_comm": counts.get("COMM", 0),
+            "side_fork": counts.get("FORK", 0) + counts.get("EXIT", 0),
+            "side_switch": counts.get("SWITCH", 0) + counts.get("SWITCH_CPU_WIDE", 0)}
+
+
+def parse_wakeups(text):
+    m = re.search(r"Woken up (\d+) times", text)
+    return int(m.group(1)) if m else ""
 
 
 _TIME = re.compile(r"(\d+)\.(\d{9}):")

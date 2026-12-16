@@ -26,3 +26,9 @@ warmup_s   = 2            # sent but not recorded, at the start of every run
 # Extra warm-up when a service is (re)started, in seconds. Default: duration_s.
 warmup_runs_s = { javaapi = 180 }   # at 60 s, throughput still rose over the next minute (check session)
 connections = 32
+
+[tick]                    # the `tick` experiment; anything this kernel lacks is skipped
+# Timed by the ftrace function profiler. Names change between kernels, and the
+# compiler may have inlined some of them.
+functions = ["perf_event_task_tick", "perf_adjust_freq_unthr_context"]
+timer_interrupt = "LOC"   # row of /proc/interrupts that counts scheduler ticks (Arm: "arch_timer")
