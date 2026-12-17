@@ -1,0 +1,208 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{ren2010}
+G.~Ren, E.~Tune, T.~Moseley, Y.~Shi, S.~Rus, R.~Hundt, {Google-Wide Profiling}: A continuous profiling infrastructure for data centers, IEEE Micro 30~(4) (2010) 65--79.
+\newblock \href {https://doi.org/10.1109/mm.2010.68} {\path{doi:10.1109/mm.2010.68}}.
+
+\bibitem{kanev2015}
+S.~Kanev, J.~P. Darago, K.~Hazelwood, P.~Ranganathan, T.~Moseley, G.-Y. Wei, D.~Brooks, Profiling a warehouse-scale computer, in: Proceedings of the 42nd Annual International Symposium on Computer Architecture, 2015, pp. 158--169.
+\newblock \href {https://doi.org/10.1145/2749469.2750392} {\path{doi:10.1145/2749469.2750392}}.
+
+\bibitem{anderson1997}
+J.~M. Anderson, L.~M. Berc, J.~Dean, S.~Ghemawat, M.~R. Henzinger, S.-T.~A. Leung, R.~L. Sites, M.~T. Vandevoorde, C.~A. Waldspurger, W.~E. Weihl, Continuous profiling: where have all the cycles gone?, ACM Trans. Comput. Syst. 15~(4) (1997) 357--390.
+\newblock \href {https://doi.org/10.1145/265924.265925} {\path{doi:10.1145/265924.265925}}.
+
+\bibitem{nowak2014}
+G.~Bitzes, A.~Nowak, The overhead of profiling using {PMU} hardware counters, Tech. rep., CERN openlab (2014).
+
+\bibitem{akiyama2017}
+S.~Akiyama, T.~Hirofuchi, Quantitative evaluation of {Intel PEBS} overhead for online system-noise analysis, in: Proceedings of the 7th International Workshop on Runtime and Operating Systems for Supercomputers ROSS 2017, 2017, pp. 1--8.
+\newblock \href {https://doi.org/10.1145/3095770.3095773} {\path{doi:10.1145/3095770.3095773}}.
+
+\bibitem{nonell2018}
+A.~R. Nonell, B.~Gerofi, L.~Bautista-Gomez, D.~Martinet, V.~B. Querol, Y.~Ishikawa, On the applicability of {PEBS} based online memory access tracking for heterogeneous memory management at scale, in: Proceedings of the Workshop on Memory Centric High Performance Computing, 2018, pp. 50--57.
+\newblock \href {https://doi.org/10.1145/3286475.3286477} {\path{doi:10.1145/3286475.3286477}}.
+
+\bibitem{sasongko2023}
+M.~A. Sasongko, M.~Chabbi, P.~H.~J. Kelly, D.~Unat, Precise event sampling on {AMD Versus Intel}: Quantitative and qualitative comparison, IEEE Trans. Parallel Distrib. Syst. 34~(5) (2023) 1594--1608.
+\newblock \href {https://doi.org/10.1109/tpds.2023.3257105} {\path{doi:10.1109/tpds.2023.3257105}}.
+
+\bibitem{miksits2024}
+S.~Miksits, R.~Shi, M.~Gokhale, J.~Wahlgren, G.~Schieffer, I.~Peng, Multi-level memory-centric profiling on {ARM} processors with {ARM SPE}, in: SC24-W: Workshops of the International Conference for High Performance Computing, Networking, Storage and Analysis, 2024, pp. 996--1005.
+\newblock \href {https://doi.org/10.1109/scw63240.2024.00139} {\path{doi:10.1109/scw63240.2024.00139}}.
+
+\bibitem{weaver2015}
+V.~M. Weaver, Self-monitoring overhead of the {Linux} perf\_event performance counter interface, in: 2015 IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS), 2015, pp. 102--111.
+\newblock \href {https://doi.org/10.1109/ispass.2015.7095789} {\path{doi:10.1109/ispass.2015.7095789}}.
+
+\bibitem{zaparanuks2009}
+D.~Zaparanuks, M.~Jovic, M.~Hauswirth, Accuracy of performance counter measurements, in: 2009 IEEE International Symposium on Performance Analysis of Systems and Software, 2009, pp. 23--32.
+\newblock \href {https://doi.org/10.1109/ispass.2009.4919635} {\path{doi:10.1109/ispass.2009.4919635}}.
+
+\bibitem{weaver2013}
+V.~M. Weaver, D.~Terpstra, S.~Moore, Non-determinism and overcount on modern hardware performance counter implementations, in: 2013 IEEE International Symposium on Performance Analysis of Systems and Software (ISPASS), 2013, pp. 215--224.
+\newblock \href {https://doi.org/10.1109/ispass.2013.6557172} {\path{doi:10.1109/ispass.2013.6557172}}.
+
+\bibitem{rohl2014}
+T.~R{\"o}hl, J.~Treibig, G.~Hager, G.~Wellein, Overhead analysis of performance counter measurements, in: 2014 43rd International Conference on Parallel Processing Workshops, 2014, pp. 176--185.
+\newblock \href {https://doi.org/10.1109/icppw.2014.34} {\path{doi:10.1109/icppw.2014.34}}.
+
+\bibitem{ponytail2026}
+R.~Wodislawski, A.~Morrison, {PonyTail}: profiling and improving service tail latency, preprint (2026).
+\newblock \href {https://doi.org/10.48550/arXiv.2610.04615} {\path{doi:10.48550/arXiv.2610.04615}}.
+
+\bibitem{mytkowicz2010}
+T.~Mytkowicz, A.~Diwan, M.~Hauswirth, P.~F. Sweeney, Evaluating the accuracy of {Java} profilers, in: Proceedings of the 31st ACM SIGPLAN Conference on Programming Language Design and Implementation, 2010, pp. 187--197.
+\newblock \href {https://doi.org/10.1145/1806596.1806618} {\path{doi:10.1145/1806596.1806618}}.
+
+\bibitem{burchell2023}
+H.~Burchell, O.~Larose, S.~Kaleba, S.~Marr, Don't trust your profiler: An empirical study on the precision and accuracy of {Java} profilers, in: Proceedings of the 20th ACM SIGPLAN International Conference on Managed Programming Languages and Runtimes, 2023, pp. 100--113.
+\newblock \href {https://doi.org/10.1145/3617651.3622985} {\path{doi:10.1145/3617651.3622985}}.
+
+\bibitem{chen2010}
+D.~Chen, N.~Vachharajani, R.~Hundt, S.-w. Liao, V.~Ramasamy, P.~Yuan, W.~Chen, W.~Zheng, Taming hardware event samples for {FDO} compilation, in: Proceedings of the 8th annual IEEE/ACM international symposium on Code generation and optimization, 2010, pp. 42--52.
+\newblock \href {https://doi.org/10.1145/1772954.1772963} {\path{doi:10.1145/1772954.1772963}}.
+
+\bibitem{xu2019}
+H.~Xu, Q.~Wang, S.~Song, L.~K. John, X.~Liu, Can we trust profiling results?: understanding and fixing the inaccuracy in modern profilers, in: Proceedings of the ACM International Conference on Supercomputing, 2019, pp. 284--295.
+\newblock \href {https://doi.org/10.1145/3330345.3330371} {\path{doi:10.1145/3330345.3330371}}.
+
+\bibitem{gottschall2021}
+B.~Gottschall, L.~Eeckhout, M.~Jahre, {TIP}: Time-proportional instruction profiling, in: MICRO-54: 54th Annual IEEE/ACM International Symposium on Microarchitecture, 2021, pp. 15--27.
+\newblock \href {https://doi.org/10.1145/3466752.3480058} {\path{doi:10.1145/3466752.3480058}}.
+
+\bibitem{dean1997}
+J.~Dean, J.~Hicks, C.~Waldspurger, W.~Weihl, G.~Chrysos, {ProfileMe}: hardware support for instruction-level profiling on out-of-order processors, in: Proceedings of 30th Annual International Symposium on Microarchitecture, 1997, pp. 292--302.
+\newblock \href {https://doi.org/10.1109/micro.1997.645821} {\path{doi:10.1109/micro.1997.645821}}.
+
+\bibitem{devsot2026}
+R.~Devsot, C.~Yang, Y.~F. Yu, P.~S. Soni, A.~Arefi, B.~Chan, R.~Azimi, D.~Yuan, When sampling lies: trustworthy performance profiling for flat workloads with {Blink}, in: 20th USENIX Symposium on Operating Systems Design and Implementation, 2026.
+
+\bibitem{craun2024}
+M.~Craun, K.~Hussain, U.~Gautam, Z.~Ji, T.~Rao, D.~Williams, Eliminating {eBPF} tracing overhead on untraced processes, in: Proceedings of the SIGCOMM Workshop on eBPF and Kernel Extensions, 2024, pp. 16--22.
+\newblock \href {https://doi.org/10.1145/3672197.3673431} {\path{doi:10.1145/3672197.3673431}}.
+
+\bibitem{volpert2025}
+S.~Volpert, S.~Winkelhofer, J.~Domaschka, S.~Wesner, Towards {eBPF} overhead quantification: An exemplary comparison of {eBPF} and {SystemTap}, in: Companion of the 16th ACM/SPEC International Conference on Performance Engineering, 2025, pp. 122--129.
+\newblock \href {https://doi.org/10.1145/3680256.3721311} {\path{doi:10.1145/3680256.3721311}}.
+
+\bibitem{froyd2005}
+N.~Froyd, J.~Mellor-Crummey, R.~Fowler, Low-overhead call path profiling of unmodified, optimized code, in: Proceedings of the 19th annual international conference on Supercomputing, 2005, pp. 81--90.
+\newblock \href {https://doi.org/10.1145/1088149.1088161} {\path{doi:10.1145/1088149.1088161}}.
+
+\bibitem{tallent2009}
+N.~R. Tallent, J.~M. Mellor-Crummey, M.~W. Fagan, Binary analysis for measurement and attribution of program performance, in: Proceedings of the 30th ACM SIGPLAN Conference on Programming Language Design and Implementation, 2009, pp. 441--452.
+\newblock \href {https://doi.org/10.1145/1542476.1542526} {\path{doi:10.1145/1542476.1542526}}.
+
+\bibitem{bastian2019}
+T.~Bastian, S.~Kell, F.~Zappa~Nardelli, Reliable and fast {DWARF}-based stack unwinding, Proc. ACM Program. Lang. 3~(OOPSLA) (2019) 1--24.
+\newblock \href {https://doi.org/10.1145/3360572} {\path{doi:10.1145/3360572}}.
+
+\bibitem{tsafrir2007}
+D.~Tsafrir, The context-switch overhead inflicted by hardware interrupts (and the enigma of do-nothing loops), in: Proceedings of the 2007 workshop on Experimental computer science, 2007, p.~4.
+\newblock \href {https://doi.org/10.1145/1281700.1281704} {\path{doi:10.1145/1281700.1281704}}.
+
+\bibitem{mogul1991}
+J.~C. Mogul, A.~Borg, The effect of context switches on cache performance, ACM SIGPLAN Not. 26~(4) (1991) 75--84.
+\newblock \href {https://doi.org/10.1145/106973.106982} {\path{doi:10.1145/106973.106982}}.
+
+\bibitem{moore2003}
+B.~Moore, T.~Slabach, L.~Schaelicke, Profiling interrupt handler performance through kernel instrumentation, in: Proceedings 21st International Conference on Computer Design, 2003, pp. 156--163.
+\newblock \href {https://doi.org/10.1109/iccd.2003.1240889} {\path{doi:10.1109/iccd.2003.1240889}}.
+
+\bibitem{petrini2003}
+F.~Petrini, D.~J. Kerbyson, S.~Pakin, The case of the missing supercomputer performance: Achieving optimal performance on the 8,192 processors of {ASCI Q}, in: Proceedings of the 2003 ACM/IEEE conference on Supercomputing, 2003, p.~55.
+\newblock \href {https://doi.org/10.1145/1048935.1050204} {\path{doi:10.1145/1048935.1050204}}.
+
+\bibitem{ferreira2008}
+K.~B. Ferreira, P.~Bridges, R.~Brightwell, Characterizing application sensitivity to {OS} interference using kernel-level noise injection, in: 2008 SC - International Conference for High Performance Computing, Networking, Storage and Analysis, 2008, pp. 1--12.
+\newblock \href {https://doi.org/10.1109/sc.2008.5219920} {\path{doi:10.1109/sc.2008.5219920}}.
+
+\bibitem{deoliveira2023}
+D.~B. de~Oliveira, D.~Casini, T.~Cucinotta, Operating system noise in the {Linux} kernel, IEEE Trans. Comput. 72~(1) (2023) 196--207.
+\newblock \href {https://doi.org/10.1109/tc.2022.3187351} {\path{doi:10.1109/tc.2022.3187351}}.
+
+\bibitem{ren2019}
+X.~J. Ren, K.~Rodrigues, L.~Chen, C.~Vega, M.~Stumm, D.~Yuan, An analysis of performance evolution of {Linux}'s core operations, in: Proceedings of the 27th ACM Symposium on Operating Systems Principles, 2019, pp. 554--569.
+\newblock \href {https://doi.org/10.1145/3341301.3359640} {\path{doi:10.1145/3341301.3359640}}.
+
+\bibitem{behrens2022}
+J.~Behrens, A.~Belay, M.~F. Kaashoek, Performance evolution of mitigating transient execution attacks, in: Proceedings of the Seventeenth European Conference on Computer Systems, 2022, pp. 251--265.
+\newblock \href {https://doi.org/10.1145/3492321.3519559} {\path{doi:10.1145/3492321.3519559}}.
+
+\bibitem{mytkowicz2009}
+T.~Mytkowicz, A.~Diwan, M.~Hauswirth, P.~F. Sweeney, Producing wrong data without doing anything obviously wrong!, ACM SIGPLAN Not. 44~(3) (2009) 265--276.
+\newblock \href {https://doi.org/10.1145/1508284.1508275} {\path{doi:10.1145/1508284.1508275}}.
+
+\bibitem{georges2007}
+A.~Georges, D.~Buytaert, L.~Eeckhout, Statistically rigorous java performance evaluation, ACM SIGPLAN Not. 42~(10) (2007) 57--76.
+\newblock \href {https://doi.org/10.1145/1297105.1297033} {\path{doi:10.1145/1297105.1297033}}.
+
+\bibitem{kalibera2013}
+T.~Kalibera, R.~Jones, Rigorous benchmarking in reasonable time, in: Proceedings of the 2013 international symposium on memory management, 2013, pp. 63--74.
+\newblock \href {https://doi.org/10.1145/2464157.2464160} {\path{doi:10.1145/2464157.2464160}}.
+
+\bibitem{curtsinger2013}
+C.~Curtsinger, E.~D. Berger, {STABILIZER}: statistically sound performance evaluation, in: Proceedings of the eighteenth international conference on Architectural support for programming languages and operating systems, 2013, pp. 219--228.
+\newblock \href {https://doi.org/10.1145/2451116.2451141} {\path{doi:10.1145/2451116.2451141}}.
+
+\bibitem{hoefler2015}
+T.~Hoefler, R.~Belli, Scientific benchmarking of parallel computing systems: twelve ways to tell the masses when reporting performance results, in: Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis, 2015, pp. 1--12.
+\newblock \href {https://doi.org/10.1145/2807591.2807644} {\path{doi:10.1145/2807591.2807644}}.
+
+\bibitem{tullos2021}
+J.~C. Tullos, S.~R. Graham, J.~D. Jordan, P.~R. Patel, {SPARC}: Statistical performance analysis with relevance conclusions, IEEE Open J. Comput. Soc. 2 (2021) 117--129.
+\newblock \href {https://doi.org/10.1109/ojcs.2021.3060658} {\path{doi:10.1109/ojcs.2021.3060658}}.
+
+\bibitem{ernst2023}
+N.~A. Ernst, M.~T. Baldassarre, Registered reports in software engineering, Empir. Softw. Eng. 28~(2) (2023) 55.
+\newblock \href {https://doi.org/10.1007/s10664-022-10277-5} {\path{doi:10.1007/s10664-022-10277-5}}.
+
+\bibitem{schroeder2006}
+B.~Schroeder, A.~Wierman, M.~Harchol-Balter, Open versus closed: a cautionary tale, in: 3rd Symposium on Networked Systems Design and Implementation (NSDI), 2006.
+
+\bibitem{zhang2016}
+Y.~Zhang, D.~Meisner, J.~Mars, L.~Tang, {Treadmill}: Attributing the source of tail latency through precise load testing and statistical inference, in: 2016 ACM/IEEE 43rd Annual International Symposium on Computer Architecture (ISCA), 2016, pp. 456--468.
+\newblock \href {https://doi.org/10.1109/isca.2016.47} {\path{doi:10.1109/isca.2016.47}}.
+
+\bibitem{whitt1993}
+W.~Whitt, Approximations for the {GI/G/m} queue, Prod. Oper. Manag. 2~(2) (1993) 114--161.
+\newblock \href {https://doi.org/10.1111/j.1937-5956.1993.tb00094.x} {\path{doi:10.1111/j.1937-5956.1993.tb00094.x}}.
+
+\bibitem{li2014}
+J.~Li, N.~K. Sharma, D.~R.~K. Ports, S.~D. Gribble, Tales of the tail: Hardware, {OS}, and application-level sources of tail latency, in: Proceedings of the ACM Symposium on Cloud Computing, 2014, pp. 1--14.
+\newblock \href {https://doi.org/10.1145/2670979.2670988} {\path{doi:10.1145/2670979.2670988}}.
+
+\bibitem{wiedner2024}
+F.~Wiedner, M.~Helm, A.~Daichendt, J.~Andre, G.~Carle, Performance evaluation of containers for low-latency packet processing in virtualized network environments, Perform. Eval. 166 (2024) 102442.
+\newblock \href {https://doi.org/10.1016/j.peva.2024.102442} {\path{doi:10.1016/j.peva.2024.102442}}.
+
+\bibitem{li2024peva}
+Z.~Li, M.~Paolieri, L.~Golubchik, Inference latency prediction for {CNNs} on heterogeneous mobile devices and {ML} frameworks, Perform. Eval. 165 (2024) 102429.
+\newblock \href {https://doi.org/10.1016/j.peva.2024.102429} {\path{doi:10.1016/j.peva.2024.102429}}.
+
+\bibitem{karimi2022}
+A.~M. Karimi, A.~K. Paul, F.~Wang, {I/O} performance analysis of machine learning workloads on leadership scale supercomputer, Perform. Eval. 157--158 (2022) 102318.
+\newblock \href {https://doi.org/10.1016/j.peva.2022.102318} {\path{doi:10.1016/j.peva.2022.102318}}.
+
+\bibitem{field2007}
+C.~A. Field, A.~H. Welsh, Bootstrapping clustered data, J. R. Stat. Soc. Ser. B Stat. Methodol. 69~(3) (2007) 369--390.
+\newblock \href {https://doi.org/10.1111/j.1467-9868.2007.00593.x} {\path{doi:10.1111/j.1467-9868.2007.00593.x}}.
+
+\bibitem{schuirmann1987}
+D.~J. Schuirmann, A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability, J. Pharmacokinet. Biopharm. 15~(6) (1987) 657--680.
+\newblock \href {https://doi.org/10.1007/bf01068419} {\path{doi:10.1007/bf01068419}}.
+
+\bibitem{lakens2017}
+D.~Lakens, Equivalence tests: A practical primer for t tests, correlations, and meta-analyses, Soc. Psychol. Pers. Sci. 8~(4) (2017) 355--362.
+\newblock \href {https://doi.org/10.1177/1948550617697177} {\path{doi:10.1177/1948550617697177}}.
+
+\bibitem{holm1979}
+S.~Holm, A simple sequentially rejective multiple test procedure, Scand. J. Stat. 6~(2) (1979) 65--70.
+
+\end{thebibliography}

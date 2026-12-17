@@ -1,0 +1,24 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{The hidden part of the cost} Hardware counters understate the overhead of perf because perf stops them in its handler. The error is largest for deep stacks, and thus for the programs in which call stacks are most useful. The same applies to any tool that derives overhead from counters on the profiled CPU, and to figures based on the processor time of the profiler's own process: for frame pointers at a period of 100K, this process used 0.2--0.6\% of its core while the program lost 11--16\% of its speed. We have not tested the commercial and open-source production profilers for which such figures are published, and we do not claim that those figures are wrong. The remedy is simple. Comparing the progress of a program with and without the profiler needs no counter and misses nothing.
+
+\paragraph{Why the cost per sample varies} The folk rule, cost per sample times rate, is the worst of the four models we compared. It misses the effect of the caches at long periods and the self-sampling at short ones. The consequence for other studies is that a cost per sample measured at one rate on one program should not be applied to another rate or another program without a correction.
+
+\paragraph{The share of the platform} A large part of what a user would attribute to perf is caused by other code that runs on the same interrupt. On our server the platform GHES NMI handler accounts for 19--35\% of the cost per sample and the security mitigations for 15--25\%. This has two consequences. Published costs may differ between machines for reasons that have nothing to do with the profiler or the workload. And our values of $k_0$ and $k_1$ describe one server as shipped, not perf in general. The cause was known to kernel developers, and Linux 7.0 contains a change that makes the check much cheaper (Section~\ref{sec:related}). Systems with earlier kernels that lack this change still pay for it. Disabling GHES was a tool for our measurement and is not a recommendation, since it silences reports of hardware errors. The same holds for the security mitigations.
+
+\paragraph{The fixed cost of frequency mode} Frequency mode pays for its work at every scheduler tick and not for every sample. At the popular rate of 99~Hz, most of perf's cost in our measurements is this fixed part: 0.27 of 0.34\% of a CPU. On a processor with a fixed clock, a fixed period gives the same sampling rate without it. On CPUs whose tick has been stopped deliberately, frequency mode also brings the tick back.
+
+\paragraph{Per-CPU and per-task profiling} Attaching perf to a process with \texttt{-p} looks like the lighter option, since it observes less. For a service with few context switches the two are nearly equivalent. For PostgreSQL, per-task profiling at 99~Hz cost almost five times as much as per-CPU profiling. The likely reason is the work of stopping and restarting the event at each switch. We cannot show this with five services, because the number of switches varies together with other properties.
+
+\paragraph{Why services lose more than predicted} For services, the model gives a lower bound that is useful for planning but not accurate. We can exclude several explanations: wrong stack depths, a constant cost per context switch under per-CPU profiling, and a single constant for each service. The last of these suggests that part of the missing loss is paid independently of the number of samples, most clearly for PostgreSQL. The services differ from the fitted programs in further ways that we did not vary, among them system calls, network interrupts, shared CPUs and the use of two CPUs at once. Until the cause is found, a prediction for a service should be read as the least it will lose.
+
+\paragraph{Practical advice} For machines like ours we recommend the following.
+\begin{itemize}
+\item Budget for 0.4--1.2\% of throughput when profiling a service with perf at 99~Hz. The cost is small but not zero.
+\item Prefer a fixed period to frequency mode at low rates if the clock of the CPU is fixed. At 2.1~GHz, \texttt{-c~21000000} gives about 100 samples per second. We tested this on one synthetic program and not on services.
+\item Prefer per-CPU to per-task profiling for services that switch tasks often.
+\item Consider a timer-driven eBPF profiler if the cost at 99~Hz matters. Bpftrace cost every service less than perf did.
+\item Keep the period well above the counted cost of one sample, here about 5,000 to 7,000 cycles, or sample user cycles only.
+\item Use high rates on services that have capacity to spare. At 90\% load, profiling at 4,999~Hz raised the mean latency by a factor of 1.7 or more.
+\end{itemize}

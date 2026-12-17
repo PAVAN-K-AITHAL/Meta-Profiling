@@ -1,0 +1,34 @@
+% Written by hand from README.md section 6, AUDIT.md and ANALYSIS_PLAN_ADDENDUM.md.
+\begin{table}[tbp]
+\centering
+\caption{Changes and additions after the main run. None affects the verdict of a confirmatory check.}
+\label{tab:changes_after}
+\footnotesize
+\begin{tabular}{p{0.44\linewidth}p{0.49\linewidth}}
+\toprule
+Change & Reason \\
+\midrule
+Experiment \textit{freqmode} added; fixed cost of frequency mode added to the predictions for services & At 99~Hz, frequency mode cost far more than a fixed period at the same rate \\
+\addlinespace
+Experiment \textit{gaps} added & 69 of 2,409 attempts in \textit{rate} took too few samples \\
+\addlinespace
+Runs of xz replaced by runs four times as long & The first runs (1.6~s) measured less than any sample can cost \\
+\addlinespace
+Experiment \textit{loadcurve} added & The queueing model had been tested at two loads only \\
+\addlinespace
+Leave-one-family-out validation and intervals of the parameters added (audit) & Eight of 13 programs differ only in stack depth \\
+\addlinespace
+Queueing predictions use the true load instead of the nominal one (audit) & The calibration of nginx was too low: its nominal load of 90\% was 82.7\%. Matches rise from 5 to 8 of 25 \\
+\addlinespace
+Queue with general service times added (audit) & Service times are not exponential \\
+\addlinespace
+Stack depth of services read from whole runs in the second campaign (audit) & In the main run it was read from the first seconds of each run only, which cannot be repaired \\
+\addlinespace
+Rule on the number of samples extended to programs with fixed work (audit) & In the main run it covered fixed windows only; no run would have been rejected \\
+\addlinespace
+Plan v1.1 with five experiments & Open questions after the main run \\
+\addlinespace
+Calibration for each service added after the second campaign & Context switches did not close the gap \\
+\bottomrule
+\end{tabular}
+\end{table}

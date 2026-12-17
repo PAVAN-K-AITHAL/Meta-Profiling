@@ -1,0 +1,28 @@
+% Written by hand from README.md, section 6.
+\begin{table}[tbp]
+\centering
+\caption{Changes made after the pilot and the check, before plan v1 was fixed.}
+\label{tab:changes_before}
+\footnotesize
+\begin{tabular}{p{0.27\linewidth}p{0.27\linewidth}p{0.36\linewidth}}
+\toprule
+Draft & Plan v1 & Reason \\
+\midrule
+Handler time equals uncounted time within 10\% & Slope $1 \pm 0.10$ & The handler ran a steady 185~ns longer, since part of it runs before the counters stop \\
+\addlinespace
+Cost per sample does not depend on the working set & The model predicts it & It does depend on it: 11\% lower at 16~KB \\
+\addlinespace
+Model fitted to one program, one point left out & Several programs, one program left out, cache event as input & The old model was off by 15\% on average for a program that barely uses memory \\
+\addlinespace
+Five fitting programs & Six, with a 128~KB pointer chase & In the five, L1 and L2 misses rise and fall together \\
+\addlinespace
+Real programs compared by slowdown & By CPU time taken, with counters in each run & The model does not predict the slower execution of the program's own code \\
+\addlinespace
+Mean relative error for real programs & Error weighted by cost, plus error in points & The plain mean was 42\%, nearly all from the 2M period, where cost and noise are of similar size \\
+\addlinespace
+Service CPUs counted in unprofiled runs only & Counted in all runs, loss split by cause & The check showed losses 1.5--2 times the prediction, and the data could not say where they arose \\
+\addlinespace
+Java service warmed up for 60~s & 180~s & Its throughput still rose after 60~s \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,71 @@
+% Main file. Build with: make   (or: latexmk -pdf main.tex)
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[hidelinks]{hyperref}
+\biboptions{sort&compress}
+\newcommand{\missingstyle}{\color{red}\bfseries}
+\newcommand{\todo}[1]{{\protect\missingstyle[#1]}}   % every use is listed in MISSING.md
+\newcommand{\us}{\textmu s}
+\setlength{\tabcolsep}{4pt}
+\setlength{\belowcaptionskip}{4pt}
+\emergencystretch=1.5em
+
+\journal{Performance Evaluation}
+
+\begin{document}
+
+\begin{frontmatter}
+\title{The hidden cost of sampling profilers: External measurement and a predictive model}
+
+% Placeholders for the authors. Do not submit without replacing every item marked MISSING.
+\author[a]{[MISSING: first author]\corref{cor1}}
+\ead{MISSING@institution.example}
+\author[b]{[MISSING: second author]}
+\cortext[cor1]{Corresponding author.}
+\affiliation[a]{organization={[MISSING: institution]},
+  addressline={[MISSING: street address]},
+  city={[MISSING: city]}, postcode={[MISSING: postcode]},
+  country={[MISSING: country]}}
+\affiliation[b]{organization={[MISSING: institution]},
+  addressline={[MISSING: street address]},
+  city={[MISSING: city]}, postcode={[MISSING: postcode]},
+  country={[MISSING: country]}}
+
+\begin{abstract}
+\input{00_abstract}
+\end{abstract}
+
+\begin{keyword}
+Profiling \sep Sampling overhead \sep Hardware performance counters \sep Interrupt handling \sep Stack unwinding \sep Cost model \sep Equivalence testing
+\end{keyword}
+\end{frontmatter}
+
+\input{01_introduction}
+\input{02_background}
+\input{03_related}
+\input{04_methodology}
+\input{05_model}
+\input{06_setup}
+\input{07_results}
+\input{08_discussion}
+\input{09_threats}
+\input{10_conclusion}
+\input{11_backmatter}
+
+\renewcommand{\bibfont}{\raggedright}
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\appendix
+\input{12_appendix}
+
+\end{document}

@@ -1,0 +1,23 @@
+% Written by hand from results/main/state_*.json and config/testbed.toml.
+\begin{table}[tbp]
+\centering
+\caption{The server and its configuration during all measurements.}
+\label{tab:setup}
+\small
+\begin{tabular}{lp{0.68\linewidth}}
+\toprule
+Processor & 2 $\times$ Intel Xeon E5-2620 v4 (Broadwell), 8 cores and 16 hardware threads each \\
+Clock & 2.10~GHz nominal, 2.095~GHz measured; turbo off, performance governor \\
+Caches & 32~KB L1 data and 256~KB L2 per core; 20~MB L3 per socket, uncore clock fixed at 2.7~GHz \\
+Kernel & Linux 6.8.0-149-generic, tick rate 1,000~Hz; microcode 0xb000040 \\
+Profilers & perf 6.8.12; BCC \texttt{profile} \todo{MISSING: version}; bpftrace \todo{MISSING: version} \\
+Mitigations & as shipped: page-table isolation, retpolines, clearing of CPU buffers \\
+CPU 6 & profiled program (isolated) \\
+CPU 7 & profiler (isolated, same socket) \\
+CPU 14 & ruler (isolated, other socket) \\
+CPUs 1--2 & service under test (not isolated) \\
+CPUs 9--13 & load generator (other socket) \\
+Other & hardware watchdog off; kernel throttling of perf off; deep idle states off on CPUs 6 and 7; transparent huge pages off; address space randomization on; profiles written to memory; 4~MB buffer per CPU \\
+\bottomrule
+\end{tabular}
+\end{table}

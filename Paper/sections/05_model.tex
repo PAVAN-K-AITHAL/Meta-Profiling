@@ -1,0 +1,61 @@
+\section{Cost model}
+\label{sec:model}
+
+\subsection{From the cost per sample to the CPU time taken}
+\label{sec:share}
+
+Suppose that each sample costs $k$ counted and $x$ uncounted cycles. A counter that counts all cycles and has period $c$ overflows after every $c$ \emph{counted} cycles. In a window of $W$ cycles, $xN$ cycles are not counted, so the number of samples satisfies $N = (W - xN)/c$, which gives $N = W/(c+x)$. The share of CPU time taken is therefore
+\begin{equation}
+\label{eq:cycles}
+s_{\mathrm{cycles}} = \frac{N(k+x)}{W} = \frac{k+x}{c+x}.
+\end{equation}
+It reaches 1 when $c$ falls to $k$. At that point every counted cycle belongs to the kernel work of the previous sample, and the program no longer advances. We call this the \emph{saturation cliff}.
+
+If the counter counts user cycles only, the program runs for $c$ cycles between two samples, and each sample adds $k+x$ cycles during which the counter does not advance. Then $N = W/(c+k+x)$ and
+\begin{equation}
+\label{eq:user}
+s_{\mathrm{user}} = \frac{k+x}{c+k+x},
+\end{equation}
+which stays below 1 for every period. If self-sampling causes the cliff, then sampling on user cycles must remove it, and Eq.~\eqref{eq:user} must predict the result from the $k$ and $x$ measured with Eq.~\eqref{eq:cycles}. This is a test of the model's structure and needs no fitted parameter.
+
+When a fixed number of samples $F$ is taken per second, as in frequency mode or with a timer, the share on a CPU with clock frequency $f$ is linear in the rate,
+\begin{equation}
+\label{eq:freq}
+s_{\mathrm{freq}} = \frac{F(k+x)}{f},
+\end{equation}
+to which Section~\ref{sec:q2} adds a fixed cost for frequency mode.
+
+\subsection{What determines the cost per sample}
+\label{sec:pereviction}
+
+The folk model takes the cost per sample to be constant. Two effects make it vary. First, between two samples the program evicts part of the handler's code and data from the caches. The next sample then has to load them again. How much is evicted depends on the program and on the time between samples. Let $r$ be the number of events of one cache-related type that the program causes per cycle when it is not profiled, and let $r_0$ be a background rate that covers all other causes. Over $c$ cycles there are $c(r+r_0)$ such events. We model the effect as a saturating function,
+\begin{equation}
+\label{eq:g}
+g = \frac{c(r+r_0)}{c(r+r_0)+h},
+\end{equation}
+which runs from 0, when the handler is still in the caches, to 1, when it has been evicted. The scale $h$ is the number of events at which half of the effect is reached. The form of Eq.~\eqref{eq:g} is an assumption, chosen because it is the simplest one with the right limits. For the second effect, unwinding adds a constant number of uncounted cycles $m$ for each of the $d$ stack frames. Together,
+\begin{equation}
+\label{eq:model}
+k = k_0 + k_1 g, \qquad x = x_0 + x_1 g + m d .
+\end{equation}
+The model has seven parameters: $k_0$, $k_1$, $x_0$, $x_1$, $m$, $h$ and $r_0$. It is used for a program by measuring $r$ without a profiler and taking $c$ and $d$ from the profiler's configuration and output. In frequency mode we set $c = f/F$.
+
+\subsection{Fitting, selection and rivals}
+\label{sec:fitting}
+
+We fit $k$ and $x$ by least squares on relative errors. The parameters $h$ and $r_0$ are searched on a grid, and the other five follow linearly. The data are the mean values of 67 cells: six programs at ten periods from 5,000 to 2 million cycles, and one of these programs at seven stack depths. The resulting 13 combinations of workload and depth are the \emph{programs} in the sense of the plan.
+
+Which event serves as $r$ is a choice between L1 data cache replacements, L2 misses, branch misses, and no event at all. It is made by leave-one-program-out cross-validation. When we estimate the prediction error, the choice is repeated inside each fold from the training programs alone, so that the program left out never influences its own prediction.
+
+The model has to beat three rivals, which are fitted to the same cells and evaluated in the same folds:
+\begin{itemize}
+\item \emph{Constant cost per sample}: constant $k$, and $x$ linear in the depth, used in Eq.~\eqref{eq:cycles}.
+\item \emph{Linear in the rate}, the folk model: $s = (b_0 + b_1 d)/c$.
+\item \emph{Power law}: $s = \exp(b_0)\, c^{-b_1} (1+d)^{b_2}$.
+\end{itemize}
+Here $b_0$, $b_1$ and $b_2$ are coefficients that are fitted separately for each rival.
+
+\subsection{From lost CPU time to latency}
+\label{sec:latencymodel}
+
+For a service with $n$ servers, losing the share $s$ of each CPU stretches service times by $1/(1-s)$ and raises the utilization from $\rho$ to $\rho/(1-s)$. We compare measured mean latencies with the mean response time of an M/M/$n$ queue before and after this change. As an exploratory refinement we also use the Allen--Cunneen approximation for general service times, a two-moment approximation of the kind studied by Whitt \cite{whitt1993}, in which the waiting time is scaled by $(1+C^2)/2$, where $C^2$ is the squared coefficient of variation of the service time. We estimate $C^2$ from latencies at the lowest load.

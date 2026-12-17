@@ -1,0 +1,28 @@
+% Written by hand from ANALYSIS_PLAN_ADDENDUM.md and results/addendum/report.md.
+\begin{table}[tbp]
+\centering
+\caption{Hypotheses of plan v1.1 for the exploratory experiments, and what we found.}
+\label{tab:hypotheses}
+\footnotesize
+\begin{tabular}{p{0.13\linewidth}p{0.42\linewidth}p{0.36\linewidth}}
+\toprule
+Experiment & Hypothesis & Outcome \\
+\midrule
+\textit{mitigations} & Without GHES, $k$ falls by 1.5--2~\us{} and $x$ does not change & Held for $k$; $x$ falls by 40--131 cycles \\
+\addlinespace
+\textit{mitigations} & Without mitigations, $x$ falls more than $k$ & Wrong: $k$ falls by about 2,000 cycles and $x$ by 504--608 \\
+\addlinespace
+\textit{mitigations} & The share of the mitigations does not depend on stack depth & Consistent with the data \\
+\addlinespace
+\textit{tick} & The time in perf's tick function matches the fixed cost of frequency mode, at any rate & Held: 0.26--0.27\% against 0.28\% of a CPU \\
+\addlinespace
+\textit{tick} & With \texttt{nohz\_full} the fixed cost does not disappear & Held: it rises to 0.54--0.59\% \\
+\addlinespace
+\textit{scope} & Per-task profiling costs more than per-CPU profiling, most where tasks switch often & Held for PostgreSQL and Java; small or absent for the others \\
+\addlinespace
+\textit{scope} & A fixed cost per context switch closes the gap & Not for per-CPU profiling; for per-task profiling only because of PostgreSQL \\
+\addlinespace
+\textit{gaps} & No hypothesis; kernel throttling excluded in advance & Cause not found \\
+\bottomrule
+\end{tabular}
+\end{table}

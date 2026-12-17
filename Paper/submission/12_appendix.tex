@@ -1,0 +1,26 @@
+\section{Changes to the analysis plans}
+\label{app:changes}
+\setcounter{table}{0}\renewcommand{\thetable}{\Alph{section}.\arabic{table}}
+
+Table~\ref{tab:changes_before} lists what was changed in the draft plan after the pilot and the check, before plan v1 was fixed. Table~\ref{tab:changes_after} lists what was changed or added after the main run.
+
+\input{changes_before}
+\input{changes_after}
+
+\section{Exploratory hypotheses and calibration}
+\label{app:calibration}
+\setcounter{table}{0}
+
+Table~\ref{tab:hypotheses} compares the hypotheses that plan v1.1 stated for its exploratory experiments with the outcomes.
+
+\input{hypotheses}
+
+For the calibration mentioned in Section~\ref{sec:q4}, let $L$ be the throughput loss measured at the rate $F$ and $L_{\mathrm{p}}$ the predicted loss, including the fixed cost of frequency mode. The additional cycles per sample that close the gap are, following Eq.~\eqref{eq:freq},
+\setcounter{equation}{0}\renewcommand{\theequation}{\Alph{section}.\arabic{equation}}
+\begin{equation}
+\label{eq:delta}
+\Delta = \frac{(L - L_{\mathrm{p}})\, f}{F}.
+\end{equation}
+If the model missed a constant number of cycles per sample, $\Delta$ would be the same at each rate. We determined $\Delta$ at one rate, predicted the loss at the other two, and called a prediction accurate if it met the rule stated in the note to Table~\ref{tab:calibration}. The data are the runs with per-CPU profiling on the second boot. The analysis was suggested and designed after these data had been seen. With $\Delta$ from 999~Hz, 5 of 10 predictions are accurate; from 99~Hz, 2 of 10; and from 4,999~Hz, 4 of 10. One $\Delta$ for all services, estimated on the other four, gives 6 of 15. Two constants for each service, a fixed loss and a cost per sample, give 10 of 15. For PostgreSQL the additional fixed loss is 0.78 points [0.51, 1.05]. With two constants and three rates, however, this version has little left to predict, and we do not regard it as validated.
+
+\input{calibration}

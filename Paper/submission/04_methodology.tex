@@ -1,0 +1,57 @@
+\section{Methodology}
+\label{sec:method}
+
+A profiler cannot be trusted to report its own cost, so we observe it from outside and on both sides: the CPU it takes time from, and the CPU its own process runs on.
+
+\subsection{The external ruler}
+\label{sec:ruler}
+
+The \emph{ruler} is \emph{perf stat} in counting mode. It reads hardware counters at the start and at the end of a window and takes no samples, so it raises no profiling interrupts. Two instances run on a CPU of the other socket. One counts the CPU of the profiled program, the other that of the profiler. We test whether the ruler itself costs anything by timing a program with and without it.
+
+The ruler reads counters that stop during the handler, as Section~\ref{sec:background} explains. This is what makes the hidden cost measurable. All clock frequencies are fixed, so a CPU that is never idle delivers the same number of cycles in every window. The cycles that are missing from a profiled window, compared with an unprofiled one, are those during which the counters were stopped.
+
+\subsection{Measured quantities}
+\label{sec:quantities}
+
+Let $W$ be the number of cycles that elapse in a window on the CPU of the program, taken from the unprofiled run of the same group. In a profiled window, $U$ user cycles and $K$ kernel cycles are counted. If the unprofiled program spends $K_0$ kernel cycles on its own system calls and interrupts, and the profiler slows the program down by the fraction $\sigma$, then $(1-\sigma)K_0$ of the kernel cycles are attributed to the program. With $N$ samples in the window we define
+\begin{equation}
+\label{eq:kx}
+k = \frac{K - (1-\sigma)K_0}{N}, \qquad x = \frac{W - U - K}{N}.
+\end{equation}
+Here $k$ is the \emph{counted} and $x$ the \emph{uncounted} number of cycles per sample. Their sum $k+x$ is the \emph{cost per sample}. Whenever we give a share of the cost, the denominator is $k+x$ unless we say otherwise.
+
+Three quantities describe the effect on the program:
+\begin{itemize}
+\item The \emph{CPU time taken}, $s = N(k+x)/W$, is the share of cycles that the program loses to the profiler.
+\item The \emph{slowdown} $\sigma$ is the relative drop in user instructions per second. It exceeds $s$ when the profiler also disturbs the caches, so that the program's own code runs more slowly. We report that part as the loss of instructions per cycle (IPC).
+\item The \emph{throughput loss} of a service is the relative drop in requests per second at saturation. It uses no hardware counter.
+\end{itemize}
+Differences between two percentages are given in percentage points, or \emph{points} for short.
+
+Unprofiled windows also count L1 data cache replacements, L2 misses and branch misses per cycle. These are candidate inputs of the model in Section~\ref{sec:model}. L2 misses are counted as references to the L3 cache.
+
+\subsection{Groups, blocks and randomization}
+\label{sec:design}
+
+A \emph{group} measures one workload under every configuration of an experiment, in random order, within one run of the workload. Two configurations of each group have no profiler. The first is the baseline. The second is a \emph{placebo}: compared with the baseline, it shows how large a difference appears when nothing differs. For each profiled window we start perf, wait 0.5~s, count for 5~s and stop perf. A \emph{block} contains one group of each workload, also in random order. Experiments repeat for 10--30 blocks, or for 5 blocks in each boot where several boots are compared. Each profiled window is compared with the baseline of its own group, so slow drift cancels out.
+
+Programs with a fixed amount of work run to completion instead of for a fixed window. Services run for 10~s after a warm-up of 2~s. The load generator sends requests at random times drawn in advance from a Poisson process, and it measures latency from the intended sending time, so that a slow service cannot hide its delays \cite{schroeder2006,zhang2016}. All configurations in a group receive the same arrival times. At saturation, each connection sends its next request as soon as the last one is answered.
+
+\subsection{Validity rules}
+\label{sec:validity}
+
+A window is rejected if a counter was missing or multiplexed, if perf lost samples, was throttled or exited early, or if the number of samples was below 90\% or above 110\% of the number that the period implies. The last rule catches runs in which sampling stops without any error message, which happens at very short periods. Rejected windows are repeated, with at most three attempts. Every attempt is kept in the published data together with the reason for its rejection. For services and for the comparison with a clock, where no expected count was recorded, a run is rejected if its sampling rate is below 80\% of the usual rate of its configuration. No run was rejected by that rule.
+
+\subsection{Statistics}
+\label{sec:statistics}
+
+Windows from one boot share its memory layout and page placement and are not independent. All intervals are 95\% percentile bootstrap intervals over the differences within groups. Where at least five boots are available, the bootstrap resamples boots first and then blocks within boots \cite{field2007}. All other intervals describe variation within a single boot, and we mark results from several boots as such.
+
+Several of our claims are that something is \emph{small}. Failing to find a difference does not show this. We use two one-sided tests (TOST) \cite{schuirmann1987,lakens2017}: a claim is \emph{confirmed} if both the hypothesis that the effect is above the margin and the hypothesis that it is below the negative margin are rejected. The tests are $t$ tests on the values of the individual groups. Margins were fixed in advance. The tests of one analysis plan are corrected together by Holm's method \cite{holm1979} at $\alpha = 0.05$. A check that is not confirmed is reported as such, and its margin is not changed.
+
+\subsection{Analysis plans and deviations}
+\label{sec:plans}
+
+The analysis followed two written plans, each tagged in the version control system before the data it covers were collected. Plan v1 covers the main run. It contains 29 confirmatory checks and a decision rule for the model: when each program in turn is left out of the fit, the mean relative error must be at most 10\% and lower than that of every rival model. Plan v1.1 was written after the results of the main run were known. It covers five further experiments, with four confirmatory checks that form a family of their own, and states hypotheses for the exploratory ones.
+
+Throughout the paper, \emph{confirmatory} refers only to these 33 checks. All other results are estimates. Among them we call \emph{exploratory} those that the plans label so, and those whose analysis was designed after the relevant data had been seen. Before the main run, a pilot of three blocks and a check of one block led to eight changes of the draft plan, and their data are not used here. Further changes followed after the main run and in an audit of the data and the code. \ref{app:changes} lists them all.
