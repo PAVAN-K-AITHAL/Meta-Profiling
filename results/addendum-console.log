@@ -1,0 +1,73 @@
+[2026-12-17 02:07:13] heldout_fp: 20 blocks, up to 53 min. Does the cost per frame hold for real programs with deep stacks?
+[2026-12-17 02:10:02] heldout_fp: block 1/20 done
+[2026-12-17 02:12:49] heldout_fp: block 2/20 done
+[2026-12-17 02:15:36] heldout_fp: block 3/20 done
+[2026-12-17 02:18:23] heldout_fp: block 4/20 done
+[2026-12-17 02:21:10] heldout_fp: block 5/20 done
+[2026-12-17 02:23:57] heldout_fp: block 6/20 done
+[2026-12-17 02:26:44] heldout_fp: block 7/20 done
+[2026-12-17 02:29:30] heldout_fp: block 8/20 done
+[2026-12-17 02:32:17] heldout_fp: block 9/20 done
+[2026-12-17 02:35:04] heldout_fp: block 10/20 done
+[2026-12-17 02:37:51] heldout_fp: block 11/20 done
+[2026-12-17 02:40:38] heldout_fp: block 12/20 done
+[2026-12-17 02:43:25] heldout_fp: block 13/20 done
+[2026-12-17 02:46:11] heldout_fp: block 14/20 done
+[2026-12-17 02:48:59] heldout_fp: block 15/20 done
+[2026-12-17 02:51:46] heldout_fp: block 16/20 done
+[2026-12-17 02:54:33] heldout_fp: block 17/20 done
+[2026-12-17 02:57:20] heldout_fp: block 18/20 done
+[2026-12-17 03:00:07] heldout_fp: block 19/20 done
+[2026-12-17 03:02:54] heldout_fp: block 20/20 done
+[2026-12-17 03:02:54] gaps: 10 blocks, up to 24 min. Why do some runs at the shortest periods record too few samples?
+[2026-12-17 03:03:10]   invalid: gaps alu_d4_1k  c5K (attempt 1): sample count is 0.05x the expected (profiler stopped early?)
+[2026-12-17 03:03:18]   invalid: gaps alu_d4_1k  c5K (attempt 2): sample count is 0.05x the expected (profiler stopped early?)
+[2026-12-17 03:04:53]   invalid: gaps chase_d4_16k  c5K (attempt 1): sample count is 0.05x the expected (profiler stopped early?)
+[2026-12-17 03:05:38] gaps: block 1/10 done
+[2026-12-17 03:06:45]   invalid: gaps chase_d4_262144k  c5K (attempt 1): sample count is 0.70x the expected (profiler stopped early?)
+[2026-12-17 03:08:10] gaps: block 2/10 done
+[2026-12-17 03:09:13]   invalid: gaps chase_d4_262144k  c10K (attempt 1): sample count is 0.59x the expected (profiler stopped early?)
+[2026-12-17 03:10:40] gaps: block 3/10 done
+[2026-12-17 03:11:23]   invalid: gaps chase_d4_262144k  c10K (attempt 1): sample count is 0.67x the expected (profiler stopped early?)
+[2026-12-17 03:11:31]   invalid: gaps chase_d4_262144k  c10K (attempt 2): sample count is 0.10x the expected (profiler stopped early?)
+[2026-12-17 03:11:38]   invalid: gaps chase_d4_262144k  c10K (attempt 3): sample count is 0.09x the expected (profiler stopped early?)
+[2026-12-17 03:12:08]   invalid: gaps alu_d4_1k  c5K (attempt 1): sample count is 0.75x the expected (profiler stopped early?)
+[2026-12-17 03:13:26] gaps: block 4/10 done
+[2026-12-17 03:13:34]   invalid: gaps chase_d4_16k  c20K (attempt 1): sample count is 0.13x the expected (profiler stopped early?)
+[2026-12-17 03:15:55] gaps: block 5/10 done
+[2026-12-17 03:16:18]   invalid: gaps alu_d4_1k  c5K (attempt 1): sample count is 0.20x the expected (profiler stopped early?)
+[2026-12-17 03:16:25]   invalid: gaps alu_d4_1k  c5K (attempt 2): sample count is 0.00x the expected (profiler stopped early?)
+[2026-12-17 03:17:16]   invalid: gaps chase_d4_262144k  c7.5K (attempt 1): sample count is 0.34x the expected (profiler stopped early?)
+[2026-12-17 03:17:24]   invalid: gaps chase_d4_262144k  c7.5K (attempt 2): sample count is 0.33x the expected (profiler stopped early?)
+[2026-12-17 03:17:32]   invalid: gaps chase_d4_262144k  c7.5K (attempt 3): sample count is 0.58x the expected (profiler stopped early?)
+[2026-12-17 03:18:48] gaps: block 6/10 done
+[2026-12-17 03:18:57]   invalid: gaps alu_d4_1k  c5K (attempt 1): sample count is 0.16x the expected (profiler stopped early?)
+[2026-12-17 03:19:33]   invalid: gaps alu_d4_1k  c20K (attempt 1): sample count is 0.31x the expected (profiler stopped early?)
+[2026-12-17 03:20:29]   invalid: gaps chase_d4_262144k  c10K (attempt 1): sample count is 0.19x the expected (profiler stopped early?)
+[2026-12-17 03:21:24]   invalid: gaps chase_d4_16k  c20K (attempt 1): sample count is 0.48x the expected (profiler stopped early?)
+[2026-12-17 03:21:41] gaps: block 7/10 done
+[2026-12-17 03:23:31]   invalid: gaps chase_d4_262144k  c10K (attempt 1): sample count is 0.20x the expected (profiler stopped early?)
+[2026-12-17 03:23:53]   invalid: gaps chase_d4_262144k  c7.5K (attempt 1): sample count is 0.13x the expected (profiler stopped early?)
+[2026-12-17 03:24:19] gaps: block 8/10 done
+[2026-12-17 03:25:20]   invalid: gaps alu_d4_1k  c20K (attempt 1): sample count is 0.78x the expected (profiler stopped early?)
+[2026-12-17 03:26:49]   invalid: gaps chase_d4_262144k  c20K (attempt 1): sample count is 0.45x the expected (profiler stopped early?)
+[2026-12-17 03:26:57] gaps: block 9/10 done
+[2026-12-17 03:27:58]   invalid: gaps chase_d4_16k  c5K (attempt 1): sample count is 0.05x the expected (profiler stopped early?)
+[2026-12-17 03:28:05]   invalid: gaps chase_d4_16k  c5K (attempt 2): sample count is 0.00x the expected (profiler stopped early?)
+[2026-12-17 03:28:12]   invalid: gaps chase_d4_16k  c5K (attempt 3): sample count is 0.05x the expected (profiler stopped early?)
+[2026-12-17 03:29:09]   invalid: gaps chase_d4_262144k  c5K (attempt 1): sample count is 0.30x the expected (profiler stopped early?)
+[2026-12-17 03:29:18]   invalid: gaps chase_d4_262144k  c5K (attempt 2): sample count is 0.79x the expected (profiler stopped early?)
+[2026-12-17 03:29:49] gaps: block 10/10 done
+[2026-12-17 03:29:49] scope: 10 blocks, up to 2.0 h. Do context switches explain why services lose more than the model predicts?
+[2026-12-17 03:43:41] scope: block 1/10 done
+[2026-12-17 03:57:11] scope: block 2/10 done
+[2026-12-17 04:10:42] scope: block 3/10 done
+[2026-12-17 04:24:12] scope: block 4/10 done
+[2026-12-17 04:37:44] scope: block 5/10 done
+[2026-12-17 04:51:15] scope: block 6/10 done
+[2026-12-17 05:04:46] scope: block 7/10 done
+[2026-12-17 05:18:16] scope: block 8/10 done
+[2026-12-17 05:31:46] scope: block 9/10 done
+[2026-12-17 05:45:17] scope: block 10/10 done
+
+Next: python3 -m metaprof analyze addendum
