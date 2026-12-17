@@ -69,3 +69,153 @@
 [2026-12-17 05:18:16] scope: block 8/10 done
 [2026-12-17 05:31:46] scope: block 9/10 done
 [2026-12-17 05:45:17] scope: block 10/10 done
+[2026-12-17 14:42:37] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 14:43:52] mitigations: block 1/5 done
+[2026-12-17 14:45:06] mitigations: block 2/5 done
+[2026-12-17 14:46:21] mitigations: block 3/5 done
+[2026-12-17 14:47:35] mitigations: block 4/5 done
+[2026-12-17 14:48:49] mitigations: block 5/5 done
+[2026-12-17 14:48:50] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 14:50:19] tick: block 1/5 done
+[2026-12-17 14:51:47] tick: block 2/5 done
+[2026-12-17 14:53:15] tick: block 3/5 done
+[2026-12-17 14:54:43] tick: block 4/5 done
+[2026-12-17 14:56:11] tick: block 5/5 done
+[2026-12-17 15:01:16] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 15:02:29] mitigations: block 1/5 done
+[2026-12-17 15:03:42] mitigations: block 2/5 done
+[2026-12-17 15:04:54] mitigations: block 3/5 done
+[2026-12-17 15:06:07] mitigations: block 4/5 done
+[2026-12-17 15:07:19] mitigations: block 5/5 done
+[2026-12-17 15:12:24] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 15:13:38] mitigations: block 1/5 done
+[2026-12-17 15:14:52] mitigations: block 2/5 done
+[2026-12-17 15:16:06] mitigations: block 3/5 done
+[2026-12-17 15:17:20] mitigations: block 4/5 done
+[2026-12-17 15:18:34] mitigations: block 5/5 done
+[2026-12-17 15:23:46] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 15:25:15] tick: block 1/5 done
+[2026-12-17 15:26:43] tick: block 2/5 done
+[2026-12-17 15:28:11] tick: block 3/5 done
+[2026-12-17 15:29:39] tick: block 4/5 done
+[2026-12-17 15:31:07] tick: block 5/5 done
+[2026-12-17 15:36:10] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 15:37:25] mitigations: block 1/5 done
+[2026-12-17 15:38:39] mitigations: block 2/5 done
+[2026-12-17 15:39:54] mitigations: block 3/5 done
+[2026-12-17 15:41:08] mitigations: block 4/5 done
+[2026-12-17 15:42:23] mitigations: block 5/5 done
+[2026-12-17 15:42:24] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 15:43:52] tick: block 1/5 done
+[2026-12-17 15:45:20] tick: block 2/5 done
+[2026-12-17 15:46:48] tick: block 3/5 done
+[2026-12-17 15:48:16] tick: block 4/5 done
+[2026-12-17 15:49:44] tick: block 5/5 done
+[2026-12-17 15:54:51] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 15:56:04] mitigations: block 1/5 done
+[2026-12-17 15:57:17] mitigations: block 2/5 done
+[2026-12-17 15:58:29] mitigations: block 3/5 done
+[2026-12-17 15:59:41] mitigations: block 4/5 done
+[2026-12-17 16:00:54] mitigations: block 5/5 done
+[2026-12-17 16:06:00] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 16:07:14] mitigations: block 1/5 done
+[2026-12-17 16:08:28] mitigations: block 2/5 done
+[2026-12-17 16:09:42] mitigations: block 3/5 done
+[2026-12-17 16:10:56] mitigations: block 4/5 done
+[2026-12-17 16:12:10] mitigations: block 5/5 done
+[2026-12-17 16:17:17] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 16:18:46] tick: block 1/5 done
+[2026-12-17 16:20:14] tick: block 2/5 done
+[2026-12-17 16:21:43] tick: block 3/5 done
+[2026-12-17 16:23:11] tick: block 4/5 done
+[2026-12-17 16:24:39] tick: block 5/5 done
+[2026-12-17 16:29:46] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 16:31:01] mitigations: block 1/5 done
+[2026-12-17 16:32:16] mitigations: block 2/5 done
+[2026-12-17 16:33:30] mitigations: block 3/5 done
+[2026-12-17 16:34:45] mitigations: block 4/5 done
+[2026-12-17 16:35:59] mitigations: block 5/5 done
+[2026-12-17 16:36:00] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 16:37:28] tick: block 1/5 done
+[2026-12-17 16:38:56] tick: block 2/5 done
+[2026-12-17 16:40:25] tick: block 3/5 done
+[2026-12-17 16:41:53] tick: block 4/5 done
+[2026-12-17 16:43:21] tick: block 5/5 done
+[2026-12-17 16:48:27] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 16:49:41] mitigations: block 1/5 done
+[2026-12-17 16:50:53] mitigations: block 2/5 done
+[2026-12-17 16:52:05] mitigations: block 3/5 done
+[2026-12-17 16:53:18] mitigations: block 4/5 done
+[2026-12-17 16:54:30] mitigations: block 5/5 done
+[2026-12-17 16:59:35] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 17:00:49] mitigations: block 1/5 done
+[2026-12-17 17:02:03] mitigations: block 2/5 done
+[2026-12-17 17:03:17] mitigations: block 3/5 done
+[2026-12-17 17:04:31] mitigations: block 4/5 done
+[2026-12-17 17:05:45] mitigations: block 5/5 done
+[2026-12-17 17:10:53] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 17:12:22] tick: block 1/5 done
+[2026-12-17 17:13:50] tick: block 2/5 done
+[2026-12-17 17:15:18] tick: block 3/5 done
+[2026-12-17 17:16:46] tick: block 4/5 done
+[2026-12-17 17:18:15] tick: block 5/5 done
+[2026-12-17 17:23:21] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 17:24:36] mitigations: block 1/5 done
+[2026-12-17 17:25:50] mitigations: block 2/5 done
+[2026-12-17 17:27:04] mitigations: block 3/5 done
+[2026-12-17 17:28:19] mitigations: block 4/5 done
+[2026-12-17 17:29:33] mitigations: block 5/5 done
+[2026-12-17 17:29:34] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 17:31:02] tick: block 1/5 done
+[2026-12-17 17:32:31] tick: block 2/5 done
+[2026-12-17 17:33:59] tick: block 3/5 done
+[2026-12-17 17:35:27] tick: block 4/5 done
+[2026-12-17 17:36:55] tick: block 5/5 done
+[2026-12-17 17:42:03] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 17:43:16] mitigations: block 1/5 done
+[2026-12-17 17:44:29] mitigations: block 2/5 done
+[2026-12-17 17:45:41] mitigations: block 3/5 done
+[2026-12-17 17:46:53] mitigations: block 4/5 done
+[2026-12-17 17:48:06] mitigations: block 5/5 done
+[2026-12-17 17:53:16] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 17:54:30] mitigations: block 1/5 done
+[2026-12-17 17:55:44] mitigations: block 2/5 done
+[2026-12-17 17:56:58] mitigations: block 3/5 done
+[2026-12-17 17:58:13] mitigations: block 4/5 done
+[2026-12-17 17:59:26] mitigations: block 5/5 done
+[2026-12-17 18:04:37] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 18:06:06] tick: block 1/5 done
+[2026-12-17 18:07:34] tick: block 2/5 done
+[2026-12-17 18:09:03] tick: block 3/5 done
+[2026-12-17 18:10:31] tick: block 4/5 done
+[2026-12-17 18:11:59] tick: block 5/5 done
+[2026-12-17 18:17:07] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 18:18:22] mitigations: block 1/5 done
+[2026-12-17 18:19:37] mitigations: block 2/5 done
+[2026-12-17 18:20:51] mitigations: block 3/5 done
+[2026-12-17 18:22:06] mitigations: block 4/5 done
+[2026-12-17 18:23:20] mitigations: block 5/5 done
+[2026-12-17 18:23:21] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 18:24:49] tick: block 1/5 done
+[2026-12-17 18:26:17] tick: block 2/5 done
+[2026-12-17 18:27:46] tick: block 3/5 done
+[2026-12-17 18:29:14] tick: block 4/5 done
+[2026-12-17 18:30:42] tick: block 5/5 done
+[2026-12-17 18:35:49] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 18:37:02] mitigations: block 1/5 done
+[2026-12-17 18:38:14] mitigations: block 2/5 done
+[2026-12-17 18:39:27] mitigations: block 3/5 done
+[2026-12-17 18:40:39] mitigations: block 4/5 done
+[2026-12-17 18:41:51] mitigations: block 5/5 done
+[2026-12-17 18:46:49] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-17 18:48:04] mitigations: block 1/5 done
+[2026-12-17 18:49:18] mitigations: block 2/5 done
+[2026-12-17 18:50:32] mitigations: block 3/5 done
+[2026-12-17 18:51:46] mitigations: block 4/5 done
+[2026-12-17 18:53:00] mitigations: block 5/5 done
+[2026-12-17 18:58:00] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-17 18:59:28] tick: block 1/5 done
+[2026-12-17 19:00:57] tick: block 2/5 done
+[2026-12-17 19:02:25] tick: block 3/5 done
+[2026-12-17 19:03:53] tick: block 4/5 done
+[2026-12-17 19:05:21] tick: block 5/5 done

@@ -7,7 +7,9 @@ Cost model, frame offset and, unless measured here, the fixed cost of `-F`: from
 | Experiment | Boots | Groups | Attempts | Invalid attempts | Cells lost after retries |
 |---|---|---|---|---|---|
 | `gaps` | 1 | 30 | 205 | 28 | 3 |
+| `mitigations` | 15 | 150 | 750 | 0 | 0 |
 | `scope` | 1 | 50 | 400 | 0 | 0 |
+| `tick` | 10 | 50 | 600 | 0 | 0 |
 | `heldout_fp` | 1 | 80 | 400 | 0 | 0 |
 
 Invalid attempts by reason (all are kept in the CSVs):
@@ -34,8 +36,6 @@ Invalid attempts by reason (all are kept in the CSVs):
 - `gaps`: 1 x sample count is 0.78x the expected
 - `gaps`: 1 x sample count is 0.79x the expected
 
-**Intervals below are within-boot only** (most boots in any experiment: 1; 5 are needed). Run `scripts/reboot_campaign.sh`.
-
 
 ## 1. Placebo: what does "no difference" look like?
 
@@ -44,11 +44,13 @@ Two unprofiled runs per group, compared as if one were profiled. The interval sh
 | Experiment | Effect | Mean | 95% CI | Contains 0 | SD | n |
 |---|---|---|---|---|---|---|
 | `gaps` | slowdown | 0.004% | [-0.019%, 0.027%] | yes | 0.065% | 30 |
+| `mitigations` | slowdown | 0.006% | [-0.033%, 0.046%] | yes | 0.177% | 150 |
 | `scope` | goapi throughput | 0.028% | [-0.171%, 0.238%] | yes | 0.345% | 10 |
 | `scope` | javaapi throughput | 0.164% | [-0.738%, 1.115%] | yes | 1.571% | 10 |
 | `scope` | nginx throughput | -0.042% | [-0.442%, 0.323%] | yes | 0.641% | 10 |
 | `scope` | postgres throughput | 0.250% | [0.026%, 0.512%] | **no** | 0.416% | 10 |
 | `scope` | redis throughput | 0.180% | [-0.019%, 0.409%] | yes | 0.370% | 10 |
+| `tick` | slowdown | 0.000% | [-0.002%, 0.003%] | yes | 0.006% | 50 |
 | `heldout_fp` | slowdown | -0.098% | [-0.287%, 0.095%] | yes | 0.872% | 80 |
 
 
@@ -59,7 +61,7 @@ Every profiled window records when its samples ran: from the first to the last (
 | Run | Pattern | Runs | Sample ratio (median) | Span / enabled time | Longest gap (s) | Gap starts at |
 |---|---|---|---|---|---|---|
 | **rejected** | late start or early end | 28 | 0.20 | 35% | 0.000 | 5% |
-| valid | ran throughout | 117 | 1.00 | 100% | 0.000 | 10% |
+| valid | ran throughout | 1067 | 1.00 | 100% | 0.000 | 10% |
 
 Rejected share by period: c5K 31.0%, c10K 17.1%, c20K 14.3%, c7.5K 12.1%
 
@@ -69,6 +71,60 @@ Rejected share by period: c5K 31.0%, c10K 17.1%, c20K 14.3%, c7.5K 12.1%
 |---|---|---|---|---|---|---|
 | **rejected** | 28 | 0% | 0% | 0 | 14.28% | 3.9 |
 | valid | 117 | 0% | 0% | 0 | 14.91% | 9.3 |
+
+
+## 17. What GHES and security mitigations add to each sample (exploratory)
+
+The same two programs on boots of three kinds: as shipped, GHES off (`ghes.disable=1`) and CPU security mitigations off (`mitigations=off`). k is counted, x uncounted, in cycles per sample. Boots: default 5, ghes-off 5, mitigations-off 5. Intervals resample boots, then blocks (at least 5 boots of a kind are needed; with fewer they cover one boot's noise only).
+
+| Workload | Config | Boot kind | k | x | CPU taken |
+|---|---|---|---|---|---|
+| chase_d4_1024k | c100K | default | 5,553 [5,530, 5,576] | 4,700 [4,687, 4,713] | 9.79% [9.77%, 9.82%] |
+| chase_d4_1024k | c100K | ghes-off | 2,461 [2,450, 2,469] | 4,649 [4,633, 4,663] | 6.79% [6.77%, 6.81%] |
+| chase_d4_1024k | c100K | mitigations-off | 3,520 [3,491, 3,551] | 4,161 [4,144, 4,180] | 7.37% [7.34%, 7.41%] |
+| chase_d4_1024k | c100K_traced | default | 6,791 [6,772, 6,809] | 4,737 [4,721, 4,753] | 11.01% [10.99%, 11.02%] |
+| chase_d4_1024k | c100K_traced | ghes-off | 3,295 [3,284, 3,306] | 4,685 [4,662, 4,709] | 7.62% [7.59%, 7.65%] |
+| chase_d4_1024k | c100K_traced | mitigations-off | 4,855 [4,813, 4,897] | 4,197 [4,183, 4,213] | 8.69% [8.64%, 8.73%] |
+| chase_d4_1024k | c500K | default | 6,794 [6,736, 6,857] | 5,336 [5,325, 5,352] | 2.40% [2.39%, 2.42%] |
+| chase_d4_1024k | c500K | ghes-off | 2,676 [2,659, 2,692] | 5,247 [5,239, 5,254] | 1.57% [1.56%, 1.57%] |
+| chase_d4_1024k | c500K | mitigations-off | 4,623 [4,588, 4,659] | 4,728 [4,713, 4,746] | 1.85% [1.84%, 1.86%] |
+| chase_d64_1024k | c100K | default | 5,586 [5,554, 5,611] | 10,685 [10,670, 10,701] | 14.70% [14.67%, 14.72%] |
+| chase_d64_1024k | c100K | ghes-off | 2,487 [2,478, 2,497] | 10,645 [10,621, 10,666] | 11.87% [11.85%, 11.89%] |
+| chase_d64_1024k | c100K | mitigations-off | 3,569 [3,526, 3,615] | 10,180 [10,149, 10,210] | 12.48% [12.43%, 12.54%] |
+| chase_d64_1024k | c100K_traced | default | 6,828 [6,803, 6,848] | 10,719 [10,703, 10,736] | 15.85% [15.83%, 15.87%] |
+| chase_d64_1024k | c100K_traced | ghes-off | 3,317 [3,308, 3,324] | 10,677 [10,653, 10,697] | 12.64% [12.62%, 12.67%] |
+| chase_d64_1024k | c100K_traced | mitigations-off | 4,913 [4,852, 4,976] | 10,222 [10,190, 10,250] | 13.73% [13.67%, 13.80%] |
+| chase_d64_1024k | c500K | default | 6,814 [6,750, 6,876] | 11,612 [11,552, 11,670] | 3.60% [3.58%, 3.62%] |
+| chase_d64_1024k | c500K | ghes-off | 2,712 [2,688, 2,729] | 11,482 [11,432, 11,542] | 2.78% [2.77%, 2.79%] |
+| chase_d64_1024k | c500K | mitigations-off | 4,648 [4,606, 4,689] | 11,005 [10,954, 11,057] | 3.06% [3.05%, 3.07%] |
+
+**Difference from the boots as shipped** (negative: cheaper)
+
+| Workload | Config | Boot kind | Change in k | Change in x | Change in cost per sample |
+|---|---|---|---|---|---|
+| chase_d4_1024k | c100K | ghes-off | -3,093 [-3,121, -3,066] | -51 [-74, -28] | -30.7% |
+| chase_d4_1024k | c100K | mitigations-off | -2,033 [-2,072, -1,988] | -539 [-563, -513] | -25.1% |
+| chase_d4_1024k | c100K_traced | ghes-off | -3,496 [-3,523, -3,472] | -52 [-82, -21] | -30.8% |
+| chase_d4_1024k | c100K_traced | mitigations-off | -1,935 [-1,985, -1,883] | -541 [-565, -515] | -21.5% |
+| chase_d4_1024k | c500K | ghes-off | -4,118 [-4,182, -4,053] | -90 [-109, -73] | -34.7% |
+| chase_d4_1024k | c500K | mitigations-off | -2,170 [-2,242, -2,098] | -608 [-633, -585] | -22.9% |
+| chase_d64_1024k | c100K | ghes-off | -3,099 [-3,129, -3,061] | -40 [-74, -7] | -19.3% |
+| chase_d64_1024k | c100K | mitigations-off | -2,017 [-2,071, -1,949] | -504 [-546, -463] | -15.5% |
+| chase_d64_1024k | c100K_traced | ghes-off | -3,511 [-3,537, -3,481] | -42 [-77, -8] | -20.2% |
+| chase_d64_1024k | c100K_traced | mitigations-off | -1,915 [-1,984, -1,839] | -497 [-539, -456] | -13.7% |
+| chase_d64_1024k | c500K | ghes-off | -4,102 [-4,167, -4,031] | -131 [-232, -25] | -23.0% |
+| chase_d64_1024k | c500K | mitigations-off | -2,166 [-2,242, -2,087] | -608 [-707, -506] | -15.1% |
+
+**Inside and outside the handler** (ns per sample). *Handler*: time in perf's NMI handler by the kernel clock. *Uncounted minus handler*: uncounted time that is not inside it (negative: part of the handler is counted). *Other NMI handlers* includes the platform's GHES handler.
+
+| Workload | Boot kind | Handler | Uncounted minus handler | Other NMI handlers |
+|---|---|---|---|---|
+| chase_d4_1024k | default | 2,472 [2,464, 2,480] | -211 [-213, -210] | 1,510 [1,499, 1,520] |
+| chase_d4_1024k | ghes-off | 2,447 [2,434, 2,460] | -211 [-213, -209] | 67 [65, 68] |
+| chase_d4_1024k | mitigations-off | 2,188 [2,180, 2,198] | -185 [-188, -181] | 1,136 [1,120, 1,153] |
+| chase_d64_1024k | default | 5,325 [5,318, 5,334] | -209 [-210, -209] | 1,517 [1,503, 1,529] |
+| chase_d64_1024k | ghes-off | 5,306 [5,294, 5,317] | -210 [-213, -208] | 68 [66, 69] |
+| chase_d64_1024k | mitigations-off | 5,063 [5,046, 5,078] | -184 [-188, -180] | 1,149 [1,125, 1,174] |
 
 
 ## 18. Do context switches explain the services' extra loss? (exploratory)
@@ -134,6 +190,48 @@ Each service at saturation, profiled per CPU (`-C`, as in section 12) and per ta
 |---|---|---|---|---|
 | -C | 1.27% | 0.94% | 15,631 | no |
 | -p | 2.47% | 1.02% | 41,378 | **yes** |
+
+
+## 19. Is the fixed cost of -F paid at every scheduler tick? (exploratory)
+
+CONFIG_HZ: 1000. Each `-F` run is paired with the fixed period of about the same sample rate, as in section 14. In the kernel source (6.8), any `-F` event forbids the tick to stop, so on `nohz-full` boots `-F` is expected to bring the tick back, and its fixed cost to stay or grow.
+
+**Fixed cost of -F** (CPU taken beyond its samples)
+
+| Boot kind | Mode | Fixed cost | Boots | Groups |
+|---|---|---|---|---|
+| default | -F 10 | 0.275% [0.273%, 0.277%] | 5 | 25 |
+| default | -F 99 | 0.275% [0.272%, 0.277%] | 5 | 25 |
+| default | -F 999 | 0.278% [0.275%, 0.282%] | 5 | 25 |
+| nohz-full | -F 10 | 0.543% [0.541%, 0.545%] | 5 | 25 |
+| nohz-full | -F 99 | 0.542% [0.540%, 0.544%] | 5 | 25 |
+| nohz-full | -F 999 | 0.589% [0.585%, 0.595%] | 5 | 25 |
+
+**Scheduler ticks per second** on the workload's CPU
+
+| Config | default | nohz-full |
+|---|---|---|
+| c2100K | 1,000 | 3 |
+| c210M | 1,000 | 3 |
+| c21M | 1,000 | 3 |
+| none | 1,000 | 4 |
+| none2 | 1,000 | 4 |
+| perf_10 | 1,000 | 1,000 |
+| perf_99 | 1,000 | 1,000 |
+| perf_999 | 1,000 | 1,000 |
+
+**Time in the tick's perf code**, by the kernel's function profiler (which slows what it times, so these runs are not used above). *Outer* is the first function of `[tick]` in the testbed file, *inner* the second; n/a: not traceable on this kernel, usually because the compiler inlined it. If the last column matches the fixed cost, the tick explains it.
+
+| Boot kind | Config | Outer calls/s | ns per call | Inner calls/s | ns per call | CPU in outer |
+|---|---|---|---|---|---|---|
+| default | c21M_traced | 1,000 | 551 | 1,000 | 156 | 0.055% |
+| default | perf_10_traced | 1,000 | 3,162 | 1,000 | 2,755 | 0.316% |
+| default | perf_999_traced | 1,000 | 3,264 | 1,000 | 2,833 | 0.326% |
+| default | perf_99_traced | 1,000 | 3,173 | 1,000 | 2,763 | 0.317% |
+| nohz-full | c21M_traced | 3 | 706 | 3 | 196 | 0.000% |
+| nohz-full | perf_10_traced | 1,000 | 3,152 | 1,000 | 2,727 | 0.315% |
+| nohz-full | perf_999_traced | 1,000 | 3,274 | 1,000 | 2,821 | 0.327% |
+| nohz-full | perf_99_traced | 1,000 | 3,174 | 1,000 | 2,746 | 0.317% |
 
 
 ## 20. Held-out programs with frame pointers
