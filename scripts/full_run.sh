@@ -110,21 +110,29 @@ pick_kernel() {  # sets kdir (mainline folder), debs, kver, kbase
     echo "none of these has an amd64 build: $list"; return 1
 }
 
+fetch() {  # URL SUMSFILE: download unless a verified copy is here; a partial one is replaced
+    local f=${1##*/} try
+    for try in 1 2 3; do
+        if [ -s "$f" ] && grep -E "^[0-9a-f]{64}  $f\$" "$2" | sha256sum -c --quiet - >/dev/null 2>&1; then
+            return 0
+        fi
+        rm -f "$f"
+        [ "$try" -lt 3 ] || break
+        curl -fsSL "$1" -o "$f.part" && mv "$f.part" "$f"
+    done
+    echo "download or checksum failed: $f"; return 1
+}
+
 prepare_kernel() {
     mkdir -p "$K7" && cd "$K7"
     pick_kernel || return 1
     log "kernel: $kver from $kdir"
-    for d in $debs CHECKSUMS; do
-        [ -s "$d" ] || curl -fsSLO "$kdir/$d" || return 1
-    done
-    for d in $debs; do
-        grep -E "^[0-9a-f]{64}  $d\$" CHECKSUMS | sha256sum -c --quiet - || { echo "checksum: $d"; return 1; }
-    done
-    # perf from the same release, checked against kernel.org's signed list
+    curl -fsSL "$kdir/CHECKSUMS" -o CHECKSUMS || return 1
+    for d in $debs; do fetch "$kdir/$d" CHECKSUMS || return 1; done
+    # perf from the same release, checked against kernel.org's list
     local tar="linux-$kbase.tar.xz" kurl="https://cdn.kernel.org/pub/linux/kernel/v7.x"
-    [ -s "$tar" ] || curl -fsSLO "$kurl/$tar" || return 1
     curl -fsSL "$kurl/sha256sums.asc" -o sha256sums.asc || return 1
-    grep -E "^[0-9a-f]{64}  $tar\$" sha256sums.asc | sha256sum -c --quiet - || { echo "checksum: $tar"; return 1; }
+    fetch "$kurl/$tar" sha256sums.asc || return 1
     log "building perf $kbase (a few minutes)"
     apt-get install -y build-essential flex bison pkg-config libelf-dev libdw-dev \
         libslang2-dev libcap-dev libnuma-dev libzstd-dev libunwind-dev libssl-dev \
