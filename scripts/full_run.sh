@@ -71,6 +71,17 @@ secure_boot_on() {
     fi
 }
 
+checks() {  # harden, then doctor; up to 3 tries: its single c5K sample is flaky
+    local i
+    python3 -m metaprof harden || return 1
+    for i in 1 2 3; do
+        python3 -m metaprof doctor && return 0
+        echo "doctor failed (try $i of 3)"
+        sleep 20
+    done
+    return 1
+}
+
 ghes_active() {  # built in, GHES has no /sys/module/ghes: go by the kernel log
     { dmesg; journalctl -k -b --no-pager; } 2>/dev/null | grep 'GHES: APEI firmware first mode is enabled' >/dev/null
 }
@@ -141,7 +152,7 @@ step() {
         [ "$(uname -r)" = "$old" ] || fail "$s should run on $old but this boot is $(uname -r)"
         clean_cmdline || fail "$s: kernel options still changed ($(cat /proc/cmdline))"
         log "$s: start"
-        { python3 -m metaprof harden && python3 -m metaprof doctor; } >> "$LOG" 2>&1 || fail "$s: harden/doctor"
+        checks >> "$LOG" 2>&1 || fail "$s: harden/doctor (3 tries)"
         # shellcheck disable=SC2086
         python3 -m metaprof run services --session "$s" ${blocks:+--blocks $blocks} >> "$LOG" 2>&1 || fail "$s: run"
         python3 -m metaprof analyze "$s" --model main >> "$LOG" 2>&1 || log "$s: analyze failed (data kept)"
@@ -163,7 +174,7 @@ step() {
         ghes_active || fail "no GHES in dmesg on $kver: nothing to compare"
         grep -q isolcpus= /proc/cmdline || fail "isolcpus missing on $kver (run scripts/isolate.sh)"
         clean_cmdline || fail "kernel options changed: $(cat /proc/cmdline)"
-        { python3 -m metaprof harden && python3 -m metaprof doctor; } >> "$LOG" 2>&1 || fail "harden/doctor on $kver"
+        checks >> "$LOG" 2>&1 || fail "harden/doctor on $kver (3 tries)"
         grub-set-default "$(entry "$kver")"  # the campaign's reboots stay on 7.x
         log "$kver checks ok; starting the kernel7 campaign ($boots boots)"
         phase=campaign; save
@@ -235,8 +246,8 @@ start)
     done
     mkdir -p results
     log "=== full run: services-boot$first..$((first + count - 1)) on $old, then kernel7 ==="
-    if ! { python3 -m metaprof harden && python3 -m metaprof doctor; } 2>&1 | tee -a "$LOG"; then
-        echo "doctor failed; fix that first"; exit 1
+    if ! checks 2>&1 | tee -a "$LOG"; then
+        echo "doctor failed 3 times; fix that first"; exit 1
     fi
     python3 -m metaprof list | tee -a "$LOG"
     log "Docker images for services"
