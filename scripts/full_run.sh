@@ -63,7 +63,7 @@ fail() {  # stop for good, leave the machine booting the old kernel
 
 secure_boot_on() {
     if command -v mokutil >/dev/null; then
-        mokutil --sb-state 2>/dev/null | grep -q 'SecureBoot enabled'
+        mokutil --sb-state 2>/dev/null | grep 'SecureBoot enabled' >/dev/null
     else
         local v
         v=$(ls /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | head -1)
@@ -72,7 +72,7 @@ secure_boot_on() {
 }
 
 ghes_active() {  # built in, GHES has no /sys/module/ghes: go by the kernel log
-    { dmesg; journalctl -k -b --no-pager; } 2>/dev/null | grep -q 'GHES: APEI firmware first mode is enabled'
+    { dmesg; journalctl -k -b --no-pager; } 2>/dev/null | grep 'GHES: APEI firmware first mode is enabled' >/dev/null
 }
 
 clean_cmdline() { ! grep -qwE 'ghes.disable=1|mitigations=off|nohz_full=[^ ]*' /proc/cmdline; }
@@ -122,7 +122,7 @@ prepare_kernel() {
     rm -rf "linux-$kbase" perf-build && tar xf "$tar" && mkdir perf-build
     make -C "linux-$kbase/tools/perf" O="$K7/perf-build" -j"$(nproc)" >> "$LOG" 2>&1 || { echo "perf build failed"; return 1; }
     cp perf-build/perf "$K7/perf"
-    "$K7/perf" --version | grep -qF "$kbase" || { echo "built perf reports: $("$K7/perf" --version)"; return 1; }
+    "$K7/perf" --version | grep -F "$kbase" >/dev/null || { echo "built perf reports: $("$K7/perf" --version)"; return 1; }
     rm -rf "linux-$kbase" perf-build
     log "installing $kver"
     # shellcheck disable=SC2086
@@ -159,7 +159,7 @@ step() {
         [ "$(uname -r)" = "$kver" ] || fail "expected $kver, booted $(uname -r): 7.x did not come up"
         install -m 755 "$K7/perf" /usr/local/bin/perf
         hash -r
-        perf --version | grep -qF "$kbase" || fail "perf on PATH is $(perf --version)"
+        perf --version | grep -F "$kbase" >/dev/null || fail "perf on PATH is $(perf --version)"
         ghes_active || fail "no GHES in dmesg on $kver: nothing to compare"
         grep -q isolcpus= /proc/cmdline || fail "isolcpus missing on $kver (run scripts/isolate.sh)"
         clean_cmdline || fail "kernel options changed: $(cat /proc/cmdline)"
