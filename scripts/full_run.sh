@@ -71,6 +71,10 @@ secure_boot_on() {
     fi
 }
 
+ghes_active() {  # built in, GHES has no /sys/module/ghes: go by the kernel log
+    { dmesg; journalctl -k -b --no-pager; } 2>/dev/null | grep -q 'GHES: APEI firmware first mode is enabled'
+}
+
 clean_cmdline() { ! grep -qwE 'ghes.disable=1|mitigations=off|nohz_full=[^ ]*' /proc/cmdline; }
 
 # ---- the 7.x kernel and its perf -----------------------------------------
@@ -156,7 +160,7 @@ step() {
         install -m 755 "$K7/perf" /usr/local/bin/perf
         hash -r
         perf --version | grep -qF "$kbase" || fail "perf on PATH is $(perf --version)"
-        { dmesg; journalctl -k -b --no-pager; } 2>/dev/null | grep -qi ghes || [ -d /sys/module/ghes ] || fail "no GHES in dmesg on $kver: nothing to compare"
+        ghes_active || fail "no GHES in dmesg on $kver: nothing to compare"
         grep -q isolcpus= /proc/cmdline || fail "isolcpus missing on $kver (run scripts/isolate.sh)"
         clean_cmdline || fail "kernel options changed: $(cat /proc/cmdline)"
         { python3 -m metaprof harden && python3 -m metaprof doctor; } >> "$LOG" 2>&1 || fail "harden/doctor on $kver"
@@ -221,7 +225,7 @@ start)
     [[ "$old" == 6.* ]] || { echo "services must run on the 6.x kernel; this is $old"; exit 1; }
     clean_cmdline || { echo "kernel options changed: $(cat /proc/cmdline); run reboot_campaign.sh stop and reboot"; exit 1; }
     grep -q isolcpus= /proc/cmdline || { echo "no isolcpus: sudo scripts/isolate.sh, reboot, try again"; exit 1; }
-    [ -d /sys/module/ghes ] || { echo "GHES is not active on $old (no /sys/module/ghes): the kernel7 GHES comparison would have nothing to compare. Check this is the right server."; exit 1; }
+    ghes_active || { echo "no GHES in the kernel log of $old: the kernel7 GHES comparison would have nothing to compare. Check this is the right server."; exit 1; }
     ! secure_boot_on || { echo "Secure Boot is on: the mainline kernel is unsigned and would not boot. Turn it off in the firmware."; exit 1; }
     [ -e /usr/local/bin/perf ] && { echo "/usr/local/bin/perf exists already; move it away first"; exit 1; }
     has_entry "$old" || { echo "no GRUB entry 'Ubuntu, with Linux $old' under '$SUB'"; exit 1; }
