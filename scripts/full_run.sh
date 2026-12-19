@@ -123,6 +123,20 @@ fetch() {  # URL SUMSFILE: download unless a verified copy is here; a partial on
     echo "download or checksum failed: $f"; return 1
 }
 
+fix_runparts() {  # FILE...: mainline maintainer scripts give run-parts two hook folders;
+    # Ubuntu 22.04's run-parts takes one ("missing operand"). One call per folder.
+    perl -0pi -e 's{DEB_MAINT_PARAMS="\$\*" run-parts (--report --exit-on-error --arg=\$version) \\\n\s*--arg=\$image_path (/\S+) (/\S+)\n}{set -e\n[ ! -d $2 ] || DEB_MAINT_PARAMS="\$*" run-parts $1 --arg=\$image_path $2\n[ ! -d $3 ] || DEB_MAINT_PARAMS="\$*" run-parts $1 --arg=\$image_path $3\n}g' "$@"
+}
+
+repack() {  # DEB: write fixed-DEB with fix_runparts applied to its maintainer scripts
+    local d=repack-dir f
+    rm -rf "$d" "fixed-$1"
+    dpkg-deb -R "$1" "$d" || return 1
+    for f in preinst postinst prerm postrm; do [ ! -f "$d/DEBIAN/$f" ] || fix_runparts "$d/DEBIAN/$f"; done
+    dpkg-deb -b "$d" "fixed-$1" >/dev/null || return 1
+    rm -rf "$d"
+}
+
 prepare_kernel() {
     mkdir -p "$K7" && cd "$K7"
     pick_kernel || return 1
@@ -144,8 +158,17 @@ prepare_kernel() {
     "$K7/perf" --version | grep -F "$kbase" >/dev/null || { echo "built perf reports: $("$K7/perf" --version)"; return 1; }
     rm -rf "linux-$kbase" perf-build
     log "installing $kver"
-    # shellcheck disable=SC2086
-    dpkg -i $debs >> "$LOG" 2>&1 || return 1
+    local img mods f
+    img=$(grep image-unsigned <<< "$debs"); mods=$(grep -- -modules- <<< "$debs")
+    repack "$img" || { echo "repack of $img failed"; return 1; }
+    # an earlier failed install left the same broken scripts in dpkg's database
+    for f in /var/lib/dpkg/info/linux-image-unsigned-"$kver".{preinst,postinst,prerm,postrm}; do
+        [ ! -f "$f" ] || fix_runparts "$f"
+    done
+    dpkg -i "fixed-$img" "$mods" >> "$LOG" 2>&1 || return 1
+    dpkg -s "linux-image-unsigned-$kver" 2>/dev/null | grep '^Status: install ok installed' >/dev/null \
+        || { echo "kernel package not fully installed"; return 1; }
+    [ -f "/boot/vmlinuz-$kver" ] && [ -f "/boot/initrd.img-$kver" ] || { echo "no vmlinuz/initrd for $kver in /boot"; return 1; }
     cd - >/dev/null
 }
 
