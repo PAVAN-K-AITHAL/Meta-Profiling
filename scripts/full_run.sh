@@ -147,16 +147,7 @@ prepare_kernel() {
     local tar="linux-$kbase.tar.xz" kurl="https://cdn.kernel.org/pub/linux/kernel/v7.x"
     curl -fsSL "$kurl/sha256sums.asc" -o sha256sums.asc || return 1
     fetch "$kurl/$tar" sha256sums.asc || return 1
-    log "building perf $kbase (a few minutes)"
-    apt-get install -y build-essential flex bison pkg-config libelf-dev libdw-dev \
-        libslang2-dev libcap-dev libnuma-dev libzstd-dev libunwind-dev libssl-dev \
-        python3-dev libperl-dev libbabeltrace-dev >> "$LOG" 2>&1 || return 1
-    apt-get install -y libtraceevent-dev libtracefs-dev >> "$LOG" 2>&1 || log "no libtraceevent: perf trace will be limited"
-    rm -rf "linux-$kbase" perf-build && tar xf "$tar" && mkdir perf-build
-    make -C "linux-$kbase/tools/perf" O="$K7/perf-build" -j"$(nproc)" >> "$LOG" 2>&1 || { echo "perf build failed"; return 1; }
-    cp perf-build/perf "$K7/perf"
-    "$K7/perf" --version | grep -F "$kbase" >/dev/null || { echo "built perf reports: $("$K7/perf" --version)"; return 1; }
-    rm -rf "linux-$kbase" perf-build
+    # The kernel first: a half-installed one from an earlier try blocks apt-get.
     log "installing $kver"
     local img mods f
     img=$(grep image-unsigned <<< "$debs"); mods=$(grep -- -modules- <<< "$debs")
@@ -169,6 +160,16 @@ prepare_kernel() {
     dpkg -s "linux-image-unsigned-$kver" 2>/dev/null | grep '^Status: install ok installed' >/dev/null \
         || { echo "kernel package not fully installed"; return 1; }
     [ -f "/boot/vmlinuz-$kver" ] && [ -f "/boot/initrd.img-$kver" ] || { echo "no vmlinuz/initrd for $kver in /boot"; return 1; }
+    log "building perf $kbase (a few minutes)"
+    apt-get install -y build-essential flex bison pkg-config libelf-dev libdw-dev \
+        libslang2-dev libcap-dev libnuma-dev libzstd-dev libunwind-dev libssl-dev \
+        python3-dev libperl-dev libbabeltrace-dev >> "$LOG" 2>&1 || return 1
+    apt-get install -y libtraceevent-dev libtracefs-dev >> "$LOG" 2>&1 || log "no libtraceevent: perf trace will be limited"
+    rm -rf "linux-$kbase" perf-build && tar xf "$tar" && mkdir perf-build
+    make -C "linux-$kbase/tools/perf" O="$K7/perf-build" -j"$(nproc)" >> "$LOG" 2>&1 || { echo "perf build failed"; return 1; }
+    cp perf-build/perf "$K7/perf"
+    "$K7/perf" --version | grep -F "$kbase" >/dev/null || { echo "built perf reports: $("$K7/perf" --version)"; return 1; }
+    rm -rf "linux-$kbase" perf-build
     cd - >/dev/null
 }
 
