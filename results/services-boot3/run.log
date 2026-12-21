@@ -1,0 +1,26 @@
+[2026-12-20 01:44:34] services: 20 blocks, up to 8.2 h. What do real services lose, in throughput and in latency?
+[2026-12-20 01:49:39] calibrated capacity_javaapi = 3199.8
+[2026-12-20 01:53:05] calibrated capacity_redis = 69103.2
+[2026-12-20 01:58:04] calibrated capacity_goapi = 6220
+[2026-12-20 02:04:21] calibrated capacity_postgres = 12059.6
+[2026-12-20 02:09:17] calibrated capacity_nginx = 42224.3
+[2026-12-20 02:12:03] services: block 1/20 done
+[2026-12-20 02:37:04] services: block 2/20 done
+[2026-12-20 03:02:04] services: block 3/20 done
+[2026-12-20 03:27:05] services: block 4/20 done
+[2026-12-20 03:52:07] services: block 5/20 done
+[2026-12-20 04:17:09] services: block 6/20 done
+[2026-12-20 04:42:10] services: block 7/20 done
+[2026-12-20 05:07:12] services: block 8/20 done
+[2026-12-20 05:32:14] services: block 9/20 done
+[2026-12-20 05:57:15] services: block 10/20 done
+[2026-12-20 06:22:18] services: block 11/20 done
+[2026-12-20 06:47:19] services: block 12/20 done
+[2026-12-20 07:12:22] services: block 13/20 done
+[2026-12-20 07:37:24] services: block 14/20 done
+[2026-12-20 08:02:26] services: block 15/20 done
+[2026-12-20 08:27:26] services: block 16/20 done
+[2026-12-20 08:52:27] services: block 17/20 done
+[2026-12-20 09:17:28] services: block 18/20 done
+[2026-12-20 09:42:30] services: block 19/20 done
+[2026-12-20 10:07:34] services: block 20/20 done

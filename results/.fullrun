@@ -1,0 +1,11 @@
+phase=failed
+n=5
+first=3
+count=3
+blocks=
+boots=10
+old=6.8.0-149-generic
+kver=7.3.10-070310-generic
+kbase=7.3.10
+user=user
+push=0

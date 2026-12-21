@@ -1,0 +1,11 @@
+[2026-12-13 01:04:06] nmi: 15 blocks, up to 24 min. Is the uncounted time really spent inside perf's interrupt handler?
+[2026-12-13 01:05:36] nmi: block 1/15 done
+[2026-12-13 01:07:07] nmi: block 2/15 done
+[2026-12-13 01:08:38] nmi: block 3/15 done
+[2026-12-13 01:10:09] nmi: block 4/15 done
+[2026-12-13 01:11:40] nmi: block 5/15 done
+[2026-12-13 01:13:11] nmi: block 6/15 done
+[2026-12-13 01:14:42] nmi: block 7/15 done
+[2026-12-13 01:16:13] nmi: block 8/15 done
+[2026-12-13 01:17:45] nmi: block 9/15 done
+[2026-12-13 01:19:15] nmi: block 10/15 done
