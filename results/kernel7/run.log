@@ -1,0 +1,120 @@
+[2026-12-21 12:29:03] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 12:30:41] replicate: block 1/5 done
+[2026-12-21 12:32:18] replicate: block 2/5 done
+[2026-12-21 12:33:56] replicate: block 3/5 done
+[2026-12-21 12:35:33] replicate: block 4/5 done
+[2026-12-21 12:37:10] replicate: block 5/5 done
+[2026-12-21 12:37:10] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 12:38:26] mitigations: block 1/5 done
+[2026-12-21 12:39:42] mitigations: block 2/5 done
+[2026-12-21 12:40:57] mitigations: block 3/5 done
+[2026-12-21 12:42:13] mitigations: block 4/5 done
+[2026-12-21 12:43:28] mitigations: block 5/5 done
+[2026-12-21 12:48:24] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 12:50:02] replicate: block 1/5 done
+[2026-12-21 12:51:40] replicate: block 2/5 done
+[2026-12-21 12:53:17] replicate: block 3/5 done
+[2026-12-21 12:54:55] replicate: block 4/5 done
+[2026-12-21 12:56:32] replicate: block 5/5 done
+[2026-12-21 12:56:32] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 12:57:46] mitigations: block 1/5 done
+[2026-12-21 12:59:00] mitigations: block 2/5 done
+[2026-12-21 13:00:13] mitigations: block 3/5 done
+[2026-12-21 13:01:27] mitigations: block 4/5 done
+[2026-12-21 13:02:40] mitigations: block 5/5 done
+[2026-12-21 13:07:39] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 13:09:17] replicate: block 1/5 done
+[2026-12-21 13:10:54] replicate: block 2/5 done
+[2026-12-21 13:12:32] replicate: block 3/5 done
+[2026-12-21 13:14:09] replicate: block 4/5 done
+[2026-12-21 13:15:47] replicate: block 5/5 done
+[2026-12-21 13:15:47] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 13:17:03] mitigations: block 1/5 done
+[2026-12-21 13:18:18] mitigations: block 2/5 done
+[2026-12-21 13:19:34] mitigations: block 3/5 done
+[2026-12-21 13:20:50] mitigations: block 4/5 done
+[2026-12-21 13:22:05] mitigations: block 5/5 done
+[2026-12-21 13:27:01] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 13:28:39] replicate: block 1/5 done
+[2026-12-21 13:30:16] replicate: block 2/5 done
+[2026-12-21 13:31:54] replicate: block 3/5 done
+[2026-12-21 13:33:31] replicate: block 4/5 done
+[2026-12-21 13:35:09] replicate: block 5/5 done
+[2026-12-21 13:35:09] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 13:36:23] mitigations: block 1/5 done
+[2026-12-21 13:37:36] mitigations: block 2/5 done
+[2026-12-21 13:38:50] mitigations: block 3/5 done
+[2026-12-21 13:40:03] mitigations: block 4/5 done
+[2026-12-21 13:41:17] mitigations: block 5/5 done
+[2026-12-21 13:46:12] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 13:47:50] replicate: block 1/5 done
+[2026-12-21 13:49:28] replicate: block 2/5 done
+[2026-12-21 13:51:05] replicate: block 3/5 done
+[2026-12-21 13:52:43] replicate: block 4/5 done
+[2026-12-21 13:54:20] replicate: block 5/5 done
+[2026-12-21 13:54:20] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 13:55:36] mitigations: block 1/5 done
+[2026-12-21 13:56:52] mitigations: block 2/5 done
+[2026-12-21 13:58:08] mitigations: block 3/5 done
+[2026-12-21 13:59:23] mitigations: block 4/5 done
+[2026-12-21 14:00:39] mitigations: block 5/5 done
+[2026-12-21 14:05:33] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 14:07:12] replicate: block 1/5 done
+[2026-12-21 14:08:49] replicate: block 2/5 done
+[2026-12-21 14:10:27] replicate: block 3/5 done
+[2026-12-21 14:12:04] replicate: block 4/5 done
+[2026-12-21 14:13:42] replicate: block 5/5 done
+[2026-12-21 14:13:42] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 14:14:55] mitigations: block 1/5 done
+[2026-12-21 14:16:09] mitigations: block 2/5 done
+[2026-12-21 14:17:22] mitigations: block 3/5 done
+[2026-12-21 14:18:36] mitigations: block 4/5 done
+[2026-12-21 14:19:49] mitigations: block 5/5 done
+[2026-12-21 14:24:45] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 14:26:24] replicate: block 1/5 done
+[2026-12-21 14:28:01] replicate: block 2/5 done
+[2026-12-21 14:29:39] replicate: block 3/5 done
+[2026-12-21 14:31:16] replicate: block 4/5 done
+[2026-12-21 14:32:54] replicate: block 5/5 done
+[2026-12-21 14:32:54] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 14:34:09] mitigations: block 1/5 done
+[2026-12-21 14:35:25] mitigations: block 2/5 done
+[2026-12-21 14:36:40] mitigations: block 3/5 done
+[2026-12-21 14:37:56] mitigations: block 4/5 done
+[2026-12-21 14:39:12] mitigations: block 5/5 done
+[2026-12-21 14:44:04] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 14:45:42] replicate: block 1/5 done
+[2026-12-21 14:47:19] replicate: block 2/5 done
+[2026-12-21 14:48:57] replicate: block 3/5 done
+[2026-12-21 14:50:34] replicate: block 4/5 done
+[2026-12-21 14:52:12] replicate: block 5/5 done
+[2026-12-21 14:52:12] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 14:53:25] mitigations: block 1/5 done
+[2026-12-21 14:54:39] mitigations: block 2/5 done
+[2026-12-21 14:55:53] mitigations: block 3/5 done
+[2026-12-21 14:57:06] mitigations: block 4/5 done
+[2026-12-21 14:58:20] mitigations: block 5/5 done
+[2026-12-21 15:03:13] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 15:04:51] replicate: block 1/5 done
+[2026-12-21 15:06:28] replicate: block 2/5 done
+[2026-12-21 15:08:06] replicate: block 3/5 done
+[2026-12-21 15:09:43] replicate: block 4/5 done
+[2026-12-21 15:11:21] replicate: block 5/5 done
+[2026-12-21 15:11:21] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 15:12:37] mitigations: block 1/5 done
+[2026-12-21 15:13:52] mitigations: block 2/5 done
+[2026-12-21 15:15:08] mitigations: block 3/5 done
+[2026-12-21 15:16:24] mitigations: block 4/5 done
+[2026-12-21 15:17:39] mitigations: block 5/5 done
+[2026-12-21 15:22:32] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-21 15:24:10] replicate: block 1/5 done
+[2026-12-21 15:25:47] replicate: block 2/5 done
+[2026-12-21 15:27:25] replicate: block 3/5 done
+[2026-12-21 15:29:03] replicate: block 4/5 done
+[2026-12-21 15:30:40] replicate: block 5/5 done
+[2026-12-21 15:30:40] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-21 15:31:54] mitigations: block 1/5 done
+[2026-12-21 15:33:07] mitigations: block 2/5 done
+[2026-12-21 15:34:21] mitigations: block 3/5 done
+[2026-12-21 15:35:34] mitigations: block 4/5 done
+[2026-12-21 15:36:48] mitigations: block 5/5 done
