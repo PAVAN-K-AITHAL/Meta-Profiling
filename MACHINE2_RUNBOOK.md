@@ -44,6 +44,33 @@ The CPU layout ([config/testbed.toml](config/testbed.toml)):
 
 ---
 
+## Shortcut: steps 1-4 in one command
+
+```bash
+git clone -b machine2 https://github.com/PAVAN-K-AITHAL/Meta-Profiling.git
+cd Meta-Profiling
+sudo scripts/machine2_setup.sh start
+```
+
+[scripts/machine2_setup.sh](scripts/machine2_setup.sh) runs the steps in order:
+
+1. install, frame-pointer builds, Docker images;
+2. CPU isolation, then **one reboot**;
+3. after the boot, by itself: `harden`, the one-time checks, `doctor`;
+4. the pilot and its analysis.
+
+It stops at the first failure and says why. It never starts the main run.
+
+| To | Command |
+|---|---|
+| Watch | `tail -f results/machine2-setup.log` |
+| Where it is | `sudo scripts/machine2_setup.sh status` |
+| Cancel | `sudo scripts/machine2_setup.sh stop` |
+
+At the end the log says `DONE`, and you continue with step 5. If it says `FAILED`, fix the cause and run `start` again. It repeats the steps that are already done, and skips the reboot once the CPUs are isolated.
+
+The steps below are the same, by hand.
+
 ## 1. Get the branch, install, build
 
 ```bash
