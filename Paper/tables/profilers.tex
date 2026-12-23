@@ -8,10 +8,11 @@
 \toprule
 Profiler & 99 Hz & 999 Hz & 4,999 Hz & Uncounted share \\
 \midrule
-BCC \texttt{profile} & 0.056 & 0.533 & 2.420 & 0 \\
-bpftrace & 0.096 & 1.110 & 3.614 & 0 \\
-perf, \texttt{cpu-clock} & 0.267 & 0.754 & 2.637 & 4 \\
+BCC \texttt{profile} & 0.056 & 0.533 & 2.420 & 0.2 \\
+bpftrace & 0.096 & 1.110 & 3.614 & 0.1 \\
+perf, \texttt{cpu-clock} & 0.267 & 0.754 & 2.637 & 3.5 \\
 perf, \texttt{cycles} & 0.420 & 1.231 & 4.303 & 51 \\
 \bottomrule
 \end{tabular}
+\par\vspace{3pt}\begin{minipage}{0.97\linewidth}\footnotesize Uncounted share: for the three timer-driven profilers, the estimate of the confirmatory check (Table \ref{tab:confirm}); for perf with \texttt{cycles}, rounded to whole percent.\end{minipage}
 \end{table}

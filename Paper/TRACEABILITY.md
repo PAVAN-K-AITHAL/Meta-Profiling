@@ -13,6 +13,9 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 
 | Numbers | Source | Lines | Note |
 |---|---|---|---|
+| 1; 2 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^ghes-off-7.3 share` |  |
+| 6.8 | [README.md](../README.md) | `Linux 6.8` |  |
+| 7.3 | [results/kernel7/state_0a9f23ac.json](../results/kernel7/state_0a9f23ac.json) | `"kernel": "7.3` |  |
 | 30; 33 | [Paper/tables/confirm.tex](../Paper/tables/confirm.tex) | `of \d+` | by hand: 26 of 29 in v1 plus 4 of 4 in v1.1 |
 | 0.05 | [README.md](../README.md) | `alpha = 0.05` |  |
 | 44; 74 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| 0 \\| (1\|120) \\|` |  |
@@ -20,14 +23,18 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 | 3.8; 17.1 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| proposed` |  |
 | 10 | [ANALYSIS_PLAN_ADDENDUM.md](../ANALYSIS_PLAN_ADDENDUM.md) | `relative difference between measured and predicted\|The margin is the one` |  |
 | 19; 35 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^ghes-off share` |  |
-| 0.28 | [results/addendum/report.md](../results/addendum/report.md) | `^\\| default \\| -F` |  |
-| 1.3; 2.1 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `4,999 Hz, second boot` |  |
+| 0.275 | [results/addendum/report.md](../results/addendum/report.md) | `^\\| default \\| -F` |  |
+| 1.3; 2.1 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^pooled loss over prediction at 4,999` |  |
 | 4,999 | [results/addendum/report.md](../results/addendum/report.md) | `4999` |  |
 
 ## sections/01_introduction.tex
 
 | Numbers | Source | Lines | Note |
 |---|---|---|---|
+| 2 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^ghes-off-7.3 share` |  |
+| 6.8 | [README.md](../README.md) | `Linux 6.8` |  |
+| 7.3 | [results/kernel7/state_0a9f23ac.json](../results/kernel7/state_0a9f23ac.json) | `"kernel": "7.3` |  |
+| 1 | [README.md](../README.md) | `16 KB program than in a 1 MB` |  |
 | 1997 | [research.md](../research.md) | `1997` |  |
 | 44; 74 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| 0 \\| (1\|120) \\|` |  |
 | 120 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| 0 \\| 120 \\|` |  |
@@ -36,8 +43,8 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 | 4.3 | [results/addendum/report.md](../results/addendum/report.md) | `^Prediction error, weighted` |  |
 | 19; 35 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^ghes-off share` |  |
 | 15; 25 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^mitigations-off share` |  |
-| 0.28 | [results/addendum/report.md](../results/addendum/report.md) | `^\\| default \\| -F` |  |
-| 1.3; 2.1 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `4,999 Hz, second boot` |  |
+| 0.275 | [results/addendum/report.md](../results/addendum/report.md) | `^\\| default \\| -F` |  |
+| 1.3; 2.1 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^pooled loss over prediction at 4,999` |  |
 | 4,999 | [results/addendum/report.md](../results/addendum/report.md) | `4999` |  |
 
 ## sections/02_background.tex
@@ -50,12 +57,12 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 
 | Numbers | Source | Lines | Note |
 |---|---|---|---|
+| 7.3 | [results/kernel7/state_0a9f23ac.json](../results/kernel7/state_0a9f23ac.json) | `"kernel": "7.3` |  |
 | 1; 3; 5,200 | [research.md](../research.md) | `Anderson et al., DCPI` |  |
+| 333 | [Paper/EXTERNAL_SOURCES.md](../Paper/EXTERNAL_SOURCES.md) | `^\\| DCPI` |  |
+| 6.8 | [README.md](../README.md) | `Linux 6.8` |  |
 | 1; 10; 2,048 | [research.md](../research.md) | `Nonell et al.` |  |
-| 13.7 | [research.md](../research.md) | `PonyTail \[` |  |
-| 100,000 | [research.md](../research.md) | `PonyTail \[` | by hand: "100K cycles" |
-| 2014 | [research.md](../research.md) | `Zickus, 2014` |  |
-| 7.0; 15,000; 900 | [research.md](../research.md) | `Luck and Xue, commit` |  |
+| 7.0 | [research.md](../research.md) | `Luck and Xue, commit` |  |
 
 ## sections/04_methodology.tex
 
@@ -81,26 +88,36 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 
 | Numbers | Source | Lines | Note |
 |---|---|---|---|
-| 2026 | [README.md](../README.md) | `December 2026` |  |
+| 6.8 | [README.md](../README.md) | `Linux 6.8` |  |
+| 7.3 | [results/kernel7/state_0a9f23ac.json](../results/kernel7/state_0a9f23ac.json) | `"kernel": "7.3` |  |
+| 22.04; 5.2.5; 8.32; 3.10.12; 3.37.2 | [Paper/SOFTWARE_VERSIONS.md](../Paper/SOFTWARE_VERSIONS.md) | `^\\| (Distribution\|xz\|sort\|Python\|SQLite)` |  |
 | 16; 256; 1; 120 | [README.md](../README.md) | `16 KB to 256 MB\|depths from 1 to 120` |  |
 | 5.4.7; 9.4; 3.12.8; 3.45.3 | [ANALYSIS_PLAN_ADDENDUM.md](../ANALYSIS_PLAN_ADDENDUM.md) | `xz 5.4.7` |  |
 | 32 | [README.md](../README.md) | `over 32 connections` |  |
 | 100; 20,000 | [README.md](../README.md) | `20,000 samples/s at 2.1 GHz` | by hand: 100K |
 | 99; 999; 4,999 | [README.md](../README.md) | `at 99, 999 and 4,999 Hz` |  |
-| 19 | [Paper/tables/experiments.tex](../Paper/tables/experiments.tex) | `textit` | by hand: number of rows |
-| 9; 7 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| chase_d4_1024k \\| c100K \\| (default\|ghes-off)` |  |
-| 15; 10 | [results/addendum/report.md](../results/addendum/report.md) | `^\\| `(mitigations\|tick)` \\| 1` |  |
-| 12,369 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^attempts` |  |
-| 37; 16 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^boots` |  |
+| 19 | [Paper/tables/experiments.tex](../Paper/tables/experiments.tex) | `textit` | by hand: number of distinct experiments (22 rows; services, replicate and mitigations repeat) |
+| 18,969 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^attempts` |  |
+| 50; 16 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^boots` |  |
 | 0.4 | [AUDIT.md](../AUDIT.md) | `at most 0.4%` |  |
 
 ## sections/07_results.tex
 
 | Numbers | Source | Lines | Note |
 |---|---|---|---|
+| 7.3 | [results/kernel7/state_0a9f23ac.json](../results/kernel7/state_0a9f23ac.json) | `"kernel": "7.3` |  |
+| 7.0 | [research.md](../research.md) | `Luck and Xue, commit` |  |
+| 0.001 | [results/kernel7/report.md](../results/kernel7/report.md) | `^\\| `(replicate\|mitigations)` \\| slowdown` |  |
+| 0.045 | [results/kernel7/report.md](../results/kernel7/report.md) | `^Between-boot` |  |
+| 1.16; 1.07; 1.25; 0.67; 0.40; 0.96; 1.00 | [Paper/data/services_pooled.csv](../Paper/data/services_pooled.csv) | `^(postgres\|javaapi),perf_99,` |  |
+| 155; 219 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^ghes-off-7.3 Change in k` |  |
+| 0.8; 1.8 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^ghes-off-7.3 share` |  |
+| 115; 116; 59; 60 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^other NMI handlers on 7.3` |  |
+| 8.22; 8.18; 8.26; 8.08; 8.04; 8.14 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^slowdown at 100K on 7.3` |  |
+| 2,570; 2,461; 6.89; 6.79 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^k at 100K, 4 frames` |  |
 | 33; 26; 29 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^v1 checks confirmed` | by hand: 29 + 4 |
-| 12,369 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^attempts` |  |
-| 113; 0.9 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^rejected` |  |
+| 18,969; 1,200 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^attempts` |  |
+| 113; 0.6 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^rejected` |  |
 | 20 | [README.md](../README.md) | `periods of 20K or less` |  |
 | 18 | [README.md](../README.md) | `All 18 intervals` |  |
 | 0.02; 0.15; 0.05 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| `(gaps\|heldout\|services)` \\| (slowdown\|postgres throughput)` |  |
@@ -114,7 +131,7 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 | 0.13 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| chase_d64_1024k \\| c100K \\| 16.59` |  |
 | 0.5 | [README.md](../README.md) | `Clock and counters give the same` |  |
 | 0.00; 0.03 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `Slowdown caused by the ruler` |  |
-| 44.2; 65.8; 64; 74.4; 120; 20.7; 5,549; 5,608 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| 0 \\| (1\|64\|120) \\|` |  |
+| 44.2; 65.8; 64; 74.4; 120; 5,549; 5,608 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| 0 \\| (1\|64\|120) \\|` |  |
 | 100 | [README.md](../README.md) | `means one sample per 100,000` | by hand: 100K |
 | 11; 5; 2 | [README.md](../README.md) | `11 periods from 5K\|up to 2M` |  |
 | 1.23; 9.83; 11.42; 1.8 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| c(1M\|100K) \\| .* (9.83\|1.23)%` |  |
@@ -126,9 +143,12 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 | 0.2 | [README.md](../README.md) | `within 0.2 points at every period` |  |
 | 4,600 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `4,556 \\| 4,464` | by hand: k at 5K, rounded |
 | 100.2; 108.4; 512 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `cycles per frame\*\*` |  |
+| 94.5 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| m \\| 94.5` |  |
+| 67 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| (alu_1k\|chase_1024k) \\|` | by hand: cells in the fit, as in 05_model.tex |
 | 16 | [README.md](../README.md) | `16 KB program than in a 1 MB` |  |
 | 11 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| chase_d4_16k \(fitted\)` |  |
-| 2.1; 7.6; 10 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `Model predicts the per-sample cost\|mean error is at most 10%` |  |
+| 2.1; 10 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `Model predicts the per-sample cost\|mean error is at most 10%` |  |
+| 7.1 | [Paper/tables/confirm.tex](../Paper/tables/confirm.tex) | `The model predicts the cost per sample` |  |
 | 8; 128 | [README.md](../README.md) | `Its weak spot is 128 KB` |  |
 | 8 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `chase_d4_8192k` | by hand: 8,192 KB = 8 MB |
 | 8.7 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `100,000 \\| dwarf` |  |
@@ -161,9 +181,9 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 | 1.19; 1.01; 1.37 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| postgres \\| perf_99` |  |
 | 1.00; 0.66; 1.48; 0.64; 0.27; 1.07 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| javaapi \\| (perf_99\|bpftrace_99)` |  |
 | 0.28; 0.35 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| (nginx\|redis) \\| bpftrace_99` |  |
-| 5.5; 8.3; 5.1; 7.9 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^service loss at 4999` |  |
-| 1.3; 2.1 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `4,999 Hz, second boot` |  |
-| 1.4; 2.1 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `4,999 Hz, first boot` |  |
+| 0.53; 1.16; 1.93; 2.35; 5.27; 8.09 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^pooled service loss at` |  |
+| 1.3; 2.1 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^pooled loss over prediction at 4,999` |  |
+| 1.3; 3.4 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^pooled loss over prediction, all rates` |  |
 | 5 | [AUDIT.md](../AUDIT.md) | `About 5% below` |  |
 | 0.8; 1.1 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^slower service code` |  |
 | 1.27; 0.94; 2.47; 1.02 | [results/addendum/report.md](../results/addendum/report.md) | `^\\| -[Cp] \\| \d` |  |
@@ -197,34 +217,37 @@ Written by `scripts/check_numbers.py`, which checks that each number in the text
 
 | Numbers | Source | Lines | Note |
 |---|---|---|---|
+| 1; 2 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^ghes-off-7.3 share` |  |
+| 7.3 | [results/kernel7/state_0a9f23ac.json](../results/kernel7/state_0a9f23ac.json) | `"kernel": "7.3` |  |
+| 6.8 | [README.md](../README.md) | `Linux 6.8` |  |
 | 100 | [README.md](../README.md) | `means one sample per 100,000` | by hand: 100K; also 100 samples/s, report section 14 |
 | 0.2; 0.6; 11; 16 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `100,000 \\| fp` |  |
 | 19; 35 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^ghes-off share` |  |
 | 15; 25 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^mitigations-off share` |  |
 | 7.0 | [research.md](../research.md) | `Luck and Xue, commit` |  |
 | 99 | [README.md](../README.md) | `at 99, 999 and 4,999 Hz` |  |
-| 0.27; 0.34 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| -F 99 \\|` |  |
-| 0.4; 1.2 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^service loss at 99 Hz` |  |
+| 0.274; 0.343 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| -F 99 \\|` |  |
+| 0.5; 1.2 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `^pooled service loss at 99 Hz` |  |
 | 2.1; 21000000 | [README.md](../README.md) | `-c 21000000` |  |
 | 5,000; 7,000 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| c(20K\|500K) \\| .*(5,013\|6,972)` | by hand: range of k at practical periods, rounded |
 | 90 | [README.md](../README.md) | `30%, 70% and 90% load` |  |
 | 4,999 | [README.md](../README.md) | `at 99, 999 and 4,999 Hz` |  |
 | 1.7 | [Paper/tables/derived_numbers.txt](../Paper/tables/derived_numbers.txt) | `at 90% nominal` |  |
 
-## sections/09_threats.tex
+## sections/09_limitations.tex
 
 | Numbers | Source | Lines | Note |
 |---|---|---|---|
-| 0.3; 5; 0.03; 100 | [AUDIT.md](../AUDIT.md) | `at most about 0.3 points` |  |
-| 0.05; 0.08 | [AUDIT.md](../AUDIT.md) | `\+0.082 and \+0.049` |  |
-| 0.08 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^Between-boot` |  |
-| 90 | [ANALYSIS_PLAN_ADDENDUM.md](../ANALYSIS_PLAN_ADDENDUM.md) | `under 90%` |  |
+| 6.8 | [README.md](../README.md) | `Linux 6.8` |  |
+| 7.3 | [results/kernel7/state_0a9f23ac.json](../results/kernel7/state_0a9f23ac.json) | `"kernel": "7.3` |  |
 | 2016 | [README.md](../README.md) | `2016 CPU` |  |
 
 ## sections/10_conclusion.tex
 
 | Numbers | Source | Lines | Note |
 |---|---|---|---|
+| 6.8 | [README.md](../README.md) | `Linux 6.8` |  |
+| 7.3 | [results/kernel7/state_0a9f23ac.json](../results/kernel7/state_0a9f23ac.json) | `"kernel": "7.3` |  |
 | 44; 74 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `^\\| 0 \\| (1\|120) \\|` |  |
 | 5,000 | [results/main-reanalysis/report.md](../results/main-reanalysis/report.md) | `4,551 \\| 4,456` | by hand: k at the shortest period, rounded |
 | 4.3 | [results/addendum/report.md](../results/addendum/report.md) | `^Prediction error, weighted` |  |
@@ -248,25 +271,33 @@ Computed by `scripts/make_tables.py`.
 | Quantity | Value | Computed from |
 |---|---|---|
 | frame offset | 2.5 | results/main/stopwatch.csv: mean recorded depth minus set depth |
-| attempts | 12,369 = 10,014 + 2,355 | Data quality tables of both reports, summed |
-| rejected | 113 = 85 + 28; 0.9% | same |
-| lost cells | 4 = 1 + 3 | same |
-| boots | 37 = 16 + 21 | number of state_<boot>.json files |
+| attempts | 18,969 = 10,014 + 2,355 + 1,800 + 1,800 + 1,800 + 1,200 | Data quality tables of all six reports, summed |
+| rejected | 113 = 85 + 28 + 0 + 0 + 0 + 0; 0.6% | same |
+| lost cells | 4 = 1 + 3 + 0 + 0 + 0 + 0 | same |
+| boots | 50 = 16 + 21 + 1 + 1 + 1 + 10 | number of state_<boot>.json files |
 | v1 checks confirmed | 26 of 29 | Confirmatory checks, main-reanalysis |
 | service checks confirmed | 7 of 10 | same |
 | sqlite_fp 2M error in points | 0.18 | addendum report section 20, predicted minus measured |
 | ghes-off share of total cost per sample | 19.3 to 34.7%; rounded 19--35% | addendum report section 17, untraced cells |
+| ghes-off-7.3 share of total cost per sample | 0.8 to 1.8%; rounded 1--2% | addendum report section 17, untraced cells |
 | mitigations-off share of total cost per sample | 15.1 to 25.1%; rounded 15--25% | addendum report section 17, untraced cells |
 | ghes-off Change in k | 3,093 to 4,118 cycles; 1.48 to 1.97 us at 2.095 GHz | same |
 | ghes-off Change in x | 40 to 131 cycles; 0.02 to 0.06 us at 2.095 GHz | same |
+| ghes-off-7.3 Change in k | 155 to 219 cycles; 0.07 to 0.10 us at 2.095 GHz | same |
+| ghes-off-7.3 Change in x | -96 to 1 cycles; -0.05 to 0.00 us at 2.095 GHz | same |
 | mitigations-off Change in k | 2,017 to 2,170 cycles; 0.96 to 1.04 us at 2.095 GHz | same |
 | mitigations-off Change in x | 504 to 608 cycles; 0.24 to 0.29 us at 2.095 GHz | same |
+| k at 100K, 4 frames: 7.3 as shipped / 7.3 GHES off / 6.8 GHES off | 2,570 / 2,415 / 2,461; CPU taken 6.89 / 6.76 / 6.79% | kernel7 and addendum section 17 |
+| k at 100K, 64 frames: 7.3 as shipped / 7.3 GHES off / 6.8 GHES off | 2,597 / 2,440 / 2,487; CPU taken 11.94 / 11.80 / 11.87% | kernel7 and addendum section 17 |
+| other NMI handlers on 7.3, ns per sample, as shipped / GHES off | 4 frames default 115; 4 frames ghes-off 59; 64 frames default 116; 64 frames ghes-off 60 | kernel7 section 17 |
+| slowdown at 100K on 7.3, 4 frames, as shipped / GHES off | 8.22% [8.18%, 8.26%] / 8.08% [8.04%, 8.14%] | kernel7 section 13, five boots each |
 | GHES share of total, replicate (9 and 7 boots) | 19.3 to 35.0% | main-reanalysis section 13, (k+x) default against ghes-off at 100K and 500K |
-| loss over prediction at 4,999 Hz, second boot | 1.3 to 2.1 | services table |
-| loss over prediction at 4,999 Hz, first boot | 1.4 to 2.1 | services table |
-| service loss at 99 Hz | first boot 0.5-1.2%, second boot 0.4-1.2% | services table |
-| service loss at 999 Hz | first boot 2.0-2.4%, second boot 1.5-2.5% | services table |
-| service loss at 4999 Hz | first boot 5.5-8.3%, second boot 5.1-7.9% | services table |
+| pooled loss over prediction at 4,999 Hz | 1.3 to 2.1 | services table, pooled over 5 boots |
+| pooled loss over prediction, all rates | 1.3 to 3.4 | services table, pooled over 5 boots |
+| pooled service loss at 99 Hz | 0.53-1.16% | Paper/data/services_pooled.csv |
+| pooled service loss at 999 Hz | 1.93-2.35% | Paper/data/services_pooled.csv |
+| pooled service loss at 4999 Hz | 5.27-8.09% | Paper/data/services_pooled.csv |
+| pooled bpftrace loss at 99 Hz (4 boots) | 0.20-0.45% | Paper/data/services_pooled.csv |
 | slower service code at 4,999 Hz | 0.8-1.1 points | main-reanalysis section 12 |
 | bpftrace loss at 99 Hz | 0.3-0.6% | main-reanalysis section 12 |
 | M/M/c inside the measured interval | 8 of 25; mean relative error 11.0% | main-reanalysis section 16 |

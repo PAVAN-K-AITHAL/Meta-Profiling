@@ -40,7 +40,7 @@ Gilman and Walls (2021) lies just outside the 2022-2026 window; it is included b
 
 ## Target for this paper, and result
 
-About 9,000 to 10,000 words, ten figures, eleven tables and appendices, 50 to 60 references. Result: about 10,000 words, 10 figures, 11 tables (4 more in the appendices), 51 references. This is inside the range above.
+About 9,000 to 10,000 words, ten figures, eleven tables and appendices, 50 to 60 references. Result: about 8,400 words, 8 figures (four with two panels), 11 tables (4 more in the separate appendix), 34 references, all published papers, after the authors asked for 30 to 35. This is below the range above.
 
 ## Other articles of the journal looked up
 

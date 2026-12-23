@@ -4,7 +4,7 @@
 \subsection{Server}
 \label{sec:server}
 
-Table~\ref{tab:setup} describes the server. All measurements were taken on this one machine in December 2026. The profiled program and the profiler run on isolated cores of one socket and share its L3 cache, as they would in normal use. The ruler runs on the other socket. The sibling hardware threads of the isolated cores are isolated and idle as well, and device interrupts are directed elsewhere. We recorded the kernel, the microcode, the mitigations and the settings at every boot. Within the main run, they were identical on all 16 boots apart from the GHES setting, which was varied on purpose.
+Table~\ref{tab:setup} describes the server. All measurements were taken on this one machine. The profiled program and the profiler run on isolated cores of one socket and share its L3 cache, as they would in normal use. The ruler runs on the other socket. The sibling hardware threads of the isolated cores are isolated and idle as well, and device interrupts are directed elsewhere. We recorded the kernel, the microcode, the mitigations and the settings at every boot. Within the main run, they were identical on all 16 boots apart from the GHES setting, which was varied on purpose.
 
 \input{tables/setup}
 
@@ -13,7 +13,7 @@ Table~\ref{tab:setup} describes the server. All measurements were taken on this 
 
 \paragraph{Synthetic programs} A small C program sets stack depth, stack layout, working set and instruction mix independently of each other, which no real program allows. It has four modes: integer arithmetic without memory access, dependent loads in random order over 16~KB to 256~MB (\emph{pointer chase}), loads over 16~MB with an unpredictable branch, and a loop of system calls. Depths range from 1 to 120 frames. The \emph{reference program} is the pointer chase over 1~MB with four frames. It is built with frame pointers.
 
-\paragraph{Real programs} Four programs were never used for fitting: compression with xz, GNU sort, JSON encoding and decoding in Python, and queries on an in-memory SQLite database. Each performs a fixed amount of work. They were measured twice. The first time we used the binaries of the Linux distribution \todo{MISSING: distribution release and package versions}, in which perf finds almost no frames. The second time we built xz 5.4.7, sort from GNU coreutils 9.4 and Python 3.12.8 with SQLite 3.45.3 from source, with frame pointers.
+\paragraph{Real programs} Four programs were never used for fitting: compression with xz, GNU sort, JSON encoding and decoding in Python, and queries on an in-memory SQLite database. Each performs a fixed amount of work. They were measured twice. The first time we used the binaries of the Linux distribution (Ubuntu 22.04: xz 5.2.5, GNU coreutils 8.32, Python 3.10.12 with SQLite 3.37.2), in which perf finds almost no frames. The second time we built xz 5.4.7, sort from GNU coreutils 9.4 and Python 3.12.8 with SQLite 3.45.3 from source, with frame pointers.
 
 \paragraph{Services} Table~\ref{tab:services_setup} lists the five network services: nginx, Redis, PostgreSQL and two small web services that we wrote in Go and in Java. Each runs alone in a container on two CPUs, and the load generator on the other socket uses 32 connections. Load levels are nominal, that is, relative to the capacity found in one calibration run.
 
@@ -27,6 +27,6 @@ Unless stated otherwise, perf samples the event \texttt{cycles} in user and kern
 \subsection{Experiments}
 \label{sec:experiments}
 
-Table~\ref{tab:experiments} lists the 19 experiments with their questions and their status. Most experiments ran on a single boot. The exceptions are \textit{replicate}, which used 9 boots as shipped and 7 with the GHES handler disabled, \textit{mitigations} with 15 boots, and \textit{tick} with 10. In total the data comprise 12,369 measurement attempts on 37 boots. The service experiment of the main run was interrupted by a network failure of the container runtime and resumed on the same boot the next day. Unprofiled throughput before and after the interruption differed by at most 0.4\%.
+Table~\ref{tab:experiments} lists the 19 experiments with their questions, status and boots. Most ran on a single boot. Two later exploratory sessions repeated the services on three further boots of Linux 6.8, which gives five boots of per-CPU profiling at saturation, and \textit{replicate} and \textit{mitigations} on Linux 7.3. In total the data comprise 18,969 measurement attempts on 50 boots. The service experiment of the main run was interrupted by a network failure and resumed on the same boot; unprofiled throughput before and after differed by at most 0.4\%.
 
 \input{tables/experiments}

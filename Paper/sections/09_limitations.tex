@@ -1,0 +1,6 @@
+\section{Limitations}
+\label{sec:limitations}
+
+All numbers come from one server with a processor introduced in 2016, set up for measurement: throttling of perf and the watchdog were off, and program and profiler ran on isolated cores (Table~\ref{tab:setup}). Other processors, virtual machines and default settings will give other parameter values, although we expect the structure of the model to carry over. The model was fitted on Linux 6.8 only; on Linux 7.3 we repeated only the reboot and GHES experiments, and that comparison also mixes the GHES change with other differences between the kernels. The services were small configurations on two shared CPUs.
+
+Uncounted time is inferred from missing cycles, so for services it may include some idle time. Apart from the services, only \textit{replicate}, \textit{mitigations} and \textit{tick} cover several boots, and other intervals describe a single boot; we did not randomize the link order \cite{mytkowicz2009,curtsinger2013}. Several analyses were designed after data had been seen; we mark them as exploratory, and \ref{app:changes} gives the reasons.

@@ -20,6 +20,9 @@ OUT = ROOT / "Paper/tables"
 MAIN = (ROOT / "results/main-reanalysis/report.md").read_text(encoding="utf-8")
 ADD = (ROOT / "results/addendum/report.md").read_text(encoding="utf-8")
 CAL = (ROOT / "results/addendum/service_calibration.md").read_text(encoding="utf-8")
+# Linux 7.3.10 with perf 7.3.10: replicate and mitigations on 10 boots (5 as shipped, 5 GHES off)
+KER = (ROOT / "results/kernel7/report.md").read_text(encoding="utf-8")
+SVC_BOOTS = [(ROOT / f"results/services-boot{i}/report.md").read_text(encoding="utf-8") for i in (3, 4, 5)]
 SVC = {"nginx": "nginx", "redis": "Redis", "postgres": "PostgreSQL", "goapi": "Go API", "javaapi": "Java API"}
 
 
@@ -131,23 +134,36 @@ EXPS = [
     ("Q4", "scope", "Do context switches explain the gap?", "P", quality_add),
     ("Q5", "replicate", "Does it hold across boots, and without GHES?", "E", quality_main),
     ("Q5", "mitigations", "What do mitigations add?", "P", quality_add)]
+quality_k7 = {r["Experiment"].strip("`"): r for r in table(KER, "## Data quality")}
+quality_sb = [{r["Experiment"].strip("`"): r for r in table(t, "## Data quality")} for t in SVC_BOOTS]
 rows = []
 for q, e, ask, kind, src in EXPS:
     key = e.replace("\\", "")
     use = [quality_main[key], quality_add[key]] if src is None else [src[key]]
     rows.append(f"{q} & \\textit{{{e}}} & {ask} & {kind} & {' + '.join(u['Boots'] for u in use)} & "
                 f"{sum(int(u['Attempts']) for u in use):,} & {sum(int(u['Invalid attempts']) for u in use)}")
+    if e == "scope":   # services repeated on three more boots of Linux 6.8
+        use = [q["services"] for q in quality_sb]
+        rows.append(f"Q4 & \\textit{{services}} & The same, on three more boots & P & {len(use)} & "
+                    f"{sum(int(u['Attempts']) for u in use):,} & {sum(int(u['Invalid attempts']) for u in use)}")
+for e in ("replicate", "mitigations"):   # both on the same 10 boots of Linux 7.3
+    u = quality_k7[e]
+    rows.append(f"Q5 & \\textit{{{e}}} & The same on Linux 7.3 & P & {u['Boots']} & "
+                f"{int(u['Attempts']):,} & {u['Invalid attempts']}")
 write("experiments", "Experiments. Status: C, contains confirmatory checks; R, decided by the model decision rule; E, "
       "estimates planned in advance and reported without a verdict; P, exploratory, designed after seeing earlier data.",
       "lllcrrr", ["& Experiment & Question & Status & Boots & Attempts & Rejected"], rows, size=r"\footnotesize")
-att = [sum(int(r["Attempts"]) for r in q.values()) for q in (quality_main, quality_add)]
-rej = [sum(int(r["Invalid attempts"]) for r in q.values()) for q in (quality_main, quality_add)]
-lost = [sum(int(r["Cells lost after retries"]) for r in q.values()) for q in (quality_main, quality_add)]
-states = [len(list((ROOT / d).glob("state_*.json"))) for d in ("results/main", "results/addendum")]
-derived("attempts", f"{sum(att):,} = {att[0]:,} + {att[1]:,}", "Data quality tables of both reports, summed")
-derived("rejected", f"{sum(rej)} = {rej[0]} + {rej[1]}; {100 * sum(rej) / sum(att):.1f}%", "same")
-derived("lost cells", f"{sum(lost)} = {lost[0]} + {lost[1]}", "same")
-derived("boots", f"{sum(states)} = {states[0]} + {states[1]}", "number of state_<boot>.json files")
+SESSIONS = (quality_main, quality_add, *quality_sb, quality_k7)
+att = [sum(int(r["Attempts"]) for r in q.values()) for q in SESSIONS]
+rej = [sum(int(r["Invalid attempts"]) for r in q.values()) for q in SESSIONS]
+lost = [sum(int(r["Cells lost after retries"]) for r in q.values()) for q in SESSIONS]
+states = [len(list((ROOT / d).glob("state_*.json"))) for d in
+          ("results/main", "results/addendum", "results/services-boot3", "results/services-boot4",
+           "results/services-boot5", "results/kernel7")]
+derived("attempts", f"{sum(att):,} = " + " + ".join(f"{a:,}" for a in att), "Data quality tables of all six reports, summed")
+derived("rejected", f"{sum(rej)} = " + " + ".join(map(str, rej)) + f"; {100 * sum(rej) / sum(att):.1f}%", "same")
+derived("lost cells", f"{sum(lost)} = " + " + ".join(map(str, lost)), "same")
+derived("boots", f"{sum(states)} = " + " + ".join(map(str, states)), "number of state_<boot>.json files")
 
 # -- confirmatory checks -------------------------------------------------------
 
@@ -158,20 +174,24 @@ GROUPS = [("Handler time rises one-for-one with uncounted time", r"slope $1 \pm 
           ("The model predicts the cost per sample", r"10\%, relative", lambda c: "per-sample cost" in c["Check"], "%"),
           ("Timer-driven profilers hide no cost", r"5\% of cost", lambda c: c["Check"].startswith("No blind"), "%"),
           (r"A service loses less than 1\% at 99 Hz", r"1\%", lambda c: "throughput" in c["Check"], "%"),
-          ("The model predicts deep-stack programs (v1.1)", r"10\%, relative", lambda c: c.get("new"), "%")]
+          ("The model predicts deep-stack programs", r"10\%, relative", lambda c: c.get("new"), "%")]
 rows = []
 for label, margin, pick, unit in GROUPS:
     g = [c for c in checks if pick(c)]
     ok = [c for c in g if c["Verdict"] == "Confirmed"]
     v = [float(re.search(r"-?[\d.]+(?=%|$)", c["Estimate"]).group()) for c in g]
+    if "relative" in margin:
+        # The checks test measured/predicted - 1. Elsewhere the paper reports the error of the prediction,
+        # (predicted - measured)/measured = 1/(1 + e) - 1, so convert to that one convention for the table.
+        v = [100 * (1 / (1 + e / 100) - 1) for e in v]
     dec = 3 if unit != "%" else (2 if "99 Hz" in label else 1)
     lo, hi = min(v), max(v)
     span = (f"{lo:.{dec}f}" if lo == hi else f"{lo:.{dec}f} to {hi:.{dec}f}") + (r"\%" if unit == "%" else " points" if unit == "points" else "")
     rows.append(f"{label} & {margin} & {tex(span).replace(chr(92) * 2, chr(92))} & {len(ok)} of {len(g)}")
 write("confirm", r"Confirmatory checks. Each is an equivalence test with a margin fixed before the data, at "
-      r"$\alpha = 0.05$ after Holm's correction within its plan: 29 checks in plan v1 and 4 in v1.1.", "llll",
+      r"$\alpha = 0.05$ after Holm's correction within each family: 29 checks for the main experiments and 4 for the follow-up experiments.", "llll",
       [r"Claim & Margin & Estimates & Confirmed"], [r.replace(r"\\%", r"\%") for r in rows], size=r"\footnotesize",
-      notes="Estimates: smallest to largest over the checks of the claim. For the model, measured cost relative to the prediction.")
+      notes="Estimates: smallest to largest over the checks of the claim. For the model, the error of the prediction relative to the measurement, as in Table~\\ref{tab:heldout}; the tests themselves used the ratio of measured to predicted cost.")
 n1 = [c for c in checks if not c.get("new")]
 derived("v1 checks confirmed", f"{sum(c['Verdict'] == 'Confirmed' for c in n1)} of {len(n1)}", "Confirmatory checks, main-reanalysis")
 derived("service checks confirmed", f"{sum(c['Verdict'] == 'Confirmed' for c in n1 if 'throughput' in c['Check'])} of 10", "same")
@@ -264,41 +284,52 @@ write("unwinding", r"Cost of four unwinding methods (\%): slowdown of the progra
        "Method" + " & slow. & core" * 4], rows)
 
 tm = table(MAIN, "## 9.")
+# The report's table rounds the uncounted share to whole percent (perf cpu-clock: "4%"), while the text quotes the
+# confirmatory check (3.5%). For the three timer-driven profilers, use the one-decimal estimate of that check, so that
+# table and text agree; perf with cycles has no such check and keeps the report's value.
+blind = {re.search(r"No blind spot: (.+) at 4999 Hz", c["Check"]).group(1): c["Estimate"].rstrip("%")
+         for c in checks if c["Check"].startswith("No blind")}
 rows = []
 for key, label in (("bcc", r"BCC \texttt{profile}"), ("bpftrace", "bpftrace"), ("perf cpu-clock", r"perf, \texttt{cpu-clock}"),
                    ("perf cycles", r"perf, \texttt{cycles}")):
     r = {x["Hz"]: x for x in tm if x["Profiler"] == key}
-    rows.append(f"{label} & " + " & ".join(value(r[h]["Slowdown"]) for h in ("99", "999", "4999"))
-                + " & " + value(r["4999"]["Uncounted share"]))
+    share = blind[key] if key in blind else value(r["4999"]["Uncounted share"])
+    rows.append(f"{label} & " + " & ".join(value(r[h]["Slowdown"]) for h in ("99", "999", "4999")) + " & " + share)
 write("profilers", r"Slowdown (\%) of one program with 16 frames under four profilers in frequency mode, and the share "
       r"of the cost (\%) that the counters do not see at 4,999 Hz.", "lrrrr",
-      ["Profiler & 99 Hz & 999 Hz & 4,999 Hz & Uncounted share"], rows)
+      ["Profiler & 99 Hz & 999 Hz & 4,999 Hz & Uncounted share"], rows,
+      notes="Uncounted share: for the three timer-driven profilers, the estimate of the confirmatory check (Table "
+            r"\ref{tab:confirm}); for perf with \texttt{cycles}, rounded to whole percent.")
 
 # -- platform --------------------------------------------------------------------
 
 lev = table(ADD, "## 17.")
 dif = table(ADD, "**Difference from the boots as shipped**", "Workload")
+dif7 = table(KER, "**Difference from the boots as shipped**", "Workload")
 DEPTH = {"chase_d4_1024k": "4", "chase_d64_1024k": "64"}
 PER = {"c100K": "100K", "c500K": "500K"}
 rows, share = [], defaultdict(list)
-for kind, label in (("ghes-off", "GHES handler off"), ("mitigations-off", "Mitigations off")):
+for kind, label, src in (("ghes-off", "GHES handler off, Linux 6.8", dif),
+                         ("ghes-off-7.3", "GHES handler off, Linux 7.3", dif7),
+                         ("mitigations-off", "Mitigations off, Linux 6.8", dif)):
     rows.append(rf"\multicolumn{{5}}{{l}}{{\textit{{{label}}}}} \\")
-    for r in dif:
-        if r["Boot kind"] == kind and r["Config"] in PER:
+    for r in src:
+        if r["Boot kind"] == kind.replace("-7.3", "") and r["Config"] in PER:
             rows.append(f"{DEPTH[r['Workload']]} & {PER[r['Config']]} & {tex(r['Change in k'])} & "
                         f"{tex(r['Change in x'])} & {tex(value(r['Change in cost per sample']))}")
             share[kind].append(-num(r["Change in cost per sample"]))
-    if kind == "ghes-off":
+    if kind != "mitigations-off":
         rows.append(r"\midrule")
 write("platform", r"Change in the cost per sample when one part of the platform is switched off, against boots as "
-      "shipped (five boots of each kind; exploratory). Brackets: 95\\% intervals that resample boots.", "llrrr",
+      "shipped (five boots of each kind and kernel; exploratory). Brackets: 95\\% intervals that resample boots.", "llrrr",
       [r"Frames & Period & Counted, $\Delta k$ & Uncounted, $\Delta x$ & Total, $k+x$",
        r" & & (cycles) & (cycles) & (\%)"], rows)
 for kind, v in share.items():
     derived(f"{kind} share of total cost per sample", f"{min(v):.1f} to {max(v):.1f}%; rounded {min(v):.0f}--{max(v):.0f}%", "addendum report section 17, untraced cells")
 for kind in share:
     for col in ("Change in k", "Change in x"):
-        v = [-num(r[col]) for r in dif if r["Boot kind"] == kind and r["Config"] in PER]
+        v = [-num(r[col]) for r in (dif7 if kind.endswith("7.3") else dif)
+             if r["Boot kind"] == kind.replace("-7.3", "") and r["Config"] in PER]
         derived(f"{kind} {col}", f"{min(v):,.0f} to {max(v):,.0f} cycles; {min(v) / 2095.12:.2f} to {max(v) / 2095.12:.2f} us at 2.095 GHz", "same")
 rep = table(MAIN, "## 13.")
 cell = {(r["Workload"], r["Config"], r["Boot variant"]): r for r in rep}
@@ -308,6 +339,21 @@ for w in DEPTH:
         a, b = cell[w, c, "default"], cell[w, c, "ghes-off"]
         tot = [num(a["k"]) + num(a["x"]), num(b["k"]) + num(b["x"])]
         v.append(100 * (1 - tot[1] / tot[0]))
+lev7 = {(r["Workload"], r["Config"], r["Boot kind"]): r for r in table(KER, "## 17.")}
+lev6 = {(r["Workload"], r["Config"], r["Boot kind"]): r for r in lev}
+for w in DEPTH:
+    a, b, c = lev7[w, "c100K", "default"], lev7[w, "c100K", "ghes-off"], lev6[w, "c100K", "ghes-off"]
+    derived(f"k at 100K, {DEPTH[w]} frames: 7.3 as shipped / 7.3 GHES off / 6.8 GHES off",
+            f"{value(a['k'])} / {value(b['k'])} / {value(c['k'])}; CPU taken {value(a['CPU taken'])} / "
+            f"{value(b['CPU taken'])} / {value(c['CPU taken'])}%", "kernel7 and addendum section 17")
+nmi7 = table(KER, "**Inside and outside the handler**", "Workload")
+derived("other NMI handlers on 7.3, ns per sample, as shipped / GHES off",
+        "; ".join(f"{DEPTH[r['Workload']]} frames {r['Boot kind']} {value(r['Other NMI handlers'])}" for r in nmi7),
+        "kernel7 section 17")
+rep7 = {(r["Workload"], r["Config"], r["Boot variant"]): r for r in table(KER, "## 13.")}
+derived("slowdown at 100K on 7.3, 4 frames, as shipped / GHES off",
+        f"{rep7['chase_d4_1024k', 'c100K', 'default']['Slowdown']} / {rep7['chase_d4_1024k', 'c100K', 'ghes-off']['Slowdown']}",
+        "kernel7 section 13, five boots each")
 derived("GHES share of total, replicate (9 and 7 boots)", f"{min(v):.1f} to {max(v):.1f}%", "main-reanalysis section 13, (k+x) default against ghes-off at 100K and 500K")
 
 # -- services --------------------------------------------------------------------
@@ -315,28 +361,34 @@ derived("GHES share of total, replicate (9 and 7 boots)", f"{min(v):.1f} to {max
 sv = {(r["Service"], r["Profiler"]): r for r in table(MAIN, "## 12.", "Service")}
 sc = {(r["Service"], r["Hz"], r["Scope"]): r for r in table(ADD, "## 18.", "Service")}
 ex = {(r["Service"], r["Hz"]): r for r in table(ADD, "**Per task minus per CPU**", "Service")}
+# Pooled over five boots by Paper/scripts/pool_services.py (run it first): boot 1 = main,
+# boot 2 = the addendum's per-CPU runs, boots 3-5 = services-boot3..5.
+pool = {(r["service"], r["config"]): r for r in csv.DictReader(open(ROOT / "Paper/data/services_pooled.csv", encoding="utf-8"))}
 rows = []
 for s, label in SVC.items():
     for hz in ("99", "999", "4999"):
-        a, c = sv[s, f"perf_{hz}"], sc[s, hz, "-C"]
-        rows.append(f"{label if hz == '99' else ''} & {int(hz):,} & {ci(a['Throughput loss'])} & {ci(c['Throughput loss'])} & "
-                    f"{value(c['Predicted'])} & {num(c['Throughput loss']) / num(c['Predicted']):.1f} & {ci(ex[s, hz]['Extra loss'])}")
+        p, c = pool[s, f"perf_{hz}"], sc[s, hz, "-C"]
+        rows.append(f"{label if hz == '99' else ''} & {int(hz):,} & {p['pooled']} [{p['lo']}, {p['hi']}] & "
+                    f"{p['boot_min']}--{p['boot_max']} & {value(c['Predicted'])} & "
+                    f"{float(p['pooled']) / num(c['Predicted']):.1f} & {ci(ex[s, hz]['Extra loss'])}")
     if s != "javaapi":
         rows.append(r"\addlinespace[2pt]")
-write("services", r"Throughput lost at saturation with perf in frequency mode (\%). Per-CPU profiling was measured on two "
-      r"boots; the prediction and the ratio refer to the second, where the stack depth was read from whole runs. Last "
-      r"column: extra loss with per-task profiling, in points. Brackets: 95\% within-boot intervals.", "lrrrrrr",
-      [r" & & \multicolumn{4}{c}{Per CPU (\texttt{-C})} & Per task (\texttt{-p}) \\", r"\cmidrule(lr){3-6}\cmidrule(lr){7-7}",
-       "Service & Hz & First boot & Second boot & Pred. & Ratio & Extra loss"], rows, size=r"\footnotesize",
-      notes="Pred.: the model plus the fixed cost of frequency mode. Ratio: loss on the second boot over the prediction.")
-for tag, f in (("second boot", lambda s, h: num(sc[s, h, "-C"]["Throughput loss"]) / num(sc[s, h, "-C"]["Predicted"])),
-               ("first boot", lambda s, h: num(sv[s, f"perf_{h}"]["Throughput loss"]) / num(sv[s, f"perf_{h}"]["Predicted + fixed"]))):
-    v = [f(s, "4999") for s in SVC]
-    derived(f"loss over prediction at 4,999 Hz, {tag}", f"{min(v):.1f} to {max(v):.1f}", "services table")
+write("services", r"Throughput lost at saturation with perf in frequency mode (\%), per-CPU profiling pooled over five "
+      r"boots. Brackets: 95\% intervals that resample boots. Range: smallest and largest mean of a single boot. Last "
+      r"column: extra loss with per-task profiling, in points, from one boot (95\% within-boot interval).", "lrrrrrr",
+      [r" & & \multicolumn{4}{c}{Per CPU (\texttt{-C}), five boots} & Per task (\texttt{-p}) \\", r"\cmidrule(lr){3-6}\cmidrule(lr){7-7}",
+       "Service & Hz & Pooled & Range & Pred. & Ratio & Extra loss"], rows, size=r"\footnotesize",
+      notes="Pred.: the model plus the fixed cost of frequency mode, with stack depths read from whole runs. "
+            "Ratio: pooled loss over the prediction.")
+v = [float(pool[s, "perf_4999"]["pooled"]) / num(sc[s, "4999", "-C"]["Predicted"]) for s in SVC]
+derived("pooled loss over prediction at 4,999 Hz", f"{min(v):.1f} to {max(v):.1f}", "services table, pooled over 5 boots")
+v = [float(pool[s, f"perf_{h}"]["pooled"]) / num(sc[s, h, "-C"]["Predicted"]) for s in SVC for h in ("99", "999", "4999")]
+derived("pooled loss over prediction, all rates", f"{min(v):.1f} to {max(v):.1f}", "services table, pooled over 5 boots")
 for h in ("99", "999", "4999"):
-    v = [num(sv[s, f"perf_{h}"]["Throughput loss"]) for s in SVC]
-    w = [num(sc[s, h, "-C"]["Throughput loss"]) for s in SVC]
-    derived(f"service loss at {h} Hz", f"first boot {min(v):.1f}-{max(v):.1f}%, second boot {min(w):.1f}-{max(w):.1f}%", "services table")
+    v = [float(pool[s, f"perf_{h}"]["pooled"]) for s in SVC]
+    derived(f"pooled service loss at {h} Hz", f"{min(v):.2f}-{max(v):.2f}%", "Paper/data/services_pooled.csv")
+v = [float(pool[s, "bpftrace_99"]["pooled"]) for s in SVC]
+derived("pooled bpftrace loss at 99 Hz (4 boots)", f"{min(v):.2f}-{max(v):.2f}%", "Paper/data/services_pooled.csv")
 split = {(r["Service"], r["Profiler"]): r for r in table(MAIN, "**Where the throughput goes.**", "Service")}
 v = [num(split[s, "perf_4999"]["Slower service code"]) for s in SVC]
 derived("slower service code at 4,999 Hz", f"{min(v):.1f}-{max(v):.1f} points", "main-reanalysis section 12")

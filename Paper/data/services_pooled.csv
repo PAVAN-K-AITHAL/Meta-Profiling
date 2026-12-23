@@ -1,0 +1,21 @@
+service,config,boots,windows,pooled,lo,hi,interval,boot_min,boot_max,per_boot
+nginx,perf_99,5,90,0.53,0.41,0.64,between boots,0.44,0.61,boot 1: 0.54; boot 2: 0.44; boot 3: 0.55; boot 4: 0.61; boot 5: 0.53
+nginx,perf_999,5,90,1.93,1.79,2.07,between boots,1.77,2.10,boot 1: 2.00; boot 2: 1.77; boot 3: 1.88; boot 4: 2.10; boot 5: 1.92
+nginx,perf_4999,5,90,8.09,7.89,8.27,between boots,7.91,8.31,boot 1: 8.31; boot 2: 7.93; boot 3: 8.03; boot 4: 7.91; boot 5: 8.25
+nginx,bpftrace_99,4,80,0.20,0.11,0.29,within boots,0.12,0.28,boot 1: 0.28; boot 3: 0.12; boot 4: 0.26; boot 5: 0.15
+redis,perf_99,5,90,0.62,0.54,0.70,between boots,0.56,0.68,boot 1: 0.56; boot 2: 0.64; boot 3: 0.68; boot 4: 0.62; boot 5: 0.59
+redis,perf_999,5,90,2.05,1.97,2.15,between boots,1.96,2.12,boot 1: 2.12; boot 2: 2.07; boot 3: 2.06; boot 4: 2.06; boot 5: 1.96
+redis,perf_4999,5,90,7.12,6.96,7.28,between boots,6.92,7.34,boot 1: 7.34; boot 2: 6.92; boot 3: 7.27; boot 4: 7.02; boot 5: 7.02
+redis,bpftrace_99,4,80,0.37,0.31,0.44,within boots,0.35,0.39,boot 1: 0.35; boot 3: 0.39; boot 4: 0.39; boot 5: 0.37
+postgres,perf_99,5,90,1.16,1.07,1.25,between boots,1.08,1.19,boot 1: 1.19; boot 2: 1.19; boot 3: 1.18; boot 4: 1.15; boot 5: 1.08
+postgres,perf_999,5,90,2.35,2.24,2.47,between boots,2.23,2.47,boot 1: 2.39; boot 2: 2.47; boot 3: 2.25; boot 4: 2.23; boot 5: 2.41
+postgres,perf_4999,5,90,7.28,7.17,7.39,between boots,7.15,7.35,boot 1: 7.32; boot 2: 7.35; boot 3: 7.35; boot 4: 7.23; boot 5: 7.15
+postgres,bpftrace_99,4,80,0.31,0.23,0.39,within boots,0.23,0.37,boot 1: 0.29; boot 3: 0.37; boot 4: 0.34; boot 5: 0.23
+goapi,perf_99,5,90,0.66,0.58,0.74,between boots,0.58,0.72,boot 1: 0.72; boot 2: 0.70; boot 3: 0.70; boot 4: 0.58; boot 5: 0.60
+goapi,perf_999,5,90,2.03,1.90,2.15,between boots,1.85,2.20,boot 1: 2.08; boot 2: 2.06; boot 3: 2.20; boot 4: 1.96; boot 5: 1.85
+goapi,perf_4999,5,90,6.23,5.95,6.49,between boots,5.74,6.66,boot 1: 6.31; boot 2: 6.21; boot 3: 6.66; boot 4: 6.25; boot 5: 5.74
+goapi,bpftrace_99,4,80,0.29,0.23,0.34,within boots,0.22,0.34,boot 1: 0.28; boot 3: 0.34; boot 4: 0.30; boot 5: 0.22
+javaapi,perf_99,5,90,0.67,0.40,0.96,between boots,0.40,1.00,boot 1: 1.00; boot 2: 0.69; boot 3: 0.40; boot 4: 0.56; boot 5: 0.71
+javaapi,perf_999,5,90,1.95,1.67,2.20,between boots,1.54,2.19,boot 1: 2.02; boot 2: 1.54; boot 3: 2.19; boot 4: 2.03; boot 5: 2.00
+javaapi,perf_4999,5,90,5.27,5.04,5.49,between boots,5.11,5.47,boot 1: 5.47; boot 2: 5.11; boot 3: 5.25; boot 4: 5.18; boot 5: 5.32
+javaapi,bpftrace_99,4,80,0.45,0.21,0.70,within boots,0.10,0.75,boot 1: 0.64; boot 3: 0.10; boot 4: 0.75; boot 5: 0.31

@@ -1,14 +1,14 @@
 % Written by hand from README.md, section 6.
-\begin{table}[tbp]
+\begin{table}[!htb]
 \centering
-\caption{Changes made after the pilot and the check, before plan v1 was fixed.}
+\caption{Changes made after the pilot and the check, before the confirmatory checks were fixed.}
 \label{tab:changes_before}
 \footnotesize
 \begin{tabular}{p{0.27\linewidth}p{0.27\linewidth}p{0.36\linewidth}}
 \toprule
-Draft & Plan v1 & Reason \\
+Draft & Fixed & Reason \\
 \midrule
-Handler time equals uncounted time within 10\% & Slope $1 \pm 0.10$ & The handler ran a steady 185~ns longer, since part of it runs before the counters stop \\
+Handler time equals uncounted time within 10\% & Slope $1 \pm 0.10$ & The handler ran a steady 187~ns longer, since part of it runs before the counters stop \\
 \addlinespace
 Cost per sample does not depend on the working set & The model predicts it & It does depend on it: 11\% lower at 16~KB \\
 \addlinespace

@@ -9,8 +9,8 @@
 Processor & 2 $\times$ Intel Xeon E5-2620 v4 (Broadwell), 8 cores and 16 hardware threads each \\
 Clock & 2.10~GHz nominal, 2.095~GHz measured; turbo off, performance governor \\
 Caches & 32~KB L1 data and 256~KB L2 per core; 20~MB L3 per socket, uncore clock fixed at 2.7~GHz \\
-Kernel & Linux 6.8.0-149-generic, tick rate 1,000~Hz; microcode 0xb000040 \\
-Profilers & perf 6.8.12; BCC \texttt{profile} \todo{MISSING: version}; bpftrace \todo{MISSING: version} \\
+Kernel & Linux 6.8.0-149-generic on Ubuntu 22.04.5 LTS, tick rate 1,000~Hz; microcode 0xb000040. For the comparison of kernels: mainline Linux 7.3.10 with perf 7.3.10, otherwise unchanged \\
+Profilers & perf 6.8.12; BCC \texttt{profile} 0.18.0; bpftrace 0.14.0 \\
 Mitigations & as shipped: page-table isolation, retpolines, clearing of CPU buffers \\
 CPU 6 & profiled program (isolated) \\
 CPU 7 & profiler (isolated, same socket) \\

@@ -1,0 +1,38 @@
+% Appendix, compiled to its own PDF. Build with: make   (compiles appendix.tex and main.tex in turn,
+% since each takes the numbers of the other's labels from its .aux file through xr-hyper).
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{placeins}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage{xr-hyper}
+\usepackage[hidelinks]{hyperref}
+\externaldocument{main}[main.pdf]
+\newcommand{\us}{\textmu s}
+\setlength{\tabcolsep}{4pt}
+\setlength{\belowcaptionskip}{4pt}
+\emergencystretch=1.5em
+% Tall tables: let them share pages with text instead of taking pages of their own.
+\renewcommand{\topfraction}{0.95}\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}\renewcommand{\floatpagefraction}{0.85}
+\setcounter{totalnumber}{4}\setcounter{bottomnumber}{2}
+
+\journal{Performance Evaluation}
+
+\begin{document}
+
+\begin{frontmatter}
+\title{Appendix to: Profiling the Profiler: Quantifying and Diagnosing the Hidden Cost of Observability}
+\end{frontmatter}
+
+\appendix
+\input{12_appendix}
+
+\end{document}

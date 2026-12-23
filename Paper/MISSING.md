@@ -1,43 +1,28 @@
 # What is missing
 
-Each item is marked MISSING in the manuscript. Nothing was invented to fill it.
+Nothing was invented to fill these items. The authors removed the MISSING markers; the sections below are now empty headings in `sections/11_backmatter.tex`.
 
 ## Only the authors can supply
 
 | Item | Where | Marker |
 |---|---|---|
-| Author names, order | title page | MISSING: first author; MISSING: second author |
-| Email of the corresponding author | title page | MISSING@institution.example |
-| Affiliations with full address | title page | MISSING: institution; MISSING: street address; MISSING: city; MISSING: postcode; MISSING: country |
-| Acknowledgements | end matter | MISSING: acknowledgements, or delete this section |
-| CRediT roles | end matter | MISSING: name and CRediT roles of each author |
-| Funding | end matter | MISSING: funding statement. If there was none, use: |
-| Declaration on AI | end matter | MISSING: name of tool or service; MISSING: reason |
+| Acknowledgements | end matter | empty heading: text, or delete the section |
+| CRediT roles | end matter | empty heading: name and CRediT roles of each author |
+| Repository or DOI of the data | Data availability | empty heading: statement with repository name and dataset DOI |
 
-**On the AI declaration.** An AI assistant (Claude, through Claude Code) drafted this manuscript and searched the literature, and was used on the analysis code. The policy covers such use, so the statement has to be completed truthfully and not deleted.
+**Filled since the first draft.** Authors, emails and affiliation (from the authors). Funding: no specific grant (authors' answer). BCC 0.18.0, bpftrace 0.14.0, Ubuntu 22.04.5 LTS and the versions of xz, sort, Python and SQLite: read by the authors on the server after the runs, recorded in SOFTWARE_VERSIONS.md. Second machine: marker removed, the sentence now states that no second machine was measured.
 
-## Facts not recorded in the repository
+**On the AI declaration.** Removed from the manuscript at the authors' request. Elsevier's policy asks for a declaration when AI tools were used in writing (Claude was used for the text, the table and check scripts, the analysis code and the literature search); the authors decide how to meet it.
 
-| Item | Where | Marker | How to get it |
-|---|---|---|---|
-| Version of BCC | Table 1 | MISSING: version | `dpkg -l | grep bpfcc` on the server |
-| Version of bpftrace | Table 1 | MISSING: version | `bpftrace --version` |
-| Distribution and versions of xz, sort, Python and SQLite used in `heldout` | Section 6.2 | MISSING: distribution release and package versions | `cat /etc/os-release`; `xz --version`; `sort --version`; `python3 -VV`; `python3 -c "import sqlite3; print(sqlite3.sqlite_version)"` (only if no update was installed since) |
+**Still open, not a marker.** The title page has no postal address (the authors shortened the affiliation to department, university and country); Elsevier asks for a full postal address for the corresponding author. Prafullata Kiran Auradkar has no email listed.
 
-## Data
+**Deposit** (for example on Zenodo): the code at the commit used; `results/main`, `results/main-reanalysis`, `results/addendum`, `results/services-boot3` to `results/services-boot5` and `results/kernel7` with all CSVs and state files; both analysis plans; `AUDIT.md`; `Paper/`. `scripts/service_calibration.py` and `results/addendum/service_calibration.md`, the source of Table B.2, are **not committed yet**. Check the state files for host names or other private details first. Then add the data set to the references, marked [dataset].
 
-| Item | Where | Marker |
-|---|---|---|
-| DOI of the deposited data | Data availability | MISSING: repository name and dataset DOI |
-| Second machine | Section 9 | MISSING: results from a second machine |
-
-**Deposit** (for example on Zenodo): the code at the commit used; `results/main`, `results/main-reanalysis` and `results/addendum` with all CSVs and state files; both analysis plans with their tags; `AUDIT.md`; `Paper/`. `scripts/service_calibration.py` and `results/addendum/service_calibration.md`, the source of Table B.2, are **not committed yet**. Check the state files for host names or other private details first. Then add the data set to the references, marked [dataset].
-
-**Second machine.** If it will not be measured, delete the marker; the sentence still stands. It is the objection to expect first.
+**Statements now without a reference.** The reference list was cut to 34 published papers at the authors' request. Two statements in the text rest on kernel sources that are no longer cited (see EXTERNAL_SOURCES.md): that kernel developers know the GHES handler runs on every counter interrupt and that Linux 7.0 made its check cheaper (Sections 3 and 7.6), and the name of the function `account_freq_event_nohz` in Linux 6.8 (Section 7.3). An editor may ask for a source.
 
 ## Reading still to do
 
-According to `research.md`, these cited works were checked by abstract or search excerpt only. The paper uses them only for what those say. Read them before submission: Akiyama 2017, Weaver 2015, Sasongko 2023, Zaparanuks 2009, Weaver 2013, Röhl 2014, Mytkowicz 2009 and 2010, Burchell 2023, Chen 2010, Xu 2019, Gottschall 2021, Dean 1997, Devsot 2026, Ren 2010 and 2019, Kanev 2015, Bastian 2019, Froyd 2005, Tallent 2009, Tsafrir 2007, Mogul 1991, Moore 2003, Behrens 2022, Petrini 2003, Ferreira 2008, de Oliveira 2023, Craun 2024, Volpert 2025, Georges 2007, Kalibera 2013, Curtsinger 2013, Hoefler 2015, Tullos 2021, Ernst 2023, Zhang 2016, Li 2014, Whitt 1993, Lakens 2017, Field 2007. Record only: Schuirmann 1987, Holm 1979.
+According to `research.md`, these cited works were checked by abstract or search excerpt only. The paper uses them only for what those say. Read them before submission: Akiyama 2017, Weaver 2015, Sasongko 2023, Zaparanuks 2009, Weaver 2013, Mytkowicz 2009 and 2010, Burchell 2023, Xu 2019, Gottschall 2021, Ren 2010 and 2019, Kanev 2015, Bastian 2019, Tsafrir 2007, Mogul 1991, Behrens 2022, de Oliveira 2023, Volpert 2025, Georges 2007, Kalibera 2013, Curtsinger 2013, Hoefler 2015, Tullos 2021, Zhang 2016, Li 2014, Whitt 1993, Field 2007. Record only: Schuirmann 1987, Holm 1979.
 
 ## Not made
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build submission/: one flat folder, since the journal's system takes no subfolders.
 
-    python3 scripts/package.py     after main.tex has been compiled (needs main.bbl and main.pdf)
+    python3 scripts/package.py     after main.tex and appendix.tex have been compiled (needs main.bbl, main.pdf, appendix.pdf)
 
 Figures are renamed Figure_1.pdf, Figure_4a.pdf, ... in order of appearance; the
 contents of sections/ and tables/ are copied with their names; paths are adjusted.
@@ -27,7 +27,7 @@ for path in sorted((PAPER / "sections").glob("*.tex")):
         for i, f in enumerate(files):
             names[f] = f"Figure_{n}" + ("ab"[i] if len(files) > 1 else "")
 
-for path in [PAPER / "main.tex", *(PAPER / "sections").glob("*.tex"), *(PAPER / "tables").glob("*.tex")]:
+for path in [PAPER / "main.tex", PAPER / "appendix.tex", *(PAPER / "sections").glob("*.tex"), *(PAPER / "tables").glob("*.tex")]:
     s = path.read_text(encoding="utf-8")
     s = re.sub(r"\\input\{(?:sections|tables)/", r"\\input{", s)
     s = re.sub(r"(\\includegraphics(?:\[[^\]]*\])?)\{([^}]*)\}", lambda m: f"{m[1]}{{{names[m[2]]}}}", s)
@@ -35,7 +35,7 @@ for path in [PAPER / "main.tex", *(PAPER / "sections").glob("*.tex"), *(PAPER / 
     (OUT / path.name).write_text(s, encoding="utf-8", newline="\n")
 for old, new in names.items():
     shutil.copy(PAPER / "figures" / f"{old}.pdf", OUT / f"{new}.pdf")
-for f in ("main.pdf", "main.bbl", "references.bib"):
+for f in ("main.pdf", "main.bbl", "appendix.pdf", "references.bib"):
     shutil.copy(PAPER / f, OUT / f)
 if shutil.which("kpsewhich"):
     for f in ("elsarticle.cls", "elsarticle-num.bst"):

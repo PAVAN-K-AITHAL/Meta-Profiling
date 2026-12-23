@@ -1,4 +1,4 @@
-% Written by hand from README.md section 6, AUDIT.md and ANALYSIS_PLAN_ADDENDUM.md.
+% Written by hand from README.md section 6, AUDIT.md, ANALYSIS_PLAN_ADDENDUM.md, results/services-boot3..5 and results/kernel7.
 \begin{table}[tbp]
 \centering
 \caption{Changes and additions after the main run. None affects the verdict of a confirmatory check.}
@@ -26,9 +26,13 @@ Stack depth of services read from whole runs in the second campaign (audit) & In
 \addlinespace
 Rule on the number of samples extended to programs with fixed work (audit) & In the main run it covered fixed windows only; no run would have been rejected \\
 \addlinespace
-Plan v1.1 with five experiments & Open questions after the main run \\
+Five follow-up experiments & Open questions after the main run \\
 \addlinespace
 Calibration for each service added after the second campaign & Context switches did not close the gap \\
+\addlinespace
+Services at saturation repeated on three more boots; per-CPU results pooled over five boots & With one or two boots, the variation between boots of services was unknown \\
+\addlinespace
+\textit{Replicate} and \textit{mitigations} repeated on Linux 7.3 & Linux 7.0 made the GHES check cheaper, and its effect on our results had not been measured \\
 \bottomrule
 \end{tabular}
 \end{table}
