@@ -66,11 +66,13 @@ def cmd_doctor(args):
                 continue
             row, reason = be.measure(ctx, c)
             detail = f"{row['window_ns'] / 1e9:.3f} s window" if "window_ns" in row else ""
-            if reason.startswith("throttled") and 0 < c.period <= 5000:
-                # The shortest period can saturate a CPU (machine 2, Zen 1): the
-                # kernel then throttles, and the experiments record it in their rows.
-                # The throttle settings themselves are checked by pre-flight.
-                print(f"  {'warn':6s} {c.name:14s} {reason}: the shortest period saturates this CPU")
+            if reason.startswith(("throttled", "lost samples")) and 0 < c.period <= 5000:
+                # The shortest period can overload this machine (machine 2, Zen 1):
+                # the kernel throttles, or perf record cannot empty its buffer in
+                # time. That is a result, not a setup fault: the experiments record
+                # it in their rows (valid, reason, lost, throttled). The throttle
+                # settings themselves are checked by pre-flight.
+                print(f"  {'warn':6s} {c.name:14s} {reason}: the shortest period overloads this machine")
                 continue
             failed += bool(reason)
             print(f"  {'FAIL' if reason else 'ok':6s} {c.name:14s} {reason or detail}")
