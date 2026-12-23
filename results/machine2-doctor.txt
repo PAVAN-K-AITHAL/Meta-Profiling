@@ -1,0 +1,25 @@
+
+2 check(s) failed.
+  warn   uncore frequency cannot be pinned; the `uncore` experiment is skipped
+
+  For the addendum's experiments:
+  ok     all         boot kind: default
+  absent callgraph   LBR call stacks: the lbr configurations are skipped if absent
+  ok     mitigations tracepoint nmi:nmi_handler
+  absent mitigations GHES present: ghes-off boots will match default ones if absent
+  ok     tick        CONFIG_HZ readable: 1000
+  ok     tick        CONFIG_NO_HZ_FULL (for nohz-full boots): y
+  ok     tick        tick functions traceable: perf_event_task_tick: yes, perf_adjust_freq_unthr_context: yes
+  ok     tick        timer interrupts (LOC): 9641
+  ok     scope       docker
+  ok     gaps        kernel log readable
+  ok     heldout_fp  frame-pointer builds: xz, sort, python3 of xz, sort, python3 (scripts/build_fp.sh)
+
+  ok     none           5.004 s window
+  ok     c100K          5.007 s window
+  FAIL   c5K            throttled (4)
+  skip   c100K_lbr: this CPU cannot record LBR call stacks
+  ok     c100K_dwarf    5.004 s window
+  ok     nmi_trace      5.004 s window
+  ok     bcc_99         5.007 s window
+  FAIL   bpftrace_99    RulerError: perf stat failed: Problems finding threads of monitor   Usage: perf stat [<options>] [<command>]      -p, --pid <pid>       stat events on existing process id     -t, --tid <tid>       stat events on existing thread id

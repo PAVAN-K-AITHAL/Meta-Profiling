@@ -1,0 +1,23 @@
+== boost (must be 0) and governor (must be performance)
+0
+policies with boost on: 0
+performance
+== clock of busy CPU 4 (expect about 2.2 GHz, the same in each run)
+    4,40,86,65,051      cycles                           #    2.200 GHz                       
+    4,40,77,48,124      cycles                           #    2.200 GHz                       
+    4,40,72,75,465      cycles                           #    2.200 GHz                       
+== counters: a percentage in brackets after a line means multiplexing (bad)
+   11,26,86,82,787      instructions:u                   #    2.57  insn per cycle            
+    4,38,23,04,852      cycles:u                                                              
+       2,43,38,170      cycles:k                                                              
+   <not supported>      ref-cycles                                                            
+            72,093      L1-dcache-load-misses                                                 
+         10,83,230      cache-references                                                      
+          4,89,974      branch-misses                                                         
+       2.004445802 seconds time elapsed
+       2.000296000 seconds user
+       0.004189000 seconds sys
+== NMI handlers called while perf samples (is ghes_notify_nmi among them?)
+     12 nmi_cpu_backtrace_handler
+     12 perf_event_nmi_handler
+GHES: not on the NMI path -> reboot campaign without --ghes-off (MACHINE2_RUNBOOK.md step 8)
