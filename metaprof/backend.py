@@ -127,7 +127,8 @@ class RealBackend:
             return {}, f"{type(e).__name__}: {e}".replace("\n", " ")[:300]
 
     def _profiler(self, cfg, cpus, pids=()):
-        return Profiler(cfg, cpus, self.c["profiler"], self.m["data_dir"], pids)
+        return Profiler(cfg, cpus, self.c["profiler"], self.m["data_dir"], pids,
+                        self.cfg.get("tools"))
 
     # -- workloads -----------------------------------------------------------
 

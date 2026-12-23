@@ -52,6 +52,30 @@ class ProfilerError(Exception):
     pass
 
 
+EBPF_TOOLS = ("bcc", "bpftrace")
+
+
+def ebpf_env(tools, base=None):
+    """Environment for bpftrace and BCC, from the config's [tools] section.
+
+    ebpf_lib_dir goes first in LD_LIBRARY_PATH and ebpf_python_dir first in
+    PYTHONPATH, so the profilers load the libbcc and Python bcc module found
+    there instead of the system's (machine 2: a source-built bcc 0.31 replaced
+    Ubuntu's 0.18, and its built-in LLVM crashes bpftrace 0.14). None when
+    neither is set: the profilers then inherit the environment unchanged.
+    """
+    tools = tools or {}
+    add = {"LD_LIBRARY_PATH": tools.get("ebpf_lib_dir", ""),
+           "PYTHONPATH": tools.get("ebpf_python_dir", "")}
+    if not any(add.values()):
+        return None
+    env = dict(os.environ if base is None else base)
+    for var, d in add.items():
+        if d:
+            env[var] = ":".join(x for x in (d, env.get(var, "")) if x)
+    return env
+
+
 def _wait(cond, timeout, step=0.05):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -70,9 +94,10 @@ class Profiler:
     reports neither lost nor throttled samples in that case.
     """
 
-    def __init__(self, cfg, target_cpus, profiler_cpu, data_dir, pids=()):
+    def __init__(self, cfg, target_cpus, profiler_cpu, data_dir, pids=(), tools=None):
         self.cfg, self.cpus, self.cpu = cfg, str(target_cpus), str(profiler_cpu)
         self.pids = pids
+        self.env = ebpf_env(tools) if cfg.tool in EBPF_TOOLS else None
         if cfg.scope == "task" and not pids:
             raise ProfilerError(f"{cfg.name} needs the target's process ids")
         self.dir = Path(data_dir)
@@ -125,12 +150,16 @@ class Profiler:
             self.ack = os.open(self.dir / "ack", os.O_RDWR | os.O_NONBLOCK)
         # taskset execs the profiler, so this pid is the profiler's own
         self.proc = subprocess.Popen(["taskset", "-c", self.cpu, *self.argv()],
-                                     stdout=self.out, stderr=subprocess.STDOUT)
+                                     stdout=self.out, stderr=subprocess.STDOUT, env=self.env)
         if self.cfg.tool == "perf":
             self._control("enable")
         elif not _wait(self._attached, 90):  # BCC compiles its program first
             self._kill()
             raise ProfilerError(f"{self.cfg.tool} never attached: {self._tail()}")
+        elif not self.alive():  # _attached() stops waiting when the process is gone
+            code = self.proc.returncode
+            self._kill()
+            raise ProfilerError(f"{self.cfg.tool} exited at start (code {code}): {self._tail()}")
         self.t_on = time.monotonic()
 
     def _control(self, command):

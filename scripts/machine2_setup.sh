@@ -3,6 +3,7 @@
 # the CPUs, reboot, harden, the one-time checks, doctor, and the pilot.
 #
 #   sudo scripts/machine2_setup.sh start      everything; THE MACHINE REBOOTS once
+#   sudo scripts/machine2_setup.sh ebpf       only the private bcc 0.18 folders ([tools])
 #   sudo scripts/machine2_setup.sh status     where it is
 #   sudo scripts/machine2_setup.sh stop       cancel what is left
 #
@@ -46,6 +47,33 @@ isolated_ok() {
     want=$(python3 -c 'from metaprof import config; c = config.load(); print(",".join(map(str, sorted(config.parse_cpus(c["cpus"]["isolated"])))))')
     have=$(python3 -c 'from metaprof import config; s = open("/sys/devices/system/cpu/isolated").read().strip(); print(",".join(map(str, sorted(config.parse_cpus(s)))) if s else "")')
     [ "$want" = "$have" ]
+}
+
+# bpftrace 0.14 and BCC 0.18 as on machine 1, without touching the system's
+# bcc 0.31 build: Ubuntu's libbcc 0.18.0 (still on disk) is linked into a private
+# folder, and Ubuntu's Python bcc 0.18.0 (deleted from the system) is unpacked
+# from its package into another. Both paths come from [tools] in the config.
+EBPF_PKG=python3-bpfcc=0.18.0+ds-2
+setup_ebpf() {
+    local lib py src tmp
+    read -r lib py < <(python3 -c 'from metaprof import config; t = config.load().get("tools", {}); print(t.get("ebpf_lib_dir") or "-", t.get("ebpf_python_dir") or "-")')
+    src=/lib/x86_64-linux-gnu/libbcc.so.0.18.0
+    if [ "$lib" != - ]; then
+        [ -f "$src" ] || { log "no $src (package libbpfcc 0.18.0+ds-2)"; return 1; }
+        mkdir -p "$lib"
+        ln -sfn "$src" "$lib/libbcc.so.0"
+        log "eBPF: $lib/libbcc.so.0 -> $src"
+    fi
+    if [ "$py" != - ] && [ ! -f "$py/bcc/__init__.py" ]; then
+        tmp=$(mktemp -d)
+        (cd "$tmp" && apt-get download "$EBPF_PKG") >> "$LOG" 2>&1 || { log "apt-get download $EBPF_PKG failed"; return 1; }
+        dpkg -x "$tmp"/python3-bpfcc_*.deb "$tmp/x"
+        mkdir -p "$py"
+        cp -a "$tmp/x/usr/lib/python3/dist-packages/." "$py/"
+        rm -r -- "$tmp"
+        log "eBPF: unpacked $EBPF_PKG into $py"
+    fi
+    log "eBPF: $(LD_LIBRARY_PATH=${lib#-} bpftrace --version 2>&1 | tail -1)"
 }
 
 # --- after the reboot (or at once, if the CPUs were already isolated) -------
@@ -100,6 +128,9 @@ start)
     docker compose -f services/docker-compose.yml build >> "$LOG" 2>&1 || fail "docker compose build"
     log "$(docker images --format '{{.Repository}}' | grep -cE 'metaprof|nginx|redis|postgres|temurin') service images"
 
+    log "Step 1: private bcc 0.18 for bpftrace and BCC"
+    setup_ebpf || fail "setting up the bcc 0.18 folders"
+
     log "Step 2: CPU isolation"
     if isolated_ok; then
         log "CPUs already isolated: no reboot needed"
@@ -139,6 +170,11 @@ resume)   # called by the systemd unit after the reboot
     log "Booted again; waiting 2 min for start-up work to finish"
     sleep 120
     measure
+    ;;
+ebpf)
+    LOG=/dev/stdout
+    log() { echo "$*"; }
+    setup_ebpf
     ;;
 status)
     if [ -f "$STATE" ]; then cat "$STATE"; else echo "not started"; fi

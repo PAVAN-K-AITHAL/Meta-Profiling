@@ -56,6 +56,34 @@ class ProfilerCommands(unittest.TestCase):
         self.assertEqual(p._ebpf_stats()["file_samples"], 90)
 
 
+class EbpfEnvironment(unittest.TestCase):
+    TOOLS = {"ebpf_lib_dir": "/opt/x/lib", "ebpf_python_dir": "/opt/x/python"}
+
+    def test_dirs_go_first(self):
+        env = profilers.ebpf_env(self.TOOLS, {"PYTHONPATH": "/a", "HOME": "/root"})
+        self.assertEqual(env["LD_LIBRARY_PATH"], "/opt/x/lib")
+        self.assertEqual(env["PYTHONPATH"], "/opt/x/python:/a")
+        self.assertEqual(env["HOME"], "/root")
+
+    def test_unset_means_inherit(self):
+        self.assertIsNone(profilers.ebpf_env({}))
+        self.assertIsNone(profilers.ebpf_env(None))
+        self.assertIsNone(profilers.ebpf_env({"ebpf_lib_dir": "", "ebpf_python_dir": ""}))
+
+    def test_only_ebpf_tools_get_it(self):
+        d = tempfile.mkdtemp()
+        for cfg, redirected in ((profilers.ebpf("bpftrace", 99), True),
+                                (profilers.ebpf("bcc", 99), True), (perf_c(5000), False)):
+            env = profilers.Profiler(cfg, "6", 7, d, tools=self.TOOLS).env
+            self.assertEqual(env is not None, redirected, cfg.name)
+
+    def test_testbed_paths_are_absolute(self):
+        tools = config.load().get("tools", {})
+        for key in ("ebpf_lib_dir", "ebpf_python_dir"):
+            value = tools.get(key, "")
+            self.assertTrue(value == "" or value.startswith("/"), key)
+
+
 class RecordStats(unittest.TestCase):
     def test_counts(self):
         s = profilers.parse_record_stats("  TOTAL events: 90\n  SAMPLE events: 80 (88.9%)\n"

@@ -40,9 +40,9 @@ def _write(path, value):
         return False
 
 
-def _sh(cmd):
+def _sh(cmd, env=None):
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout.strip()
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=30, env=env).stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
         return "n/a"
 
@@ -307,11 +307,64 @@ def features(cfg):
     ]
 
 
+# Imports Python's bcc module (which loads libbcc) and prints both files.
+_BCC_PROBE = ("import bcc, inspect, os\n"
+              "lib = next((l.split()[-1] for l in open('/proc/self/maps') if 'libbcc.so' in l), 'n/a')\n"
+              "print(inspect.getfile(bcc)); print(os.path.realpath(lib))")
+
+
+def ebpf_libs(cfg):
+    """Which libbcc and Python bcc module bpftrace and BCC really load, [tools] applied.
+
+    Recorded in the state file of every session, and checked by preflight when
+    [tools] redirects them.
+    """
+    from .profilers import BCC, ebpf_env
+    env = ebpf_env(cfg.get("tools"))
+    out = {}
+    bt = shutil.which("bpftrace")
+    if bt:
+        out["bpftrace_version"] = _sh([bt, "--version"], env) or "n/a (it crashed)"
+        line = next((ln for ln in _sh(["ldd", bt], env).splitlines() if "libbcc.so" in ln), "")
+        out["bpftrace_libbcc"] = (os.path.realpath(line.split("=>")[1].split("(")[0].strip())
+                                  if "=>" in line else "n/a")
+    if shutil.which(BCC):
+        # the interpreter of BCC's own scripts (their first line), not a virtualenv's
+        py = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else "python3"
+        got = _sh([py, "-c", _BCC_PROBE], env).splitlines()
+        out["bcc_python"], out["bcc_libbcc"] = got if len(got) == 2 else ("n/a", "n/a")
+    return out
+
+
+def ebpf_problems(cfg):
+    """[(level, message)] for bpftrace and BCC: errors when [tools] redirects them."""
+    tools = cfg.get("tools") or {}
+    lib, py = tools.get("ebpf_lib_dir", ""), tools.get("ebpf_python_dir", "")
+    level = "error" if lib or py else "warn"
+    fix = "run: sudo scripts/machine2_setup.sh ebpf" if lib or py else "see MACHINE2_RUNBOOK.md, troubleshooting"
+    out = []
+    if lib and not os.path.exists(os.path.join(lib, "libbcc.so.0")):
+        return [("error", f"{lib}/libbcc.so.0 is missing ({fix})")]
+    if py and not os.path.exists(os.path.join(py, "bcc", "__init__.py")):
+        return [("error", f"{py}/bcc is missing ({fix})")]
+    got = ebpf_libs(cfg)
+    if got.get("bpftrace_version", "bpftrace").startswith("n/a"):
+        out.append((level, f"bpftrace crashes at start, e.g. two LLVM copies ({fix})"))
+    if lib:
+        want = os.path.realpath(os.path.join(lib, "libbcc.so.0"))
+        for key in ("bpftrace_libbcc", "bcc_libbcc"):
+            if key in got and got[key] != want:
+                out.append(("error", f"{key.split('_')[0]} loads {got[key]}, not {want} ({fix})"))
+    if py and "bcc_python" in got and not got["bcc_python"].startswith(py.rstrip("/") + "/"):
+        out.append(("error", f"BCC imports the Python module {got['bcc_python']}, not the one in {py} ({fix})"))
+    return out
+
+
 def boot_id():
     return read("/proc/sys/kernel/random/boot_id")[:8]
 
 
-def snapshot():
+def snapshot(cfg=None):
     cpu = [ln for ln in _sh(["lscpu"]).splitlines()
            if ln.startswith(("Model name", "CPU(s)", "Socket", "Core(s)", "Thread", "L1", "L2",
                              "L3", "NUMA"))]
@@ -331,6 +384,8 @@ def snapshot():
         "git_dirty": bool(_sh(["git", "-c", f"safe.directory={config.ROOT}", "-C", str(config.ROOT), "status", "--porcelain",
                                "--", *CODE])),
         "settings": files,
+        "ebpf": ebpf_libs(cfg) if cfg else {},
+        "tools": (cfg or {}).get("tools", {}),
     }
 
 
@@ -385,4 +440,5 @@ def preflight(cfg):
         out.append(("warn", "this looks like a virtual machine; its PMU may be unreliable"))
     others = [p for p in _sh(["pgrep", "-ax", "perf|bpftrace"]).splitlines() if p]
     check(not others, f"another profiler is running: {others}")
+    out += ebpf_problems(cfg)
     return out

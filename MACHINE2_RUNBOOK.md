@@ -28,6 +28,7 @@ AMD EPYC 7301 (Zen 1, family 17h): one socket, 16 cores and 32 threads, four die
 | `cache-references` = L2 misses to L3 | The kernel maps the generic events to AMD events | The report names the event ("cache-references (AMD mapping)") instead of the Intel meaning |
 | Uncore clock pinned | No such control | `uncore` skips itself (unchanged behaviour) |
 | GHES on the NMI path | Unknown | Checked once in step 3; decides the reboot campaign |
+| Ubuntu's bpftrace 0.14 and BCC 0.18 | A source-built bcc 0.31 replaced Ubuntu's libbcc link and Python module; bpftrace 0.14 crashes with it (two LLVM copies) | bpftrace and BCC start with private folders first in `LD_LIBRARY_PATH` and `PYTHONPATH` (`[tools]` in [config/testbed.toml](config/testbed.toml)), so they load Ubuntu's 0.18.0 as on machine 1. Nothing system-wide changes. `doctor` checks and records which files they load |
 
 The CPU layout ([config/testbed.toml](config/testbed.toml)):
 
@@ -81,6 +82,7 @@ git status --short                    # must be empty
 cat /proc/cmdline                     # no isolcpus, ghes.disable, mitigations=off or nohz_full yet
 
 sudo scripts/install.sh               # adds bpftrace and BCC, the Python environment, the synthetic programs
+sudo scripts/machine2_setup.sh ebpf   # private bcc 0.18 folders for bpftrace and BCC; prints "bpftrace v0.14.0"
 bash scripts/build_fp.sh              # programs with frame pointers, WITHOUT sudo, 5-15 min
 
 export SERVICE_CPUS=8-9 LOADGEN_CPUS=10-11,14-15,26-27,30-31
@@ -239,4 +241,9 @@ sudo scripts/isolate.sh undo          # then reboot
 | `workload and profiler should share an L3` | `config/testbed.toml` was changed: CPUs 4 and 5 must stay together |
 | `docker compose ...` fails and no images exist | Repeat the image commands of step 1 with internet access |
 | `This boot is 'mitigations-off': none of the chosen experiments may run in it` | A campaign boot. Let the campaign finish, or `stop` it and reboot |
+| `bpftrace crashes at start` / `: CommandLine Error: Option 'help-list' registered more than once` | bpftrace loads the system's bcc 0.31 (its own LLVM) next to LLVM 11. `sudo scripts/machine2_setup.sh ebpf`, then check `[tools]` in the config. The `/opt/metaprof/bcc-0.18` folders must exist |
+| `bpftrace loads ..., not .../libbcc.so.0.18.0` or `BCC imports the Python module ...egg` | The redirect is not applied: same fix. `doctor` prints the files actually loaded (`info` lines at the end) |
+| `bpftrace -e 'BEGIN { ... }'` fails with `Could not resolve symbol: /proc/self/exe:BEGIN_trigger` | Ubuntu's bpftrace binary lacks that symbol. Harmless: metaprof uses only `profile` and `interval` probes |
+| `warn c5K throttled (N)` in `doctor` | The 5,000-cycle period saturates a Zen 1 CPU and the kernel throttles it. Expected; the experiments record throttling in their rows |
+| `<tool> exited at start (code N): ...` | bpftrace or BCC died before attaching; the message is its own error output |
 | The machine does not come back during the campaign | Power-cycle it; the campaign counts the crashed boot as used and continues |

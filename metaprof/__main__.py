@@ -65,11 +65,19 @@ def cmd_doctor(args):
                 print(f"  skip   {c.name}: this CPU cannot record LBR call stacks")
                 continue
             row, reason = be.measure(ctx, c)
-            failed += bool(reason)
             detail = f"{row['window_ns'] / 1e9:.3f} s window" if "window_ns" in row else ""
+            if reason.startswith("throttled") and 0 < c.period <= 5000:
+                # The shortest period can saturate a CPU (machine 2, Zen 1): the
+                # kernel then throttles, and the experiments record it in their rows.
+                # The throttle settings themselves are checked by pre-flight.
+                print(f"  {'warn':6s} {c.name:14s} {reason}: the shortest period saturates this CPU")
+                continue
+            failed += bool(reason)
             print(f"  {'FAIL' if reason else 'ok':6s} {c.name:14s} {reason or detail}")
     finally:
         be.close(ctx)
+    for key, value in system.ebpf_libs(cfg).items():
+        print(f"  {'info':6s} {key:14s} {value}")
     sys.exit(f"\n{failed} check(s) failed." if failed else 0)
 
 

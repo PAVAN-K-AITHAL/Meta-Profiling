@@ -76,7 +76,7 @@ class Session:
         if not simulated:
             path = self.dir / f"state_{self.boot}.json"
             if not path.exists():
-                path.write_text(json.dumps(system.snapshot(), indent=1))
+                path.write_text(json.dumps(system.snapshot(cfg), indent=1))
 
     def log(self, msg):
         line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}"

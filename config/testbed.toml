@@ -15,6 +15,16 @@ isolated = "4,5,12,20,21,28"   # the three above plus their hyper-thread sibling
 services = "8-9"          # not isolated: containers need the scheduler; own L3 group
 loadgen  = "10-11,14-15,26-27,30-31"   # other L3 groups; node 0 (CPUs 0-3,16-19) is left to the OS
 
+[tools]
+# Machine 2 only: a source-built bcc 0.31 (2024) replaced Ubuntu's 0.18 here; its
+# built-in LLVM crashes bpftrace 0.14 ("Option 'help-list' registered more than once").
+# bpftrace and BCC are started with these folders first in LD_LIBRARY_PATH and
+# PYTHONPATH, so they load Ubuntu's libbcc 0.18.0 and Python bcc 0.18.0, as on
+# machine 1. Nothing is changed system-wide. Made by: sudo scripts/machine2_setup.sh ebpf
+# Leave both empty on a machine with a clean bpftrace/BCC install.
+ebpf_lib_dir    = "/opt/metaprof/bcc-0.18/lib"
+ebpf_python_dir = "/opt/metaprof/bcc-0.18/python"
+
 [measure]
 window_s = 5.0            # length of one counting window
 settle_s = 0.5            # sampling runs this long before a window opens
