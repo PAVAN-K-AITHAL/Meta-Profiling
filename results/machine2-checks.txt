@@ -3,21 +3,21 @@
 policies with boost on: 0
 performance
 == clock of busy CPU 4 (expect about 2.2 GHz, the same in each run)
-    4,40,86,65,051      cycles                           #    2.200 GHz                       
-    4,40,77,48,124      cycles                           #    2.200 GHz                       
-    4,40,72,75,465      cycles                           #    2.200 GHz                       
+    4,40,66,58,592      cycles                           #    2.200 GHz                       
+    4,40,68,87,261      cycles                           #    2.200 GHz                       
+    4,40,67,43,554      cycles                           #    2.200 GHz                       
 == counters: a percentage in brackets after a line means multiplexing (bad)
-   11,26,86,82,787      instructions:u                   #    2.57  insn per cycle            
-    4,38,23,04,852      cycles:u                                                              
-       2,43,38,170      cycles:k                                                              
+   11,25,27,38,898      instructions:u                   #    2.57  insn per cycle            
+    4,38,33,36,944      cycles:u                                                              
+       2,24,88,662      cycles:k                                                              
    <not supported>      ref-cycles                                                            
-            72,093      L1-dcache-load-misses                                                 
-         10,83,230      cache-references                                                      
-          4,89,974      branch-misses                                                         
-       2.004445802 seconds time elapsed
-       2.000296000 seconds user
-       0.004189000 seconds sys
+            68,474      L1-dcache-load-misses                                                 
+         11,17,538      cache-references                                                      
+          4,44,212      branch-misses                                                         
+       2.004068103 seconds time elapsed
+       2.000999000 seconds user
+       0.003060000 seconds sys
 == NMI handlers called while perf samples (is ghes_notify_nmi among them?)
-     12 nmi_cpu_backtrace_handler
-     12 perf_event_nmi_handler
+     57 nmi_cpu_backtrace_handler
+     57 perf_event_nmi_handler
 GHES: not on the NMI path -> reboot campaign without --ghes-off (MACHINE2_RUNBOOK.md step 8)

@@ -1,5 +1,5 @@
 
-2 check(s) failed.
+1 check(s) failed.
   warn   uncore frequency cannot be pinned; the `uncore` experiment is skipped
 
   For the addendum's experiments:
@@ -10,16 +10,20 @@
   ok     tick        CONFIG_HZ readable: 1000
   ok     tick        CONFIG_NO_HZ_FULL (for nohz-full boots): y
   ok     tick        tick functions traceable: perf_event_task_tick: yes, perf_adjust_freq_unthr_context: yes
-  ok     tick        timer interrupts (LOC): 9641
+  ok     tick        timer interrupts (LOC): 119704
   ok     scope       docker
   ok     gaps        kernel log readable
   ok     heldout_fp  frame-pointer builds: xz, sort, python3 of xz, sort, python3 (scripts/build_fp.sh)
 
   ok     none           5.004 s window
   ok     c100K          5.007 s window
-  FAIL   c5K            throttled (4)
+  FAIL   c5K            lost samples (9655)
   skip   c100K_lbr: this CPU cannot record LBR call stacks
   ok     c100K_dwarf    5.004 s window
-  ok     nmi_trace      5.004 s window
-  ok     bcc_99         5.007 s window
-  FAIL   bpftrace_99    RulerError: perf stat failed: Problems finding threads of monitor   Usage: perf stat [<options>] [<command>]      -p, --pid <pid>       stat events on existing process id     -t, --tid <tid>       stat events on existing thread id
+  ok     nmi_trace      5.007 s window
+  ok     bcc_99         5.004 s window
+  ok     bpftrace_99    5.004 s window
+  info   bpftrace_version bpftrace v0.14.0
+  info   bpftrace_libbcc /usr/lib/x86_64-linux-gnu/libbcc.so.0.18.0
+  info   bcc_python     /opt/metaprof/bcc-0.18/python/bcc/__init__.py
+  info   bcc_libbcc     /usr/lib/x86_64-linux-gnu/libbcc.so.0.18.0
