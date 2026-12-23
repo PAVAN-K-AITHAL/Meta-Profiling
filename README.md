@@ -599,7 +599,7 @@ sudo scripts/isolate.sh undo          # optional; needs a reboot
 
 ### 8. The second machine
 
-Not done yet. [MACHINE1_RUNBOOK.md](MACHINE1_RUNBOOK.md) records the commands used for the follow-ups and reboots on the first.
+Not done yet. [MACHINE1_RUNBOOK.md](MACHINE1_RUNBOOK.md) records the commands used for the follow-ups and reboots on the first. For the AMD EPYC 7301 server, follow [MACHINE2_RUNBOOK.md](MACHINE2_RUNBOOK.md) on the branch `machine2`.
 
 Repeat steps 1-7 there with its own `testbed.toml` and `--session machine2`. Copy `results/machine2` back and compare the fitted models:
 

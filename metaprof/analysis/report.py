@@ -47,6 +47,12 @@ class Report:
         self.base = Report(base) if base else None
         skipped = self.s.dir / "skipped.json"
         self.skipped = json.loads(skipped.read_text()) if skipped.exists() else {}
+        # Cache events mean other things on AMD; the CPU model is in every boot's state file
+        self.amd = any("AMD" in ln for p in self.s.dir.glob("state_*.json")
+                       for ln in json.loads(p.read_text()).get("lscpu", []) if ln.startswith("Model name"))
+
+    def cov(self, c):
+        return M.covariate_label(c, self.amd)
 
     # -- helpers -------------------------------------------------------------
 
@@ -238,15 +244,15 @@ class Report:
             self.add("*The model needs `rate` and `depth`.*")
             return
         m = self.model
-        rates = "".join(f"\n  - {w}: " + ", ".join(f"{M.COVARIATES[c]} {1e3 * v:.3g}" for c, v in r.items())
+        rates = "".join(f"\n  - {w}: " + ", ".join(f"{self.cov(c)} {1e3 * v:.3g}" for c, v in r.items())
                         for w, r in sorted(self.s.rates.items()) if w in {p["program"] for p in self.points})
-        g = (f"c (r + {m.r0:.2g}) / (c (r + {m.r0:.2g}) + {m.h:,.0f}), r = {M.COVARIATES[m.covariate]} "
+        g = (f"c (r + {m.r0:.2g}) / (c (r + {m.r0:.2g}) + {m.h:,.0f}), r = {self.cov(m.covariate)} "
              "per cycle" if m.covariate else f"c / (c + {m.h:,.0f})")
         self.add("**Fitted model** (cycles per sample)", "",
                  f"- k = {m.k0:,.0f} + {m.k1:,.0f} g, x = {m.x0:,.0f} + {m.x1:,.0f} g "
                  f"+ {m.m:.1f} per frame, g = {g}",
                  "- Covariate chosen by leave-one-program-out error: " + ", ".join(
-                     f"{M.COVARIATES[c]} {100 * v:.1f}%" for c, v in self.scores.items()),
+                     f"{self.cov(c)} {100 * v:.1f}%" for c, v in self.scores.items()),
                  "- Events per 1,000 cycles without a profiler:" + rates, "",
                  f"**Leave-one-program-out prediction error.** Each program is predicted by a model "
                  f"fitted without it. Decision rule: the proposed model's mean error is at most "

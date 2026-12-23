@@ -61,6 +61,9 @@ def cmd_doctor(args):
             if not available(c):
                 print(f"  skip   {c.name}: {c.tool} is not installed")
                 continue
+            if c.callgraph == "lbr" and not system.lbr_supported():
+                print(f"  skip   {c.name}: this CPU cannot record LBR call stacks")
+                continue
             row, reason = be.measure(ctx, c)
             failed += bool(reason)
             detail = f"{row['window_ns'] / 1e9:.3f} s window" if "window_ns" in row else ""

@@ -6,6 +6,8 @@ import os
 import platform
 import shutil
 import subprocess
+import tempfile
+from functools import lru_cache
 from pathlib import Path
 
 from . import config, ftrace, nmitrace
@@ -238,6 +240,25 @@ def sampling_limits():
             "rate": read("/proc/sys/kernel/perf_event_max_sample_rate", "")}
 
 
+@lru_cache(maxsize=None)
+def lbr_supported():
+    """Can perf record call stacks from the last branch record (LBR) on this CPU?
+
+    perf's LBR call-stack mode exists on Intel only; on AMD Zen 1 the PMU has
+    no branch stack at all. Asked once per process by recording `true`.
+    """
+    if not shutil.which("perf"):
+        return False
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            r = subprocess.run(["perf", "record", "-q", "-e", "cycles:u", "--call-graph", "lbr",
+                                "-o", os.path.join(d, "lbr.data"), "--", "true"],
+                               capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+    return r.returncode == 0
+
+
 def missing(exp, cfg):
     """Why an experiment, or some of its configs, cannot run here.
 
@@ -253,6 +274,8 @@ def missing(exp, cfg):
             out[c.name] = "the ftrace function profiler, or every function in [tick], is absent"
         if c.trace and not nmitrace.tracefs():
             out[c.name] = "the tracepoint nmi:nmi_handler is absent"
+        if c.tool == "perf" and c.callgraph == "lbr" and not lbr_supported():
+            out[c.name] = "this CPU cannot record call stacks from the last branch record (LBR)"
     return out
 
 
@@ -268,6 +291,7 @@ def features(cfg):
     log = _sh(["dmesg"])
     return [
         ("all", "boot kind", True, variant(cfg)),
+        ("callgraph", "LBR call stacks", lbr_supported(), "the lbr configurations are skipped if absent"),
         ("mitigations", "tracepoint nmi:nmi_handler", bool(nmitrace.tracefs()), ""),
         ("mitigations", "GHES present", os.path.isdir("/sys/module/ghes"),
          "ghes-off boots will match default ones if absent"),
@@ -345,6 +369,13 @@ def preflight(cfg):
     check(int(read(k + "perf_event_max_sample_rate", "0")) >= 10_000_000,
           "perf_event_max_sample_rate is too low (run: metaprof harden)")
     check(read("/sys/devices/system/cpu/intel_pstate/no_turbo", "1") == "1", "Turbo Boost is on (run: metaprof harden)")
+    # AMD and other acpi-cpufreq machines: a global switch and one per policy
+    boost = ["/sys/devices/system/cpu/cpufreq/boost", *glob.glob("/sys/devices/system/cpu/cpufreq/policy*/boost")]
+    on = [p for p in boost if read(p, "0") not in ("0", "n/a")]
+    check(not on, f"CPU boost is on in {on[0] if on else ''} (run: metaprof harden)")
+    for cpu in (c["workload"], c["profiler"], c["ruler"]):
+        gov = read(f"/sys/devices/system/cpu/cpu{cpu}/cpufreq/scaling_governor", "performance")
+        check(gov in ("performance", "n/a"), f"CPU {cpu} uses the {gov} governor, not performance (run: metaprof harden)")
     data = Path(cfg["measure"]["data_dir"])
     data.mkdir(parents=True, exist_ok=True)
     free = shutil.disk_usage(data).free / 1e9

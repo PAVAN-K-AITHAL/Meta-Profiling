@@ -34,6 +34,17 @@ import numpy as np
 # Candidate covariates: CSV column -> description
 COVARIATES = {None: "none", "l1d_misses": "L1D replacements",
               "llc_refs": "L2 misses (L3 references)", "branch_misses": "branch misses"}
+# The perf events behind them. The kernel maps these generic names to other
+# hardware events on AMD, so there the label names the event, not its meaning.
+EVENTS = {"l1d_misses": "L1-dcache-load-misses", "llc_refs": "cache-references",
+          "branch_misses": "branch-misses"}
+
+
+def covariate_label(c, amd=False):
+    """Name of a covariate for the report; the Intel meanings above do not hold on AMD."""
+    if c is None or not amd or c == "branch_misses":
+        return COVARIATES[c]
+    return f"{EVENTS[c]} (AMD mapping)"
 H_GRID = np.geomspace(1, 1e7, 57)
 R0_GRID = np.array([0, 1e-6, 3e-6, 1e-5, 3e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2])
 

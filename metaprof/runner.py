@@ -160,7 +160,7 @@ def run(exp, session, backend, blocks=None):
         missing.update(system.missing(exp, session.cfg))
         for name, reason in missing.items():
             session.log(f"{exp.name}: skipping {'everything' if name == '*' else name}: {reason}")
-        if exp.name in experiments.ADDENDUM:
+        if exp.name in experiments.ADDENDUM or missing:   # the report says what was skipped
             session.skip(exp.name, missing)
         if "*" in missing:
             return
