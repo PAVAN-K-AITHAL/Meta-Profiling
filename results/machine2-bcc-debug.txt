@@ -1,0 +1,82 @@
+# BCC stop test, 2026-12-28 12:56:43, commit 48e8938
+workload CPU 4, profiler CPU 5, LD_LIBRARY_PATH=/opt/metaprof/bcc-0.18/lib PYTHONPATH=/opt/metaprof/bcc-0.18/python
+profile-bpfcc: /usr/sbin/profile-bpfcc
+python bcc: /opt/metaprof/bcc-0.18/python/bcc/__init__.py
+kernel 6.8.0-149-generic; other profilers running: none
+
+== A (mechanism, the failing case): chase depth 16, profile-bpfcc -F 99 -C 4 -f
+    attached after 3.359 s
+    SIGINT sent
+    state: S+         00:29 11.5 153708
+    wchan: do_select
+    kernel stack:
+      [<0>] do_select+0x66a/0x820
+      [<0>] core_sys_select+0x2ac/0x510
+      [<0>] do_pselect.constprop.0+0xe9/0x190
+      [<0>] __x64_sys_pselect6+0x68/0xa0
+      [<0>] x64_sys_call+0x2462/0x2480
+      [<0>] do_syscall_64+0x89/0x180
+      [<0>] entry_SYSCALL_64_after_hwframe+0x78/0x80
+    open files: 9 (1 perf_event)
+    threads: 1
+    STILL RUNNING after 180 s: killed
+    exited after 180.033 s, code 137
+    output: 0 lines, 0 bytes; first and last lines:
+      ...
+    stderr (last 8 lines, compiler warnings left out):
+
+== B (doctor's workload): chase depth 4, profile-bpfcc -F 99 -C 4 -f
+    attached after 3.464 s
+    SIGINT sent
+    state: S+         00:30 11.1 153728
+    wchan: do_select
+    kernel stack:
+      [<0>] do_select+0x66a/0x820
+      [<0>] core_sys_select+0x2ac/0x510
+      [<0>] do_pselect.constprop.0+0xe9/0x190
+      [<0>] __x64_sys_pselect6+0x68/0xa0
+      [<0>] x64_sys_call+0x2462/0x2480
+      [<0>] do_syscall_64+0x89/0x180
+      [<0>] entry_SYSCALL_64_after_hwframe+0x78/0x80
+    open files: 9 (1 perf_event)
+    threads: 1
+    STILL RUNNING after 180 s: killed
+    exited after 180.149 s, code 137
+    output: 0 lines, 0 bytes; first and last lines:
+      ...
+    stderr (last 8 lines, compiler warnings left out):
+
+== C (stops by itself after 5 s): chase depth 16, profile-bpfcc -F 99 -C 4 -f 5
+    attached after 3.466 s
+    waiting for it to stop by itself
+    exited after 5.131 s, code 0
+    output: 3 lines, 511 bytes; first and last lines:
+      synth;__libc_start_call_main;main;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;loop 1
+      synth;__libc_start_call_main;main;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;loop 247
+      ...
+      synth;__libc_start_call_main;main;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;loop 247
+      synth;__libc_start_call_main;main;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;descend;loop 247
+    stderr (last 8 lines, compiler warnings left out):
+
+== D (without -f): chase depth 16, profile-bpfcc -F 99 -C 4 
+    attached after 3.361 s
+    SIGINT sent
+    state: S+         00:29 11.5 153624
+    wchan: do_select
+    kernel stack:
+      [<0>] do_select+0x66a/0x820
+      [<0>] core_sys_select+0x2ac/0x510
+      [<0>] do_pselect.constprop.0+0xe9/0x190
+      [<0>] __x64_sys_pselect6+0x68/0xa0
+      [<0>] x64_sys_call+0x2462/0x2480
+      [<0>] do_syscall_64+0x89/0x180
+      [<0>] entry_SYSCALL_64_after_hwframe+0x78/0x80
+    open files: 9 (1 perf_event)
+    threads: 1
+    STILL RUNNING after 180 s: killed
+    exited after 180.179 s, code 137
+    output: 0 lines, 0 bytes; first and last lines:
+      ...
+    stderr (last 8 lines, compiler warnings left out):
+
+# done. Send results/machine2-bcc-debug.txt (or: git add results/machine2-bcc-debug.txt && git commit -m 'bcc debug' && git push)
