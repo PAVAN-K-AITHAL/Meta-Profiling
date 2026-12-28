@@ -1,0 +1,52 @@
+  warn   uncore frequency cannot be pinned; the `uncore` experiment is skipped
+[2026-12-28 13:06:24] services: 20 blocks, up to 8.2 h. What do real services lose, in throughput and in latency?
+[2026-12-28 13:06:24] services: block 1/20 done
+[2026-12-28 13:06:24] services: block 2/20 done
+[2026-12-28 13:06:24] services: block 3/20 done
+[2026-12-28 13:06:24] services: block 4/20 done
+[2026-12-28 13:06:24] services: block 5/20 done
+[2026-12-28 13:06:24] services: block 6/20 done
+[2026-12-28 13:06:24] services: block 7/20 done
+[2026-12-28 13:06:24] services: block 8/20 done
+[2026-12-28 13:06:24] services: block 9/20 done
+[2026-12-28 13:06:24] services: block 10/20 done
+[2026-12-28 13:06:24] services: block 11/20 done
+[2026-12-28 13:06:24] services: block 12/20 done
+[2026-12-28 13:06:24] services: block 13/20 done
+[2026-12-28 13:06:24] services: block 14/20 done
+[2026-12-28 13:32:31] services: block 15/20 done
+[2026-12-28 13:58:15] services: block 16/20 done
+warning: javaapi exited while starting (try 1 of 3), starting it again: aapi:  Container metaprof-javaapi  Running
+ Container metaprof-javaapi  Waiting
+container metaprof-javaapi exited (143)
+
+[2026-12-28 14:24:11] services: block 17/20 done
+[2026-12-28 14:49:55] services: block 18/20 done
+[2026-12-28 15:15:39] services: block 19/20 done
+[2026-12-28 15:41:25] services: block 20/20 done
+[2026-12-28 15:41:28] scope: 10 blocks, up to 2.0 h. Do context switches explain why services lose more than the model predicts?
+[2026-12-28 15:41:28] scope: block 1/10 done
+[2026-12-28 15:55:46] scope: block 2/10 done
+[2026-12-28 16:08:32]   invalid: scope postgres sat perf_999_task (attempt 1): ProfilerError: perf did not acknowledge 'enable': Couldn't create thread/CPU maps: No such process
+[2026-12-28 16:09:44] scope: block 3/10 done
+warning: postgres exited while starting (try 1 of 3), starting it again: res:  Container metaprof-postgres  Running
+ Container metaprof-postgres  Waiting
+container metaprof-postgres exited (0)
+
+[2026-12-28 16:23:53] scope: block 4/10 done
+[2026-12-28 16:37:50] scope: block 5/10 done
+[2026-12-28 16:51:48] scope: block 6/10 done
+[2026-12-28 16:59:23]   invalid: scope postgres sat perf_4999_task (attempt 1): ProfilerError: perf did not acknowledge 'enable': Couldn't create thread/CPU maps: No such process
+[2026-12-28 17:05:46] scope: block 7/10 done
+[2026-12-28 17:19:43] scope: block 8/10 done
+warning: goapi exited while starting (try 1 of 3), starting it again: --wait goapi:  Container metaprof-goapi  Running
+ Container metaprof-goapi  Waiting
+container metaprof-goapi exited (2)
+
+[2026-12-28 17:27:56]   invalid: scope postgres sat perf_4999_task (attempt 1): ProfilerError: perf did not acknowledge 'enable': Couldn't create thread/CPU maps: No such process
+[2026-12-28 17:33:52] scope: block 9/10 done
+[2026-12-28 17:34:09]   invalid: scope postgres sat perf_999_task (attempt 1): ProfilerError: perf did not acknowledge 'enable': Couldn't create thread/CPU maps: No such process
+[2026-12-28 17:34:24]   invalid: scope postgres sat perf_99_task (attempt 1): ProfilerError: perf did not acknowledge 'enable': Couldn't create thread/CPU maps: No such process
+[2026-12-28 17:47:49] scope: block 10/10 done
+
+Next: python3 -m metaprof analyze machine2
