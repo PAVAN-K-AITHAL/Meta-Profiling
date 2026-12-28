@@ -1,0 +1,9 @@
+{
+ "steps_chase_d64_1024k": 342105,
+ "steps_chase_d4_1024k": 341991,
+ "capacity_goapi": 5562.8,
+ "capacity_redis": 45432.8,
+ "capacity_javaapi": 3358.5,
+ "capacity_nginx": 29092.1,
+ "capacity_postgres": 8541.8
+}

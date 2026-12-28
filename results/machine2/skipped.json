@@ -1,0 +1,6 @@
+{
+ "callgraph": {
+  "c100K_lbr": "this CPU cannot record call stacks from the last branch record (LBR)",
+  "c2M_lbr": "this CPU cannot record call stacks from the last branch record (LBR)"
+ }
+}

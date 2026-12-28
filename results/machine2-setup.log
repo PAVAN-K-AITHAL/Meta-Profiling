@@ -1,14 +1,14 @@
-2026-12-23 20:48:43 Machine 2 setup, branch machine2 at abcdfb5, for user ccbd
-2026-12-23 20:48:43 Step 1: install
+2026-12-23 21:27:07 Machine 2 setup, branch machine2 at 9ae70fe, for user ccbd
+2026-12-23 21:27:07 Step 1: install
 Get:1 https://download.docker.com/linux/ubuntu jammy InRelease [48.5 kB]
 Get:2 https://pkgs.tailscale.com/stable/ubuntu jammy InRelease
-Hit:3 http://security.ubuntu.com/ubuntu jammy-security InRelease
-Hit:4 http://in.archive.ubuntu.com/ubuntu jammy InRelease
-Hit:5 http://in.archive.ubuntu.com/ubuntu jammy-updates InRelease
-Hit:6 https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy InRelease
-Hit:7 http://in.archive.ubuntu.com/ubuntu jammy-backports InRelease
-Hit:8 https://ppa.launchpadcontent.net/lttng/stable-2.13/ubuntu jammy InRelease
-Fetched 55.1 kB in 2s (34.5 kB/s)
+Hit:3 https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy InRelease
+Hit:4 https://ppa.launchpadcontent.net/lttng/stable-2.13/ubuntu jammy InRelease
+Hit:5 http://security.ubuntu.com/ubuntu jammy-security InRelease
+Hit:6 http://in.archive.ubuntu.com/ubuntu jammy InRelease
+Hit:7 http://in.archive.ubuntu.com/ubuntu jammy-updates InRelease
+Hit:8 http://in.archive.ubuntu.com/ubuntu jammy-backports InRelease
+Fetched 55.1 kB in 2s (23.8 kB/s)
 Reading package lists...
 Reading package lists...
 Building dependency tree...
@@ -38,58 +38,56 @@ make: 'synth' is up to date.
 make: Leaving directory '/home/ccbd/Meta-Profiling/workloads'
 perf version 6.8.12
 Installed. Next: sudo scripts/isolate.sh
-2026-12-23 20:49:00 Step 1: frame-pointer builds (5-15 min)
+2026-12-23 21:27:19 Step 1: frame-pointer builds (5-15 min)
 building xz
 building sort
 building sqlite
 building python
 Built into /home/ccbd/Meta-Profiling/workloads/fp. Check with: sudo python3 -m metaprof doctor
-2026-12-23 20:53:06 Step 1: Docker images
+2026-12-23 21:33:32 Step 1: Docker images
  goapi Skipped - No image to be pulled 
- redis Pulling 
  loadgen Skipped - No image to be pulled 
+ redis Pulling 
  nginx Pulling 
  postgres Pulling 
  javaapi Pulling 
- redis Pulled 
- javaapi Pulled 
  postgres Pulled 
+ javaapi Pulled 
  nginx Pulled 
+ redis Pulled 
 Compose can now delegate builds to bake for better performance.
  To do so, set COMPOSE_BAKE=true.
 #0 building with "default" instance using docker driver
 
 #1 [loadgen internal] load build definition from Dockerfile
 #1 transferring dockerfile:
-#1 transferring dockerfile: 206B 0.1s done
-#1 DONE 0.4s
+#1 transferring dockerfile: 206B done
+#1 ...
 
 #2 [goapi internal] load build definition from Dockerfile
-#2 transferring dockerfile: 198B 0.1s done
-#2 DONE 0.9s
+#2 transferring dockerfile: 198B done
+#2 DONE 0.3s
+
+#3 [goapi internal] load metadata for docker.io/library/alpine:3.20
+#3 ...
+
+#1 [loadgen internal] load build definition from Dockerfile
+#1 DONE 0.4s
 
 #3 [loadgen internal] load metadata for docker.io/library/alpine:3.20
-#3 DONE 2.4s
+#3 DONE 2.0s
 
-#4 [goapi internal] load metadata for docker.io/library/golang:1.23-alpine
-#4 DONE 2.3s
+#4 [loadgen internal] load metadata for docker.io/library/golang:1.23-alpine
+#4 DONE 1.9s
 
-#5 [loadgen internal] load .dockerignore
+#5 [goapi internal] load .dockerignore
+#5 transferring context:
 #5 transferring context: 2B done
 #5 DONE 0.3s
 
-#6 [goapi internal] load .dockerignore
+#6 [loadgen internal] load .dockerignore
 #6 transferring context: 2B done
-#6 DONE 0.5s
-
-#7 [loadgen build 1/4] FROM docker.io/library/golang:1.23-alpine@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f
-#7 DONE 0.0s
-
-#8 [loadgen stage-1 1/2] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
-#8 DONE 0.0s
-
-#9 [loadgen internal] load build context
-#9 ...
+#6 DONE 0.4s
 
 #7 [goapi build 1/4] FROM docker.io/library/golang:1.23-alpine@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f
 #7 DONE 0.0s
@@ -97,92 +95,99 @@ Compose can now delegate builds to bake for better performance.
 #8 [goapi stage-1 1/2] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
 #8 DONE 0.0s
 
-#9 [loadgen internal] load build context
-#9 transferring context: 110B 0.0s done
+#9 [goapi internal] load build context
+#9 ...
+
+#7 [loadgen build 1/4] FROM docker.io/library/golang:1.23-alpine@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f
+#7 DONE 0.0s
+
+#8 [loadgen stage-1 1/2] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+#8 DONE 0.0s
+
+#9 [goapi internal] load build context
+#9 transferring context: 84B done
 #9 DONE 0.3s
 
-#10 [goapi internal] load build context
-#10 transferring context: 84B 0.0s done
-#10 DONE 0.5s
+#10 [loadgen internal] load build context
+#10 transferring context: 110B done
+#10 DONE 0.4s
 
-#11 [goapi build 4/4] RUN CGO_ENABLED=0 go build -o /goapi .
+#11 [goapi build 2/4] WORKDIR /src
 #11 CACHED
 
 #12 [goapi build 3/4] COPY . .
 #12 CACHED
 
-#13 [goapi stage-1 2/2] COPY --from=build /goapi /goapi
+#13 [goapi build 4/4] RUN CGO_ENABLED=0 go build -o /goapi .
 #13 CACHED
 
-#14 [loadgen build 3/4] COPY . .
+#14 [goapi stage-1 2/2] COPY --from=build /goapi /goapi
 #14 CACHED
 
 #15 [loadgen build 4/4] RUN CGO_ENABLED=0 go build -o /loadgen .
 #15 CACHED
 
-#16 [goapi build 2/4] WORKDIR /src
+#11 [loadgen build 2/4] WORKDIR /src
+#11 CACHED
+
+#16 [loadgen build 3/4] COPY . .
 #16 CACHED
 
 #17 [loadgen stage-1 2/2] COPY --from=build /loadgen /loadgen
 #17 CACHED
 
-#18 [goapi] exporting to image
+#18 [loadgen] exporting to image
 #18 exporting layers done
-#18 ...
-
-#19 [loadgen] exporting to image
-#19 exporting layers done
-#19 writing image sha256:70a26a928bed63e3377a7f57006f2caea7841821fc6bfbd0595ecba1a8f09217 0.1s done
-#19 naming to docker.io/library/metaprof-loadgen 0.1s done
-#19 DONE 0.2s
-
-#18 [goapi] exporting to image
-#18 writing image sha256:374d0b93354d2b2c9d177160311adfdf3970c5b0f5ea7b9636fbee7d051ff720 0.1s done
-#18 naming to docker.io/library/metaprof-goapi
-#18 naming to docker.io/library/metaprof-goapi 0.1s done
+#18 writing image sha256:70a26a928bed63e3377a7f57006f2caea7841821fc6bfbd0595ecba1a8f09217 0.0s done
+#18 naming to docker.io/library/metaprof-loadgen
+#18 naming to docker.io/library/metaprof-loadgen 0.1s done
 #18 DONE 0.2s
 
-#20 [loadgen] resolving provenance for metadata file
+#19 [goapi] exporting to image
+#19 exporting layers done
+#19 writing image sha256:374d0b93354d2b2c9d177160311adfdf3970c5b0f5ea7b9636fbee7d051ff720 0.1s done
+#19 naming to docker.io/library/metaprof-goapi 0.1s done
+#19 DONE 0.2s
+
+#20 [goapi] resolving provenance for metadata file
 #20 DONE 0.0s
 
-#21 [goapi] resolving provenance for metadata file
+#21 [loadgen] resolving provenance for metadata file
 #21 DONE 0.0s
  goapi  Built
  loadgen  Built
-2026-12-23 20:53:16 6 service images
-2026-12-23 20:53:16 Step 1: private bcc 0.18 for bpftrace and BCC
-2026-12-23 20:53:16 eBPF: /opt/metaprof/bcc-0.18/lib/libbcc.so.0 -> /lib/x86_64-linux-gnu/libbcc.so.0.18.0
-2026-12-23 20:53:17 eBPF: bpftrace v0.14.0
-2026-12-23 20:53:17 Step 2: CPU isolation
-2026-12-23 20:53:17 CPUs already isolated: no reboot needed
-2026-12-23 20:53:17 Step 3: harden and one-time checks
+2026-12-23 21:33:41 6 service images
+2026-12-23 21:33:41 Step 1: private bcc 0.18 for bpftrace and BCC
+2026-12-23 21:33:41 eBPF: /opt/metaprof/bcc-0.18/lib/libbcc.so.0 -> /lib/x86_64-linux-gnu/libbcc.so.0.18.0
+2026-12-23 21:33:41 eBPF: bpftrace v0.14.0
+2026-12-23 21:33:41 Step 2: CPU isolation
+2026-12-23 21:33:42 CPUs already isolated: no reboot needed
+2026-12-23 21:33:42 Step 3: harden and one-time checks
 Host hardened. Undo with: sudo python3 -m metaprof restore   (saved: /home/ccbd/Meta-Profiling/results/.host_state.json)
 == boost (must be 0) and governor (must be performance)
 0
 policies with boost on: 0
 performance
 == clock of busy CPU 4 (expect about 2.2 GHz, the same in each run)
-    4,40,66,58,592      cycles                           #    2.200 GHz                       
-    4,40,68,87,261      cycles                           #    2.200 GHz                       
-    4,40,67,43,554      cycles                           #    2.200 GHz                       
+    4,40,86,66,558      cycles                           #    2.200 GHz                       
+    4,40,79,84,283      cycles                           #    2.200 GHz                       
+    4,40,60,14,231      cycles                           #    2.200 GHz                       
 == counters: a percentage in brackets after a line means multiplexing (bad)
-   11,25,27,38,898      instructions:u                   #    2.57  insn per cycle            
-    4,38,33,36,944      cycles:u                                                              
-       2,24,88,662      cycles:k                                                              
+   11,30,37,26,062      instructions:u                   #    2.58  insn per cycle            
+    4,38,31,34,193      cycles:u                                                              
+       2,26,88,580      cycles:k                                                              
    <not supported>      ref-cycles                                                            
-            68,474      L1-dcache-load-misses                                                 
-         11,17,538      cache-references                                                      
-          4,44,212      branch-misses                                                         
-       2.004068103 seconds time elapsed
-       2.000999000 seconds user
-       0.003060000 seconds sys
+            74,391      L1-dcache-load-misses                                                 
+         10,91,334      cache-references                                                      
+          4,46,329      branch-misses                                                         
+       2.004170180 seconds time elapsed
+       2.001540000 seconds user
+       0.002603000 seconds sys
 == NMI handlers called while perf samples (is ghes_notify_nmi among them?)
-     57 nmi_cpu_backtrace_handler
-     57 perf_event_nmi_handler
+     15 nmi_cpu_backtrace_handler
+     15 perf_event_nmi_handler
 GHES: not on the NMI path -> reboot campaign without --ghes-off (MACHINE2_RUNBOOK.md step 8)
-2026-12-23 20:53:28 doctor
-
-1 check(s) failed.
+2026-12-23 21:33:53 doctor
   warn   uncore frequency cannot be pinned; the `uncore` experiment is skipped
 
   For the addendum's experiments:
@@ -193,22 +198,238 @@ GHES: not on the NMI path -> reboot campaign without --ghes-off (MACHINE2_RUNBOO
   ok     tick        CONFIG_HZ readable: 1000
   ok     tick        CONFIG_NO_HZ_FULL (for nohz-full boots): y
   ok     tick        tick functions traceable: perf_event_task_tick: yes, perf_adjust_freq_unthr_context: yes
-  ok     tick        timer interrupts (LOC): 119704
+  ok     tick        timer interrupts (LOC): 193073
   ok     scope       docker
   ok     gaps        kernel log readable
   ok     heldout_fp  frame-pointer builds: xz, sort, python3 of xz, sort, python3 (scripts/build_fp.sh)
 
   ok     none           5.004 s window
   ok     c100K          5.007 s window
-  FAIL   c5K            lost samples (9655)
+  warn   c5K            lost samples (10308): the shortest period overloads this machine
   skip   c100K_lbr: this CPU cannot record LBR call stacks
   ok     c100K_dwarf    5.004 s window
-  ok     nmi_trace      5.007 s window
-  ok     bcc_99         5.004 s window
+  ok     nmi_trace      5.004 s window
+  ok     bcc_99         5.007 s window
   ok     bpftrace_99    5.004 s window
   info   bpftrace_version bpftrace v0.14.0
   info   bpftrace_libbcc /usr/lib/x86_64-linux-gnu/libbcc.so.0.18.0
   info   bcc_python     /opt/metaprof/bcc-0.18/python/bcc/__init__.py
   info   bcc_libbcc     /usr/lib/x86_64-linux-gnu/libbcc.so.0.18.0
-2026-12-23 20:54:29 FAILED: metaprof doctor (see results/machine2-doctor.txt)
-2026-12-23 20:54:29 Nothing else will run. Fix the cause, then: sudo scripts/machine2_setup.sh start
+2026-12-23 21:34:53 Step 4: pilot, about 1 hour, session machine2-pilot
+  warn   uncore frequency cannot be pinned; the `uncore` experiment is skipped
+[2026-12-23 21:34:54] nmi: 3 blocks, up to 5 min. Is the uncounted time really spent inside perf's interrupt handler?
+[2026-12-23 21:36:34] nmi: block 1/3 done
+[2026-12-23 21:38:15] nmi: block 2/3 done
+[2026-12-23 21:39:55] nmi: block 3/3 done
+[2026-12-23 21:39:55] stopwatch: 3 blocks, up to 7 min. Do counter-based slowdowns agree with a plain clock? Does the ruler add cost?
+[2026-12-23 21:39:56] calibrated steps_chase_d64_1024k = 341772
+[2026-12-23 21:41:28] calibrated steps_chase_d4_1024k = 341372
+[2026-12-23 21:42:37] stopwatch: block 1/3 done
+[2026-12-23 21:45:15] stopwatch: block 2/3 done
+[2026-12-23 21:47:54] stopwatch: block 3/3 done
+[2026-12-23 21:47:54] selfsample: 3 blocks, up to 5 min. Is the cliff caused by the profiler sampling its own kernel work?
+[2026-12-23 21:48:39]   invalid: selfsample alu_d4_1k  c5K (attempt 1): lost samples (10172)
+[2026-12-23 21:48:48]   invalid: selfsample alu_d4_1k  c5K (attempt 2): throttled (4)
+[2026-12-23 21:48:57]   invalid: selfsample alu_d4_1k  c5K (attempt 3): throttled (4)
+[2026-12-23 21:49:13]   invalid: selfsample alu_d4_1k  c7.5K (attempt 1): lost samples (3309)
+[2026-12-23 21:49:22]   invalid: selfsample alu_d4_1k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 21:49:30]   invalid: selfsample alu_d4_1k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 21:49:47]   invalid: selfsample alu_d4_1k  c10K (attempt 1): lost samples (11025)
+[2026-12-23 21:49:55]   invalid: selfsample alu_d4_1k  c10K (attempt 2): throttled (3)
+[2026-12-23 21:50:04]   invalid: selfsample alu_d4_1k  c10K (attempt 3): lost samples (5508)
+[2026-12-23 21:50:33] selfsample: block 1/3 done
+[2026-12-23 21:51:36]   invalid: selfsample alu_d4_1k  c10K (attempt 1): lost samples (10467)
+[2026-12-23 21:51:44]   invalid: selfsample alu_d4_1k  c10K (attempt 2): lost samples (5162)
+[2026-12-23 21:51:53]   invalid: selfsample alu_d4_1k  c10K (attempt 3): lost samples (11025)
+[2026-12-23 21:52:02]   invalid: selfsample alu_d4_1k  c5K (attempt 1): throttled (4)
+[2026-12-23 21:52:10]   invalid: selfsample alu_d4_1k  c5K (attempt 2): lost samples (4146)
+[2026-12-23 21:52:19]   invalid: selfsample alu_d4_1k  c5K (attempt 3): throttled (4)
+[2026-12-23 21:52:27]   invalid: selfsample alu_d4_1k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 21:52:36]   invalid: selfsample alu_d4_1k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 21:52:45]   invalid: selfsample alu_d4_1k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 21:53:13] selfsample: block 2/3 done
+[2026-12-23 21:53:22]   invalid: selfsample alu_d4_1k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 21:53:31]   invalid: selfsample alu_d4_1k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 21:53:39]   invalid: selfsample alu_d4_1k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 21:54:32]   invalid: selfsample alu_d4_1k  c10K (attempt 1): throttled (3)
+[2026-12-23 21:54:41]   invalid: selfsample alu_d4_1k  c10K (attempt 2): throttled (4)
+[2026-12-23 21:54:50]   invalid: selfsample alu_d4_1k  c10K (attempt 3): lost samples (3993)
+[2026-12-23 21:55:22]   invalid: selfsample alu_d4_1k  c5K (attempt 1): throttled (4)
+[2026-12-23 21:55:30]   invalid: selfsample alu_d4_1k  c5K (attempt 2): throttled (4)
+[2026-12-23 21:55:39]   invalid: selfsample alu_d4_1k  c5K (attempt 3): lost samples (8447)
+[2026-12-23 21:55:52] selfsample: block 3/3 done
+[2026-12-23 21:55:52] rate: 3 blocks, up to 30 min. How does cost scale with sampling rate? Does the model predict it?
+[2026-12-23 21:56:02]   invalid: rate alu_d4_1k  c5K (attempt 1): throttled (4)
+[2026-12-23 21:56:10]   invalid: rate alu_d4_1k  c5K (attempt 2): throttled (4)
+[2026-12-23 21:56:19]   invalid: rate alu_d4_1k  c5K (attempt 3): throttled (4)
+[2026-12-23 21:56:43]   invalid: rate alu_d4_1k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 21:56:51]   invalid: rate alu_d4_1k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 21:57:00]   invalid: rate alu_d4_1k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 21:57:53]   invalid: rate alu_d4_1k  c10K (attempt 1): throttled (3)
+[2026-12-23 21:58:02]   invalid: rate alu_d4_1k  c10K (attempt 2): throttled (3)
+[2026-12-23 21:58:11]   invalid: rate alu_d4_1k  c10K (attempt 3): throttled (3)
+[2026-12-23 21:58:35]   invalid: rate chase_d4_262144k  c10K (attempt 1): throttled (4)
+[2026-12-23 21:58:44]   invalid: rate chase_d4_262144k  c10K (attempt 2): throttled (4)
+[2026-12-23 21:58:52]   invalid: rate chase_d4_262144k  c10K (attempt 3): throttled (4)
+[2026-12-23 21:59:22]   invalid: rate chase_d4_262144k  c5K (attempt 1): throttled (4)
+[2026-12-23 21:59:30]   invalid: rate chase_d4_262144k  c5K (attempt 2): throttled (4)
+[2026-12-23 21:59:39]   invalid: rate chase_d4_262144k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:00:40]   invalid: rate chase_d4_262144k  c7.5K (attempt 1): throttled (3)
+[2026-12-23 22:00:49]   invalid: rate chase_d4_262144k  c7.5K (attempt 2): lost samples (5023)
+[2026-12-23 22:00:57]   invalid: rate chase_d4_262144k  c7.5K (attempt 3): lost samples (4884)
+[2026-12-23 22:01:22]   invalid: rate chase_d4_16k  c5K (attempt 1): throttled (4)
+[2026-12-23 22:01:31]   invalid: rate chase_d4_16k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:01:39]   invalid: rate chase_d4_16k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:02:16]   invalid: rate chase_d4_16k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:02:24]   invalid: rate chase_d4_16k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 22:02:33]   invalid: rate chase_d4_16k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:03:04]   invalid: rate chase_d4_16k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:03:13]   invalid: rate chase_d4_16k  c10K (attempt 2): lost samples (11311)
+[2026-12-23 22:03:22]   invalid: rate chase_d4_16k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:03:44]   invalid: rate chase_d4_128k  c5K (attempt 1): throttled (4)
+[2026-12-23 22:03:53]   invalid: rate chase_d4_128k  c5K (attempt 2): lost samples (11399)
+[2026-12-23 22:04:02]   invalid: rate chase_d4_128k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:04:31]   invalid: rate chase_d4_128k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:04:40]   invalid: rate chase_d4_128k  c10K (attempt 2): throttled (4)
+[2026-12-23 22:04:48]   invalid: rate chase_d4_128k  c10K (attempt 3): lost samples (5162)
+[2026-12-23 22:05:44]   invalid: rate chase_d4_128k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:05:52]   invalid: rate chase_d4_128k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 22:06:01]   invalid: rate chase_d4_128k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:06:24]   invalid: rate chase_d4_1024k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:06:32]   invalid: rate chase_d4_1024k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 22:06:41]   invalid: rate chase_d4_1024k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:07:20]   invalid: rate chase_d4_1024k  c5K (attempt 1): lost samples (9327)
+[2026-12-23 22:07:29]   invalid: rate chase_d4_1024k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:07:38]   invalid: rate chase_d4_1024k  c5K (attempt 3): lost samples (9414)
+[2026-12-23 22:07:46]   invalid: rate chase_d4_1024k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:07:55]   invalid: rate chase_d4_1024k  c10K (attempt 2): lost samples (2601)
+[2026-12-23 22:08:03]   invalid: rate chase_d4_1024k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:08:50]   invalid: rate branchy_d4_16384k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:08:59]   invalid: rate branchy_d4_16384k  c10K (attempt 2): throttled (3)
+[2026-12-23 22:09:07]   invalid: rate branchy_d4_16384k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:09:54]   invalid: rate branchy_d4_16384k  c5K (attempt 1): throttled (5)
+[2026-12-23 22:10:02]   invalid: rate branchy_d4_16384k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:10:11]   invalid: rate branchy_d4_16384k  c5K (attempt 3): lost samples (4722)
+[2026-12-23 22:10:19]   invalid: rate branchy_d4_16384k  c7.5K (attempt 1): lost samples (4877)
+[2026-12-23 22:10:28]   invalid: rate branchy_d4_16384k  c7.5K (attempt 2): lost samples (5023)
+[2026-12-23 22:10:37]   invalid: rate branchy_d4_16384k  c7.5K (attempt 3): lost samples (5854)
+[2026-12-23 22:11:05] rate: block 1/3 done
+[2026-12-23 22:11:14]   invalid: rate alu_d4_1k  c7.5K (attempt 1): lost samples (3510)
+[2026-12-23 22:11:23]   invalid: rate alu_d4_1k  c7.5K (attempt 2): lost samples (7894)
+[2026-12-23 22:11:32]   invalid: rate alu_d4_1k  c7.5K (attempt 3): lost samples (3309)
+[2026-12-23 22:11:40]   invalid: rate alu_d4_1k  c5K (attempt 1): throttled (4)
+[2026-12-23 22:11:49]   invalid: rate alu_d4_1k  c5K (attempt 2): lost samples (5753)
+[2026-12-23 22:11:58]   invalid: rate alu_d4_1k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:12:14]   invalid: rate alu_d4_1k  c10K (attempt 1): lost samples (3575)
+[2026-12-23 22:12:23]   invalid: rate alu_d4_1k  c10K (attempt 2): throttled (4)
+[2026-12-23 22:12:31]   invalid: rate alu_d4_1k  c10K (attempt 3): throttled (3)
+[2026-12-23 22:14:01]   invalid: rate chase_d4_1024k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:14:10]   invalid: rate chase_d4_1024k  c7.5K (attempt 2): lost samples (5021)
+[2026-12-23 22:14:19]   invalid: rate chase_d4_1024k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:14:35]   invalid: rate chase_d4_1024k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:14:43]   invalid: rate chase_d4_1024k  c10K (attempt 2): throttled (4)
+[2026-12-23 22:14:52]   invalid: rate chase_d4_1024k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:15:01]   invalid: rate chase_d4_1024k  c5K (attempt 1): lost samples (5753)
+[2026-12-23 22:15:09]   invalid: rate chase_d4_1024k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:15:18]   invalid: rate chase_d4_1024k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:16:57]   invalid: rate chase_d4_16k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:17:05]   invalid: rate chase_d4_16k  c7.5K (attempt 2): throttled (5)
+[2026-12-23 22:17:14]   invalid: rate chase_d4_16k  c7.5K (attempt 3): lost samples (4722)
+[2026-12-23 22:17:44]   invalid: rate chase_d4_16k  c5K (attempt 1): throttled (4)
+[2026-12-23 22:17:53]   invalid: rate chase_d4_16k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:18:01]   invalid: rate chase_d4_16k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:18:10]   invalid: rate chase_d4_16k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:18:19]   invalid: rate chase_d4_16k  c10K (attempt 2): throttled (3)
+[2026-12-23 22:18:27]   invalid: rate chase_d4_16k  c10K (attempt 3): lost samples (5162)
+[2026-12-23 22:19:11]   invalid: rate chase_d4_262144k  c5K (attempt 1): lost samples (3780)
+[2026-12-23 22:19:20]   invalid: rate chase_d4_262144k  c5K (attempt 2): lost samples (3301)
+[2026-12-23 22:19:28]   invalid: rate chase_d4_262144k  c5K (attempt 3): throttled (5)
+[2026-12-23 22:19:45]   invalid: rate chase_d4_262144k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:19:53]   invalid: rate chase_d4_262144k  c7.5K (attempt 2): lost samples (3112)
+[2026-12-23 22:20:02]   invalid: rate chase_d4_262144k  c7.5K (attempt 3): lost samples (5023)
+[2026-12-23 22:20:56]   invalid: rate chase_d4_262144k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:21:05]   invalid: rate chase_d4_262144k  c10K (attempt 2): throttled (4)
+[2026-12-23 22:21:14]   invalid: rate chase_d4_262144k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:21:23]   invalid: rate branchy_d4_16384k  c5K (attempt 1): lost samples (4419)
+[2026-12-23 22:21:32]   invalid: rate branchy_d4_16384k  c5K (attempt 2): lost samples (4059)
+[2026-12-23 22:21:41]   invalid: rate branchy_d4_16384k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:22:18]   invalid: rate branchy_d4_16384k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:22:27]   invalid: rate branchy_d4_16384k  c10K (attempt 2): throttled (3)
+[2026-12-23 22:22:35]   invalid: rate branchy_d4_16384k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:22:59]   invalid: rate branchy_d4_16384k  c7.5K (attempt 1): lost samples (1378)
+[2026-12-23 22:23:08]   invalid: rate branchy_d4_16384k  c7.5K (attempt 2): lost samples (10047)
+[2026-12-23 22:23:16]   invalid: rate branchy_d4_16384k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:24:03]   invalid: rate chase_d4_128k  c5K (attempt 1): lost samples (7947)
+[2026-12-23 22:24:12]   invalid: rate chase_d4_128k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:24:20]   invalid: rate chase_d4_128k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:24:36]   invalid: rate chase_d4_128k  c10K (attempt 1): lost samples (5162)
+[2026-12-23 22:24:45]   invalid: rate chase_d4_128k  c10K (attempt 2): lost samples (5292)
+[2026-12-23 22:24:54]   invalid: rate chase_d4_128k  c10K (attempt 3): throttled (3)
+[2026-12-23 22:26:00]   invalid: rate chase_d4_128k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:26:09]   invalid: rate chase_d4_128k  c7.5K (attempt 2): throttled (5)
+[2026-12-23 22:26:17]   invalid: rate chase_d4_128k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:26:17] rate: block 2/3 done
+[2026-12-23 22:26:50]   invalid: rate chase_d4_1024k  c7.5K (attempt 1): lost samples (5753)
+[2026-12-23 22:26:59]   invalid: rate chase_d4_1024k  c7.5K (attempt 2): lost samples (3309)
+[2026-12-23 22:27:07]   invalid: rate chase_d4_1024k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:27:38]   invalid: rate chase_d4_1024k  c5K (attempt 1): throttled (4)
+[2026-12-23 22:27:46]   invalid: rate chase_d4_1024k  c5K (attempt 2): lost samples (10828)
+[2026-12-23 22:27:55]   invalid: rate chase_d4_1024k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:28:25]   invalid: rate chase_d4_1024k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:28:33]   invalid: rate chase_d4_1024k  c10K (attempt 2): throttled (3)
+[2026-12-23 22:28:42]   invalid: rate chase_d4_1024k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:29:01]   invalid: rate chase_d4_262144k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:29:09]   invalid: rate chase_d4_262144k  c10K (attempt 2): throttled (4)
+[2026-12-23 22:29:18]   invalid: rate chase_d4_262144k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:29:26]   invalid: rate chase_d4_262144k  c5K (attempt 1): throttled (5)
+[2026-12-23 22:29:35]   invalid: rate chase_d4_262144k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:29:44]   invalid: rate chase_d4_262144k  c5K (attempt 3): lost samples (4382)
+[2026-12-23 22:30:29]   invalid: rate chase_d4_262144k  c7.5K (attempt 1): lost samples (3778)
+[2026-12-23 22:30:38]   invalid: rate chase_d4_262144k  c7.5K (attempt 2): lost samples (4877)
+[2026-12-23 22:30:47]   invalid: rate chase_d4_262144k  c7.5K (attempt 3): lost samples (4738)
+[2026-12-23 22:32:10]   invalid: rate branchy_d4_16384k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:32:18]   invalid: rate branchy_d4_16384k  c10K (attempt 2): throttled (4)
+[2026-12-23 22:32:27]   invalid: rate branchy_d4_16384k  c10K (attempt 3): lost samples (2123)
+[2026-12-23 22:32:51]   invalid: rate branchy_d4_16384k  c7.5K (attempt 1): lost samples (5396)
+[2026-12-23 22:32:59]   invalid: rate branchy_d4_16384k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 22:33:08]   invalid: rate branchy_d4_16384k  c7.5K (attempt 3): lost samples (10301)
+[2026-12-23 22:33:16]   invalid: rate branchy_d4_16384k  c5K (attempt 1): lost samples (3737)
+[2026-12-23 22:33:25]   invalid: rate branchy_d4_16384k  c5K (attempt 2): lost samples (6231)
+[2026-12-23 22:33:34]   invalid: rate branchy_d4_16384k  c5K (attempt 3): lost samples (4051)
+[2026-12-23 22:34:40]   invalid: rate chase_d4_16k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:34:49]   invalid: rate chase_d4_16k  c10K (attempt 2): throttled (3)
+[2026-12-23 22:34:58]   invalid: rate chase_d4_16k  c10K (attempt 3): throttled (4)
+[2026-12-23 22:35:15]   invalid: rate chase_d4_16k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:35:24]   invalid: rate chase_d4_16k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 22:35:32]   invalid: rate chase_d4_16k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:35:41]   invalid: rate chase_d4_16k  c5K (attempt 1): throttled (4)
+[2026-12-23 22:35:49]   invalid: rate chase_d4_16k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:35:58]   invalid: rate chase_d4_16k  c5K (attempt 3): lost samples (11042)
+[2026-12-23 22:36:36]   invalid: rate chase_d4_128k  c5K (attempt 1): lost samples (4776)
+[2026-12-23 22:36:45]   invalid: rate chase_d4_128k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:36:53]   invalid: rate chase_d4_128k  c5K (attempt 3): lost samples (3896)
+[2026-12-23 22:37:33]   invalid: rate chase_d4_128k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:37:42]   invalid: rate chase_d4_128k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 22:37:50]   invalid: rate chase_d4_128k  c7.5K (attempt 3): lost samples (3309)
+[2026-12-23 22:38:41]   invalid: rate chase_d4_128k  c10K (attempt 1): throttled (4)
+[2026-12-23 22:38:50]   invalid: rate chase_d4_128k  c10K (attempt 2): lost samples (10740)
+[2026-12-23 22:38:58]   invalid: rate chase_d4_128k  c10K (attempt 3): throttled (3)
+[2026-12-23 22:40:08]   invalid: rate alu_d4_1k  c7.5K (attempt 1): throttled (4)
+[2026-12-23 22:40:16]   invalid: rate alu_d4_1k  c7.5K (attempt 2): throttled (4)
+[2026-12-23 22:40:25]   invalid: rate alu_d4_1k  c7.5K (attempt 3): throttled (4)
+[2026-12-23 22:40:34]   invalid: rate alu_d4_1k  c10K (attempt 1): lost samples (1829)
+[2026-12-23 22:40:42]   invalid: rate alu_d4_1k  c10K (attempt 2): lost samples (11025)
+[2026-12-23 22:40:51]   invalid: rate alu_d4_1k  c10K (attempt 3): lost samples (10740)
+[2026-12-23 22:41:13]   invalid: rate alu_d4_1k  c5K (attempt 1): throttled (4)
+[2026-12-23 22:41:21]   invalid: rate alu_d4_1k  c5K (attempt 2): throttled (4)
+[2026-12-23 22:41:30]   invalid: rate alu_d4_1k  c5K (attempt 3): throttled (4)
+[2026-12-23 22:41:30] rate: block 3/3 done
+[2026-12-23 22:41:30] depth: 3 blocks, up to 17 min. What does unwinding cost per frame? Does the stack's memory layout matter?
+[2026-12-23 22:46:08] depth: block 1/3 done
+[2026-12-23 22:50:47] depth: block 2/3 done
+[2026-12-23 22:55:25] depth: block 3/3 done
+
+Next: python3 -m metaprof analyze machine2-pilot
+Report: /home/ccbd/Meta-Profiling/results/machine2-pilot/report.md
+2026-12-23 22:55:50 DONE. Send results/machine2-pilot/report.md and results/machine2-checks.txt (runbook step 5).
+2026-12-23 22:55:50 The main run (step 6) has NOT been started.
