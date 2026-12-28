@@ -102,7 +102,7 @@ class Services:
             if self.current:
                 # only one service runs at a time, so none shares the CPUs
                 self._compose("stop", self.current[0])
-            self._compose("up", "-d", "--no-build", "--wait", name, timeout=1800)
+            self._up(name)
             # Warm-up, discarded. The JVM keeps compiling for about a minute:
             # with less, whichever config ran first in a block looked slow.
             warm = self.cfg["services"].get("warmup_runs_s", {}).get(name)
@@ -110,6 +110,26 @@ class Services:
             time.sleep(1)
             self.current = (name, block)
         return Service(name, self.cfg)
+
+    def _up(self, name, tries=3):
+        """Start `name` and wait until it is healthy.
+
+        Machine 2 (main run, block 15 of `services` and block 2 of `scope`): a
+        container that had just been stopped exited again while `up --wait`
+        waited for it ("container metaprof-postgres exited (0)"), and the whole
+        experiment stopped. A start that fails this way is retried; no
+        measurement has begun, so nothing recorded depends on it.
+        """
+        for attempt in range(1, tries + 1):
+            try:
+                self._compose("up", "-d", "--no-build", "--wait", name, timeout=1800)
+                return
+            except RuntimeError as e:
+                if attempt == tries or "exited" not in str(e):
+                    raise
+                print(f"warning: {name} exited while starting (try {attempt} of {tries}), "
+                      f"starting it again: {str(e)[-120:]}", flush=True)
+                time.sleep(10)
 
     def down(self):
         self._compose("down", "-v")

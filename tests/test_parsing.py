@@ -188,3 +188,35 @@ class Config(unittest.TestCase):
             for names in ([c.name for c in e.all_configs()],
                           [(w.name, w.load) for w in e.workloads]):
                 self.assertEqual(len(names), len(set(names)), e.name)
+
+
+class ServiceStart(unittest.TestCase):
+    def services(self, outcomes):
+        from unittest import mock
+        from metaprof import services
+        s = object.__new__(services.Services)
+        calls = []
+
+        def compose(*args, timeout=300):
+            calls.append(args)
+            err = outcomes[len(calls) - 1]
+            if err:
+                raise RuntimeError(err)
+        s._compose = compose
+        return s, calls, mock.patch("metaprof.services.time.sleep")
+
+    def test_a_container_that_exits_while_starting_is_started_again(self):
+        s, calls, nosleep = self.services(["... container metaprof-postgres exited (0)", None])
+        with nosleep:
+            s._up("postgres")
+        self.assertEqual(len(calls), 2)
+
+    def test_other_failures_and_the_last_try_are_not_retried(self):
+        s, calls, nosleep = self.services(["no such service: x"])
+        with nosleep, self.assertRaises(RuntimeError):
+            s._up("x")
+        self.assertEqual(len(calls), 1)
+        s, calls, nosleep = self.services(["exited (2)"] * 3)
+        with nosleep, self.assertRaises(RuntimeError):
+            s._up("goapi")
+        self.assertEqual(len(calls), 3)
