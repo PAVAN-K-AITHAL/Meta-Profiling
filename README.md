@@ -1,6 +1,6 @@
 # Performance Analysis: Meta-Profiling
 
-This repository contains the architecture, target application, and scripts for our **Meta-Profiling (Instrumentation of Instrumentation)** research project. 
+This repository contains the architecture, target application and scripts for our **Meta-Profiling (Instrumentation of Instrumentation)** research project. 
 
 Our research focuses on quantifying the "observer effect" of Linux profiling tools (like `perf`, `eBPF`, and `/proc`) on a multi-tier microservice architecture.
 
