@@ -150,7 +150,9 @@ class Profiler:
             self.ack = os.open(self.dir / "ack", os.O_RDWR | os.O_NONBLOCK)
         # taskset execs the profiler, so this pid is the profiler's own
         self.proc = subprocess.Popen(["taskset", "-c", self.cpu, *self.argv()],
-                                     stdout=self.out, stderr=subprocess.STDOUT, env=self.env)
+                                    stdout=self.out, stderr=subprocess.STDOUT, env=self.env,
+                                    # nohup ... & leaves SIGINT ignored, and BCC would never stop
+                                    preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
         if self.cfg.tool == "perf":
             self._control("enable")
         elif not _wait(self._attached, 90):  # BCC compiles its program first
