@@ -38,7 +38,7 @@ Required kernel parameter: `isolcpus=6,7,14,15,22,23,30,31` (includes the hyper-
 
 ## Running the Pipeline
 
-See [docs/experiment_plan.md](docs/experiment_plan.md) for what each phase answers, and [docs/paper_results_explained.md](docs/paper_results_explained.md) for the results so far.
+See [docs/experiment_plan.md](docs/experiment_plan.md) for what each phase answers, and [docs/paper_results_explained.md](docs/paper_results_explained.md) for the results so far
 
 ```bash
 cd meta_profiling_deliverables
