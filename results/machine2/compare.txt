@@ -1,0 +1,11 @@
+                              main                machine2
+machine        broadwell-e5-2620v4               epyc-7301
+ghz                          2.095                     2.2
+covariate                 llc_refs                        
+k0                           4,671              -1.752e+04
+k1                           3,124               2.998e+04
+x0                           4,061                  -42.62
+x1                           1,930                   62.62
+m                            94.45                  0.9632
+h                            4,217                   1,000
+r0                          0.0001                       1

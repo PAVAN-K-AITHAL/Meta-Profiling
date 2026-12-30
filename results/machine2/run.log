@@ -2600,3 +2600,183 @@ container metaprof-goapi exited (2)
 [2026-12-28 17:34:09]   invalid: scope postgres sat perf_999_task (attempt 1): ProfilerError: perf did not acknowledge 'enable': Couldn't create thread/CPU maps: No such process
 [2026-12-28 17:34:24]   invalid: scope postgres sat perf_99_task (attempt 1): ProfilerError: perf did not acknowledge 'enable': Couldn't create thread/CPU maps: No such process
 [2026-12-28 17:47:49] scope: block 10/10 done
+[2026-12-30 02:23:26] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 02:25:07] replicate: block 1/5 done
+[2026-12-30 02:26:46] replicate: block 2/5 done
+[2026-12-30 02:28:24] replicate: block 3/5 done
+[2026-12-30 02:30:03] replicate: block 4/5 done
+[2026-12-30 02:31:42] replicate: block 5/5 done
+[2026-12-30 02:31:42] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 02:32:59] mitigations: block 1/5 done
+[2026-12-30 02:34:15] mitigations: block 2/5 done
+[2026-12-30 02:35:32] mitigations: block 3/5 done
+[2026-12-30 02:36:48] mitigations: block 4/5 done
+[2026-12-30 02:38:05] mitigations: block 5/5 done
+[2026-12-30 02:38:07] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 02:39:38] tick: block 1/5 done
+[2026-12-30 02:41:10] tick: block 2/5 done
+[2026-12-30 02:42:41] tick: block 3/5 done
+[2026-12-30 02:44:13] tick: block 4/5 done
+[2026-12-30 02:45:44] tick: block 5/5 done
+[2026-12-30 02:50:59] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 02:52:35] replicate: block 1/5 done
+[2026-12-30 02:54:10] replicate: block 2/5 done
+[2026-12-30 02:55:46] replicate: block 3/5 done
+[2026-12-30 02:57:21] replicate: block 4/5 done
+[2026-12-30 02:58:57] replicate: block 5/5 done
+[2026-12-30 02:58:57] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 03:00:09] mitigations: block 1/5 done
+[2026-12-30 03:01:21] mitigations: block 2/5 done
+[2026-12-30 03:02:34] mitigations: block 3/5 done
+[2026-12-30 03:03:46] mitigations: block 4/5 done
+[2026-12-30 03:04:58] mitigations: block 5/5 done
+[2026-12-30 03:10:12] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 03:11:44] tick: block 1/5 done
+[2026-12-30 03:13:16] tick: block 2/5 done
+[2026-12-30 03:14:48] tick: block 3/5 done
+[2026-12-30 03:16:19] tick: block 4/5 done
+[2026-12-30 03:17:51] tick: block 5/5 done
+[2026-12-30 03:23:05] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 03:24:45] replicate: block 1/5 done
+[2026-12-30 03:26:23] replicate: block 2/5 done
+[2026-12-30 03:28:02] replicate: block 3/5 done
+[2026-12-30 03:29:41] replicate: block 4/5 done
+[2026-12-30 03:31:19] replicate: block 5/5 done
+[2026-12-30 03:31:19] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 03:32:37] mitigations: block 1/5 done
+[2026-12-30 03:33:54] mitigations: block 2/5 done
+[2026-12-30 03:35:10] mitigations: block 3/5 done
+[2026-12-30 03:36:27] mitigations: block 4/5 done
+[2026-12-30 03:37:44] mitigations: block 5/5 done
+[2026-12-30 03:37:45] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 03:39:17] tick: block 1/5 done
+[2026-12-30 03:40:48] tick: block 2/5 done
+[2026-12-30 03:42:20] tick: block 3/5 done
+[2026-12-30 03:43:51] tick: block 4/5 done
+[2026-12-30 03:45:23] tick: block 5/5 done
+[2026-12-30 03:50:33] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 03:52:09] replicate: block 1/5 done
+[2026-12-30 03:53:44] replicate: block 2/5 done
+[2026-12-30 03:55:20] replicate: block 3/5 done
+[2026-12-30 03:56:55] replicate: block 4/5 done
+[2026-12-30 03:58:30] replicate: block 5/5 done
+[2026-12-30 03:58:31] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 03:59:43] mitigations: block 1/5 done
+[2026-12-30 04:00:55] mitigations: block 2/5 done
+[2026-12-30 04:02:07] mitigations: block 3/5 done
+[2026-12-30 04:03:20] mitigations: block 4/5 done
+[2026-12-30 04:04:32] mitigations: block 5/5 done
+[2026-12-30 04:09:44] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 04:11:17] tick: block 1/5 done
+[2026-12-30 04:12:48] tick: block 2/5 done
+[2026-12-30 04:14:20] tick: block 3/5 done
+[2026-12-30 04:15:51] tick: block 4/5 done
+[2026-12-30 04:17:23] tick: block 5/5 done
+[2026-12-30 04:22:35] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 04:24:14] replicate: block 1/5 done
+[2026-12-30 04:25:53] replicate: block 2/5 done
+[2026-12-30 04:27:32] replicate: block 3/5 done
+[2026-12-30 04:29:10] replicate: block 4/5 done
+[2026-12-30 04:30:49] replicate: block 5/5 done
+[2026-12-30 04:30:49] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 04:32:06] mitigations: block 1/5 done
+[2026-12-30 04:33:22] mitigations: block 2/5 done
+[2026-12-30 04:34:39] mitigations: block 3/5 done
+[2026-12-30 04:35:56] mitigations: block 4/5 done
+[2026-12-30 04:37:12] mitigations: block 5/5 done
+[2026-12-30 04:37:14] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 04:38:47] tick: block 1/5 done
+[2026-12-30 04:40:18] tick: block 2/5 done
+[2026-12-30 04:41:49] tick: block 3/5 done
+[2026-12-30 04:43:21] tick: block 4/5 done
+[2026-12-30 04:44:52] tick: block 5/5 done
+[2026-12-30 04:50:03] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 04:51:39] replicate: block 1/5 done
+[2026-12-30 04:53:14] replicate: block 2/5 done
+[2026-12-30 04:54:50] replicate: block 3/5 done
+[2026-12-30 04:56:25] replicate: block 4/5 done
+[2026-12-30 04:58:01] replicate: block 5/5 done
+[2026-12-30 04:58:01] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 04:59:13] mitigations: block 1/5 done
+[2026-12-30 05:00:25] mitigations: block 2/5 done
+[2026-12-30 05:01:38] mitigations: block 3/5 done
+[2026-12-30 05:02:50] mitigations: block 4/5 done
+[2026-12-30 05:04:02] mitigations: block 5/5 done
+[2026-12-30 05:09:14] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 05:10:46] tick: block 1/5 done
+[2026-12-30 05:12:17] tick: block 2/5 done
+[2026-12-30 05:13:49] tick: block 3/5 done
+[2026-12-30 05:15:21] tick: block 4/5 done
+[2026-12-30 05:16:52] tick: block 5/5 done
+[2026-12-30 05:22:07] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 05:23:47] replicate: block 1/5 done
+[2026-12-30 05:25:25] replicate: block 2/5 done
+[2026-12-30 05:27:04] replicate: block 3/5 done
+[2026-12-30 05:28:43] replicate: block 4/5 done
+[2026-12-30 05:30:22] replicate: block 5/5 done
+[2026-12-30 05:30:22] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 05:31:38] mitigations: block 1/5 done
+[2026-12-30 05:32:55] mitigations: block 2/5 done
+[2026-12-30 05:34:11] mitigations: block 3/5 done
+[2026-12-30 05:35:28] mitigations: block 4/5 done
+[2026-12-30 05:36:44] mitigations: block 5/5 done
+[2026-12-30 05:36:46] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 05:38:18] tick: block 1/5 done
+[2026-12-30 05:39:49] tick: block 2/5 done
+[2026-12-30 05:41:20] tick: block 3/5 done
+[2026-12-30 05:42:52] tick: block 4/5 done
+[2026-12-30 05:44:23] tick: block 5/5 done
+[2026-12-30 05:49:36] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 05:51:12] replicate: block 1/5 done
+[2026-12-30 05:52:48] replicate: block 2/5 done
+[2026-12-30 05:54:23] replicate: block 3/5 done
+[2026-12-30 05:55:59] replicate: block 4/5 done
+[2026-12-30 05:57:34] replicate: block 5/5 done
+[2026-12-30 05:57:34] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 05:58:46] mitigations: block 1/5 done
+[2026-12-30 05:59:59] mitigations: block 2/5 done
+[2026-12-30 06:01:11] mitigations: block 3/5 done
+[2026-12-30 06:02:23] mitigations: block 4/5 done
+[2026-12-30 06:03:36] mitigations: block 5/5 done
+[2026-12-30 06:08:51] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 06:10:23] tick: block 1/5 done
+[2026-12-30 06:11:54] tick: block 2/5 done
+[2026-12-30 06:13:26] tick: block 3/5 done
+[2026-12-30 06:14:57] tick: block 4/5 done
+[2026-12-30 06:16:29] tick: block 5/5 done
+[2026-12-30 06:21:43] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 06:23:22] replicate: block 1/5 done
+[2026-12-30 06:25:02] replicate: block 2/5 done
+[2026-12-30 06:26:41] replicate: block 3/5 done
+[2026-12-30 06:28:19] replicate: block 4/5 done
+[2026-12-30 06:29:58] replicate: block 5/5 done
+[2026-12-30 06:29:58] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 06:31:15] mitigations: block 1/5 done
+[2026-12-30 06:32:31] mitigations: block 2/5 done
+[2026-12-30 06:33:48] mitigations: block 3/5 done
+[2026-12-30 06:35:04] mitigations: block 4/5 done
+[2026-12-30 06:36:21] mitigations: block 5/5 done
+[2026-12-30 06:36:23] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 06:37:54] tick: block 1/5 done
+[2026-12-30 06:39:25] tick: block 2/5 done
+[2026-12-30 06:40:57] tick: block 3/5 done
+[2026-12-30 06:42:28] tick: block 4/5 done
+[2026-12-30 06:44:00] tick: block 5/5 done
+[2026-12-30 06:49:11] replicate: 5 blocks, up to 9 min. Do results hold across reboots, and without GHES or security mitigations?
+[2026-12-30 06:50:47] replicate: block 1/5 done
+[2026-12-30 06:52:22] replicate: block 2/5 done
+[2026-12-30 06:53:58] replicate: block 3/5 done
+[2026-12-30 06:55:33] replicate: block 4/5 done
+[2026-12-30 06:57:08] replicate: block 5/5 done
+[2026-12-30 06:57:09] mitigations: 5 blocks, up to 7 min. Which part of the cost per sample do GHES and security mitigations add?
+[2026-12-30 06:58:21] mitigations: block 1/5 done
+[2026-12-30 06:59:33] mitigations: block 2/5 done
+[2026-12-30 07:00:45] mitigations: block 3/5 done
+[2026-12-30 07:01:58] mitigations: block 4/5 done
+[2026-12-30 07:03:10] mitigations: block 5/5 done
+[2026-12-30 07:08:25] tick: 5 blocks, up to 8 min. Is the fixed cost of -F the work perf does at every scheduler tick?
+[2026-12-30 07:09:57] tick: block 1/5 done
+[2026-12-30 07:11:28] tick: block 2/5 done
+[2026-12-30 07:13:00] tick: block 3/5 done
+[2026-12-30 07:14:31] tick: block 4/5 done
+[2026-12-30 07:16:03] tick: block 5/5 done

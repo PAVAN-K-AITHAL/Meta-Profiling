@@ -1,0 +1,24 @@
+  warn   uncore frequency cannot be pinned; the `uncore` experiment is skipped
+[2026-12-29 15:48:00] mechanism: 20 blocks, up to 36 min. Do timer-based and eBPF profilers have the blind spot too?
+[2026-12-29 15:49:52] mechanism: block 1/20 done
+[2026-12-29 15:51:38] mechanism: block 2/20 done
+[2026-12-29 15:53:24] mechanism: block 3/20 done
+[2026-12-29 15:55:15] mechanism: block 4/20 done
+[2026-12-29 15:57:01] mechanism: block 5/20 done
+[2026-12-29 15:58:47] mechanism: block 6/20 done
+[2026-12-29 16:00:38] mechanism: block 7/20 done
+[2026-12-29 16:02:24] mechanism: block 8/20 done
+[2026-12-29 16:04:10] mechanism: block 9/20 done
+[2026-12-29 16:06:01] mechanism: block 10/20 done
+[2026-12-29 16:07:47] mechanism: block 11/20 done
+[2026-12-29 16:09:32] mechanism: block 12/20 done
+[2026-12-29 16:11:24] mechanism: block 13/20 done
+[2026-12-29 16:13:10] mechanism: block 14/20 done
+[2026-12-29 16:14:56] mechanism: block 15/20 done
+[2026-12-29 16:16:47] mechanism: block 16/20 done
+[2026-12-29 16:18:33] mechanism: block 17/20 done
+[2026-12-29 16:20:19] mechanism: block 18/20 done
+[2026-12-29 16:22:11] mechanism: block 19/20 done
+[2026-12-29 16:23:57] mechanism: block 20/20 done
+
+Next: python3 -m metaprof analyze machine2-bcc
