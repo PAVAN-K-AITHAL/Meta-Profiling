@@ -201,10 +201,7 @@ for label, margin, pick, unit in GROUPS:
     g = [c for c in checks if pick(c)]
     ok = [c for c in g if c["Verdict"] == "Confirmed"]
     rows.append(f"{label} & {margin} & {estimates(g, margin, unit, label)} & {len(ok)} of {len(g)}")
-write("confirm", r"Confirmatory checks. Each is an equivalence test with a margin fixed before the data, at "
-      r"$\alpha = 0.05$ after Holm's correction within each family: 29 checks for the main experiments and 4 for the follow-up experiments.", "llll",
-      [r"Claim & Margin & Estimates & Confirmed"], [r.replace(r"\\%", r"\%") for r in rows], size=r"\footnotesize",
-      notes="Estimates: smallest to largest over the checks of the claim. For the model, the error of the prediction relative to the measurement, as in Table~\\ref{tab:heldout}; the tests themselves used the ratio of measured to predicted cost.")
+checks_intel = [r.replace(r"\\%", r"\%").split(" & ")[2:] for r in rows]  # written with those of the AMD server below
 n1 = [c for c in checks if not c.get("new")]
 derived("v1 checks confirmed", f"{sum(c['Verdict'] == 'Confirmed' for c in n1)} of {len(n1)}", "Confirmatory checks, main-reanalysis")
 derived("service checks confirmed", f"{sum(c['Verdict'] == 'Confirmed' for c in n1 if 'throughput' in c['Check'])} of 10", "same")
@@ -534,10 +531,26 @@ for label, margin, pick, unit in GROUPS:
     g = [c for c in checks2 if (c["Check"].startswith("Model predicts the CPU") if fp2 else pick(c))]
     n_ok = sum(c["Verdict"] == "Confirmed" for c in g)
     rows.append(f"{label} & {margin} & {estimates(g, margin, unit, label)} & {n_ok} of {len(g)}")
-write("confirm_amd", r"The same checks on the AMD server, with the same margins, in one family of 33 ($\alpha = 0.05$, Holm's "
-      "correction).", "llll", [r"Claim & Margin & Estimates & Confirmed"], rows, size=r"\footnotesize",
-      notes="The first check was declared not applicable to this processor before the data were collected, since hardly any time is "
-            "uncounted; it was kept in the family. The BCC check comes from the repeated runs (Section~\\ref{sec:q6}).")
+SHORT = ["Handler time follows uncounted time", "Clock and counters agree (points)", "The external ruler costs nothing (points)",
+         "The model predicts the cost per sample", "Timer-driven profilers hide no cost", r"A service loses less than 1\% at 99 Hz",
+         "The model predicts deep-stack programs"]
+MARGIN = [r"$1 \pm 0.10$", "0.5", "0.5", r"10\%", r"5\%", r"1\%", r"10\%"]
+
+
+def bare(cell):
+    return cell.replace(r"\%", "").replace(" points", "")
+
+
+rows = [f"{name} & {margin} & {bare(a[0])} & {a[1]} & {bare(b[2])} & {b[3]}"
+        for name, margin, a, b in zip(SHORT, MARGIN, checks_intel, [r.split(" & ") for r in rows])]
+write("confirm", r"Confirmatory checks on both servers: equivalence tests with margins fixed before the data, at $\alpha = 0.05$ after Holm's "
+      "correction within each family (Intel: 29 checks of the main experiments and 4 of the follow-up experiments; AMD: all 33). "
+      "Est.: smallest to largest estimate, in the unit of the margin; conf.: checks confirmed.", "lllrlr",
+      [r" & & \multicolumn{2}{c}{Intel server} & \multicolumn{2}{c}{AMD server} \\", r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}",
+       "Claim & Margin & Est. & Conf. & Est. & Conf."], rows, size=r"\footnotesize",
+      notes="For the model, the error of the prediction relative to the measurement; the tests themselves used the ratio of measured to "
+            "predicted cost. The check of the handler time was declared not applicable to the AMD server before its main run, since hardly any "
+            "time is uncounted there; it was kept in the family.")
 n_ok = sum(c["Verdict"] == "Confirmed" for c in checks2)
 derived("AMD checks confirmed", f"{n_ok} of {len(checks2)}", "Confirmatory checks of machine2 and the BCC check of machine2-bcc")
 

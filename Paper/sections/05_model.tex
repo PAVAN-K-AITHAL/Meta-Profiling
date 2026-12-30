@@ -33,12 +33,12 @@ The folk model takes the cost per sample to be constant. Two effects make it var
 \label{eq:g}
 g = \frac{c(r+r_0)}{c(r+r_0)+h},
 \end{equation}
-which runs from 0, when the handler is still in the caches, to 1, when it has been evicted; $h$ is the number of events at which half of the effect is reached. The form of Eq.~\eqref{eq:g} is an assumption, the simplest with the right limits. For the second effect, unwinding adds a constant number of uncounted cycles $m$ for each of the $d$ stack frames. Together,
+which runs from 0, when the handler is still in the caches, to 1, when it has been evicted; $h$ is the number of events at which half of the effect is reached. This form is an assumption, the simplest with the right limits. For the second effect, unwinding adds a constant number of uncounted cycles $m$ for each of the $d$ stack frames. Together,
 \begin{equation}
 \label{eq:model}
 k = k_0 + k_1 g, \qquad x = x_0 + x_1 g + m d .
 \end{equation}
-The model has seven parameters: $k_0$, $k_1$, $x_0$, $x_1$, $m$, $h$ and $r_0$. It is used for a program by measuring $r$ without a profiler and taking $c$ and $d$ from the profiler's configuration and output. In frequency mode we set $c = f/F$. Equation~\eqref{eq:model} was designed on the Intel server, where frames cost uncounted cycles; Section~\ref{sec:q6} tests it on the AMD server and gives the version for processors that count them.
+The model has seven parameters: $k_0$, $k_1$, $x_0$, $x_1$, $m$, $h$ and $r_0$. It is used for a program by measuring $r$ without a profiler and taking $c$ and $d$ from the profiler's configuration and output. In frequency mode we set $c = f/F$. Equation~\eqref{eq:model} was designed on the Intel server; Section~\ref{sec:q6} tests it on the AMD server.
 
 \subsection{Fitting, selection and rivals}
 \label{sec:fitting}
@@ -53,9 +53,9 @@ The model has to beat three rivals, which are fitted to the same cells and evalu
 \item \emph{Linear in the rate}, the folk model: $s = (b_0 + b_1 d)/c$.
 \item \emph{Power law}: $s = \exp(b_0)\, c^{-b_1} (1+d)^{b_2}$.
 \end{itemize}
-Here $b_0$, $b_1$ and $b_2$ are coefficients that are fitted separately for each rival.
+The coefficients $b_0$, $b_1$ and $b_2$ are fitted separately for each rival.
 
 \subsection{From lost CPU time to latency}
 \label{sec:latencymodel}
 
-For a service with $n$ servers, losing the share $s$ of each CPU stretches service times by $1/(1-s)$ and raises the utilization from $\rho$ to $\rho/(1-s)$. We compare measured mean latencies with the mean response time of an M/M/c queue with $n$ servers before and after this change. We keep the usual name of the queue, although $c$ denotes the sampling period elsewhere in this paper. As an exploratory refinement we also use a two-moment approximation for general service times of the kind studied by Whitt \cite{whitt1993}, the Allen--Cunneen approximation, in which the waiting time is scaled by $(1+C^2)/2$, where $C^2$ is the squared coefficient of variation of the service time. We estimate $C^2$ from latencies at the lowest load.
+For a service with $n$ servers, losing the share $s$ of each CPU stretches service times by $1/(1-s)$ and raises the utilization from $\rho$ to $\rho/(1-s)$. We compare measured mean latencies with the mean response time of an M/M/c queue with $n$ servers before and after this change. As an exploratory refinement we also use the Allen--Cunneen approximation for general service times \cite{whitt1993} (M/G/c), which scales the waiting time by $(1+C^2)/2$, where $C^2$ is the squared coefficient of variation of the service time, estimated from latencies at the lowest load.

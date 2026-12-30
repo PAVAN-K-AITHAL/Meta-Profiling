@@ -4,7 +4,9 @@
 
 Table~\ref{tab:changes_before} lists what was changed in the draft analysis after the pilot and the check, before the confirmatory checks were fixed. Table~\ref{tab:changes_after} lists what was changed or added after the main run on the Intel server.
 
-On the AMD server two things were changed after the main run. The runs with BCC were repeated, because all of them had failed: the experiment had been started in the background in a way that left the interrupt signal ignored, so BCC never stopped. The repaired version differs only in resetting this signal, and the check of BCC uses the repeated runs. The failed attempts remain in the published data. The model with a counted cost per frame, Eq.~\eqref{eq:extended} of the paper, was added after its planned version had failed; it changes no verdict.
+On the AMD server two things were changed after the main run. The runs with BCC were repeated, because all of them had failed: the experiment had been started in the background in a way that left the interrupt signal ignored, so BCC never stopped. The repaired version differs only in resetting this signal, and the check of BCC uses the repeated runs. The other rejected attempts there are six failed starts of a service and three windows at 20K. The model with a counted cost per frame, Eq.~\eqref{eq:extended}, was added after its planned version had failed; it changes no verdict.
+
+On the Intel server, the service experiment of the main run was interrupted by a network failure and resumed on the same boot; unprofiled throughput before and after differed by at most 0.4\%.
 
 \input{changes_before}
 \input{changes_after}
@@ -18,7 +20,7 @@ Table~\ref{tab:hypotheses} compares the hypotheses stated in advance for the exp
 
 \input{hypotheses}
 
-For the calibration mentioned in Section~\ref{sec:q4} of the paper, let $L$ be the throughput loss measured at the rate $F$ and $L_{\mathrm{p}}$ the predicted loss, including the fixed cost of frequency mode. The additional cycles per sample that close the gap are, following Eq.~\eqref{eq:freq} of the paper,
+For the calibration mentioned in Section~\ref{sec:q4}, let $L$ be the throughput loss measured at the rate $F$ and $L_{\mathrm{p}}$ the predicted loss, including the fixed cost of frequency mode. The additional cycles per sample that close the gap are, following Eq.~\eqref{eq:freq},
 \setcounter{equation}{0}\renewcommand{\theequation}{\Alph{section}.\arabic{equation}}
 \begin{equation}
 \label{eq:delta}
@@ -27,3 +29,13 @@ For the calibration mentioned in Section~\ref{sec:q4} of the paper, let $L$ be t
 If the model missed a constant number of cycles per sample, $\Delta$ would be the same at each rate. We determined $\Delta$ at one rate, predicted the loss at the other two, and called a prediction accurate if it met the rule stated in the note to Table~\ref{tab:calibration}. The data are the runs with per-CPU profiling on the second boot. The analysis was suggested and designed after these data had been seen. With $\Delta$ from 999~Hz, 5 of 10 predictions are accurate; from 99~Hz, 2 of 10; and from 4,999~Hz, 4 of 10. One $\Delta$ for all services, estimated on the other four, gives 6 of 15. Two constants for each service, a fixed loss and a cost per sample, give 10 of 15. For PostgreSQL the additional fixed loss is 0.78 points [0.51, 1.05]. With two constants and three rates, however, this version has little left to predict, and we do not regard it as validated.
 
 \input{calibration}
+
+\FloatBarrier
+\section{List of experiments and unwinding methods}
+\label{app:experiments}
+\setcounter{table}{0}
+
+Table~\ref{tab:experiments} lists the experiments on the Intel server. One of them, \textit{uncore}, is not discussed above: with the clock of the L3 cache and the memory controller fixed and free, the cost falls steadily over all seven periods, so an earlier observation that a shorter period can cost less did not recur. Table~\ref{tab:unwinding} compares the ways to record the stack.
+
+\input{experiments}
+\input{unwinding}

@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.28)  30 DEC 2026 11:17
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.28)  30 DEC 2026 13:25
 entering extended mode
 **main
 (./main.tex
@@ -297,8 +297,8 @@ Package xcolor Info: Model `HSB' substituted by `hsb' on input line 1371.
 Package xcolor Info: Model `Gray' substituted by `gray' on input line 1372.
 Package xcolor Info: Model `wave' substituted by `hsb' on input line 1373.
 )
-(/usr/share/texlive/texmf-dist/tex/latex/hyperref/xr-hyper.sty
-Package: xr-hyper 2024-01-20 v7.01h eXternal References (DPC)
+(/usr/share/texlive/texmf-dist/tex/latex/placeins/placeins.sty
+Package: placeins 2005/04/18  v 2.2
 )
 (/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
 Package: hyperref 2024-01-20 v7.01h Hypertext links for LaTeX
@@ -431,8 +431,7 @@ Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
 )
 \Hy@SectionHShift=\skip58
 )
-Package xr Info: IMPORTING LABELS FROM appendix.aux on input line 15.
-LaTeX Font Info:    Trying to load font information for T1+lmr on input line 27
+LaTeX Font Info:    Trying to load font information for T1+lmr on input line 30
 .
 
 (/usr/share/texmf/tex/latex/lm/t1lmr.fd
@@ -440,24 +439,24 @@ File: t1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 ) (./main.aux)
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 27.
-LaTeX Font Info:    ... okay on input line 27.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 30.
+LaTeX Font Info:    ... okay on input line 30.
 
 (/usr/share/texlive/texmf-dist/tex/context/base/mkii/supp-pdf.mkii
 [Loading MPS to PDF converter (version 2006.09.02).]
@@ -481,19 +480,19 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-LaTeX Info: Redefining \microtypecontext on input line 27.
-Package microtype Info: Applying patch `item' on input line 27.
-Package microtype Info: Applying patch `toc' on input line 27.
-Package microtype Info: Applying patch `eqnum' on input line 27.
-Package microtype Info: Applying patch `footnote' on input line 27.
-Package microtype Info: Applying patch `verbatim' on input line 27.
+LaTeX Info: Redefining \microtypecontext on input line 30.
+Package microtype Info: Applying patch `item' on input line 30.
+Package microtype Info: Applying patch `toc' on input line 30.
+Package microtype Info: Applying patch `eqnum' on input line 30.
+Package microtype Info: Applying patch `footnote' on input line 30.
+Package microtype Info: Applying patch `verbatim' on input line 30.
 Package microtype Info: Generating PDF output.
 Package microtype Info: Character protrusion enabled (level 2).
 Package microtype Info: Using default protrusion set `alltext'.
 Package microtype Info: Automatic font expansion enabled (level 2),
 (microtype)             stretch: 20, shrink: 20, step: 1, non-selected.
 Package microtype Info: Using default expansion set `alltext-nott'.
-LaTeX Info: Redefining \showhyphens on input line 27.
+LaTeX Info: Redefining \showhyphens on input line 30.
 Package microtype Info: No adjustment of tracking.
 Package microtype Info: No adjustment of interword spacing.
 Package microtype Info: No adjustment of character kerning.
@@ -536,44 +535,44 @@ File: mt-cmr.cfg 2013/05/19 v2.2 microtype config. file: Computer Modern Roman
 * \@reversemarginfalse
 * (1in=72.27pt=25.4mm, 1cm=28.453pt)
 
-Package hyperref Info: Link coloring OFF on input line 27.
+Package hyperref Info: Link coloring OFF on input line 30.
 (./main.out) (./main.out)
 \@outlinefile=\write4
 \openout4 = `main.out'.
 
  (./sections/00_abstract.tex)
 LaTeX Font Info:    Trying to load font information for OT1+lmr on input line 5
-2.
+5.
 
 (/usr/share/texmf/tex/latex/lm/ot1lmr.fd
 File: ot1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OML+lmm on input line 5
-2.
+5.
 
 (/usr/share/texmf/tex/latex/lm/omllmm.fd
 File: omllmm.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OMS+lmsy on input line 
-52.
+55.
 
 (/usr/share/texmf/tex/latex/lm/omslmsy.fd
 File: omslmsy.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OMX+lmex on input line 
-52.
+55.
 
 (/usr/share/texmf/tex/latex/lm/omxlmex.fd
 File: omxlmex.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10> on input line 52.
+(Font)              <10> on input line 55.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <7> on input line 52.
+(Font)              <7> on input line 55.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <5> on input line 52.
+(Font)              <5> on input line 55.
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 5
-2.
+5.
 
 (/usr/share/texmf/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
@@ -583,11 +582,11 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <12> on input line 52.
+(Font)              <12> on input line 55.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <8> on input line 52.
+(Font)              <8> on input line 55.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 52.
+(Font)              <6> on input line 55.
  (./sections/01_introduction.tex
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
@@ -617,130 +616,123 @@ LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 2
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 ) [2{/usr/share/texmf/fonts/enc/dvips/lm/lm-ts1.enc}]) (./sections/02_backgroun
 d.tex
-<figures/timeline.pdf, id=168, 463.18848pt x 204.54617pt>
+<figures/timeline.pdf, id=173, 463.18848pt x 204.54617pt>
 File: figures/timeline.pdf Graphic file (type pdf)
 <use figures/timeline.pdf>
 Package pdftex.def Info: figures/timeline.pdf  used on input line 10.
 (pdftex.def)             Requested size: 469.75502pt x 207.45767pt.
- [3]) (./sections/03_related.tex
-[4 <./figures/timeline.pdf>]) (./sections/04_methodology.tex [5]
-<figures/testbed.pdf, id=276, 422.7554pt x 120.46606pt>
+) (./sections/03_related.tex
+[3] [4 <./figures/timeline.pdf>]) (./sections/04_methodology.tex
+<figures/testbed.pdf, id=257, 422.7554pt x 120.46606pt>
 File: figures/testbed.pdf Graphic file (type pdf)
 <use figures/testbed.pdf>
 Package pdftex.def Info: figures/testbed.pdf  used on input line 13.
 (pdftex.def)             Requested size: 446.26582pt x 127.16585pt.
- [6{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share/texmf/fonts/e
-nc/dvips/lm/lm-rm.enc} <./figures/testbed.pdf>] [7]) (./sections/05_model.tex [
-8] [9])
-(./sections/06_setup.tex (./tables/setup.tex) [10] (./tables/services_setup.tex
+ [5] [6{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share/texmf/fon
+ts/enc/dvips/lm/lm-rm.enc} <./figures/testbed.pdf>]) (./sections/05_model.tex [
+7] [8])
+(./sections/06_setup.tex (./tables/setup.tex) [9] (./tables/services_setup.tex
 LaTeX Font Info:    External font `lmex10' loaded for size
 (Font)              <10.95> on input line 7.
-) [11] (./tables/experiments.tex)) (./sections/07_results.tex
-(./tables/confirm.tex) [12] [13]
-<figures/handler.pdf, id=395, 245.718pt x 180.675pt>
+) [10]) (./sections/07_results.tex (./tables/confirm.tex) [11]
+<figures/handler.pdf, id=387, 245.718pt x 180.675pt>
 File: figures/handler.pdf Graphic file (type pdf)
 <use figures/handler.pdf>
-Package pdftex.def Info: figures/handler.pdf  used on input line 22.
+Package pdftex.def Info: figures/handler.pdf  used on input line 20.
 (pdftex.def)             Requested size: 258.36668pt x 189.99829pt.
- [14 <./figures/handler.pdf>]
-<figures/rate.pdf, id=418, 245.718pt x 180.675pt>
+ [12 <./figures/handler.pdf>]
+<figures/rate.pdf, id=410, 245.718pt x 180.675pt>
 File: figures/rate.pdf Graphic file (type pdf)
 <use figures/rate.pdf>
-Package pdftex.def Info: figures/rate.pdf  used on input line 40.
+Package pdftex.def Info: figures/rate.pdf  used on input line 38.
 (pdftex.def)             Requested size: 230.18253pt x 169.26108pt.
-<figures/selfsample.pdf, id=419, 245.718pt x 180.675pt>
+<figures/selfsample.pdf, id=411, 245.718pt x 180.675pt>
 File: figures/selfsample.pdf Graphic file (type pdf)
 <use figures/selfsample.pdf>
-Package pdftex.def Info: figures/selfsample.pdf  used on input line 41.
+Package pdftex.def Info: figures/selfsample.pdf  used on input line 39.
 (pdftex.def)             Requested size: 230.18253pt x 169.26108pt.
-<figures/depth.pdf, id=424, 245.718pt x 180.675pt>
+<figures/depth.pdf, id=416, 245.718pt x 180.675pt>
 File: figures/depth.pdf Graphic file (type pdf)
 <use figures/depth.pdf>
-Package pdftex.def Info: figures/depth.pdf  used on input line 50.
+Package pdftex.def Info: figures/depth.pdf  used on input line 48.
 (pdftex.def)             Requested size: 230.18253pt x 169.26108pt.
-<figures/breakdown.pdf, id=425, 245.718pt x 180.675pt>
+<figures/breakdown.pdf, id=417, 245.718pt x 180.675pt>
 File: figures/breakdown.pdf Graphic file (type pdf)
 <use figures/breakdown.pdf>
-Package pdftex.def Info: figures/breakdown.pdf  used on input line 51.
+Package pdftex.def Info: figures/breakdown.pdf  used on input line 49.
 (pdftex.def)             Requested size: 230.18253pt x 169.26108pt.
-
-(./tables/unwinding.tex) [15 <./figures/rate.pdf> <./figures/selfsample.pdf>]
-[16 <./figures/depth.pdf> <./figures/breakdown.pdf>] (./tables/profilers.tex)
-<figures/freqmode.pdf, id=496, 245.718pt x 180.675pt>
+ (./tables/profilers.tex) [13 <./figures/rate.pdf> <./figures/selfsample.pdf>]
+<figures/freqmode.pdf, id=463, 245.718pt x 180.675pt>
 File: figures/freqmode.pdf Graphic file (type pdf)
 <use figures/freqmode.pdf>
-Package pdftex.def Info: figures/freqmode.pdf  used on input line 74.
+Package pdftex.def Info: figures/freqmode.pdf  used on input line 68.
 (pdftex.def)             Requested size: 230.18253pt x 169.26108pt.
-<figures/tick.pdf, id=497, 245.718pt x 180.675pt>
+<figures/tick.pdf, id=464, 245.718pt x 180.675pt>
 File: figures/tick.pdf Graphic file (type pdf)
 <use figures/tick.pdf>
-Package pdftex.def Info: figures/tick.pdf  used on input line 75.
+Package pdftex.def Info: figures/tick.pdf  used on input line 69.
 (pdftex.def)             Requested size: 230.18253pt x 169.26108pt.
-
-[17] (./tables/params.tex) (./tables/models.tex) [18 <./figures/freqmode.pdf> <
-./figures/tick.pdf>] (./tables/heldout.tex)
-<figures/heldout_fp.pdf, id=546, 245.718pt x 180.675pt>
-File: figures/heldout_fp.pdf Graphic file (type pdf)
-<use figures/heldout_fp.pdf>
-Package pdftex.def Info: figures/heldout_fp.pdf  used on input line 103.
-(pdftex.def)             Requested size: 258.36668pt x 189.99829pt.
- [19] [20 <./figures/heldout_fp.pdf>] (./tables/services.tex)
-<figures/service_split.pdf, id=582, 245.718pt x 180.675pt>
+ [14 <./figures/depth.pdf> <./figures/breakdown.pdf>]
+(./tables/params.tex) (./tables/models.tex) [15 <./figures/freqmode.pdf> <./fig
+ures/tick.pdf>] (./tables/heldout.tex) [16] (./tables/services.tex) [17]
+<figures/service_split.pdf, id=553, 245.718pt x 180.675pt>
 File: figures/service_split.pdf Graphic file (type pdf)
 <use figures/service_split.pdf>
-Package pdftex.def Info: figures/service_split.pdf  used on input line 125.
+Package pdftex.def Info: figures/service_split.pdf  used on input line 106.
 (pdftex.def)             Requested size: 230.18253pt x 169.26108pt.
-<figures/scope.pdf, id=583, 245.718pt x 180.675pt>
+<figures/scope.pdf, id=554, 245.718pt x 180.675pt>
 File: figures/scope.pdf Graphic file (type pdf)
 <use figures/scope.pdf>
-Package pdftex.def Info: figures/scope.pdf  used on input line 126.
+Package pdftex.def Info: figures/scope.pdf  used on input line 107.
 (pdftex.def)             Requested size: 230.18253pt x 169.26108pt.
- [21]
-<figures/latency.pdf, id=595, 476.98201pt x 198.7425pt>
+<figures/latency.pdf, id=558, 476.98201pt x 198.7425pt>
 File: figures/latency.pdf Graphic file (type pdf)
 <use figures/latency.pdf>
-Package pdftex.def Info: figures/latency.pdf  used on input line 137.
+Package pdftex.def Info: figures/latency.pdf  used on input line 118.
 (pdftex.def)             Requested size: 399.29463pt x 166.37546pt.
- [22 <./figures/service_split.pdf> <./figures/scope.pdf>] (./tables/platform.te
-x)
-<figures/mitigations.pdf, id=636, 245.718pt x 180.675pt>
-File: figures/mitigations.pdf Graphic file (type pdf)
-<use figures/mitigations.pdf>
-Package pdftex.def Info: figures/mitigations.pdf  used on input line 155.
-(pdftex.def)             Requested size: 258.36668pt x 189.99829pt.
- [23 <./figures/latency.pdf>] [24 <./figures/mitigations.pdf>] (./tables/confir
-m_amd.tex)
-<figures/machines_depth.pdf, id=683, 245.718pt x 195.129pt>
+
+[18 <./figures/service_split.pdf> <./figures/scope.pdf>] (./tables/platform.tex
+) [19 <./figures/latency.pdf>]
+<figures/machines_depth.pdf, id=620, 245.718pt x 195.129pt>
 File: figures/machines_depth.pdf Graphic file (type pdf)
 <use figures/machines_depth.pdf>
-Package pdftex.def Info: figures/machines_depth.pdf  used on input line 175.
+Package pdftex.def Info: figures/machines_depth.pdf  used on input line 147.
 (pdftex.def)             Requested size: 230.18253pt x 182.80196pt.
-<figures/machines_freqmode.pdf, id=684, 245.718pt x 195.129pt>
+<figures/machines_freqmode.pdf, id=621, 245.718pt x 195.129pt>
 File: figures/machines_freqmode.pdf Graphic file (type pdf)
 <use figures/machines_freqmode.pdf>
-Package pdftex.def Info: figures/machines_freqmode.pdf  used on input line 176.
+Package pdftex.def Info: figures/machines_freqmode.pdf  used on input line 148.
 
 (pdftex.def)             Requested size: 230.18253pt x 182.80196pt.
- (./tables/machines.tex) [25]
-[26 <./figures/machines_depth.pdf> <./figures/machines_freqmode.pdf>])
-(./sections/08_discussion.tex [27] [28]) (./sections/09_limitations.tex
-[29]) (./sections/10_conclusion.tex) (./sections/11_backmatter.tex [30])
-(./main.bbl [31] [32] [33]) [34] (./main.aux)
+ (./tables/machines.tex) [20 <./figures/machines_depth.pdf> <./figures/machines
+_freqmode.pdf>] [21])
+(./sections/08_discussion.tex [22]) (./sections/09_limitations.tex [23])
+(./sections/10_conclusion.tex) (./sections/11_backmatter.tex) (./main.bbl
+[24] [25] [26]) [27] (./sections/12_appendix.tex (./tables/changes_before.tex
+Underfull \hbox (badness 7344) in paragraph at lines 11--11
+[]\T1/lmr/m/n/10 (+20) Handler time equals un-
+ []
+
+) (./tables/changes_after.tex) [28
+
+] (./tables/hypotheses.tex) [29]
+(./tables/calibration.tex) (./tables/experiments.tex) (./tables/unwinding.tex))
+[30] [31] (./main.aux)
  ***********
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 922823EB52A463699B68BDEFB3BC02DE;5414.
+(rerunfilecheck)             Checksum: B9E337E52B0420A1789F3DF5AB595E80;6092.
  ) 
 Here is how much of TeX's memory you used:
- 14287 strings out of 476003
- 225541 string characters out of 5790135
- 1946975 words of memory out of 5000000
- 35582 multiletter control sequences out of 15000+600000
- 637021 words of font info for 205 fonts, out of 8000000 for 9000
+ 14301 strings out of 476003
+ 226019 string characters out of 5790135
+ 1953975 words of memory out of 5000000
+ 35564 multiletter control sequences out of 15000+600000
+ 638339 words of font info for 218 fonts, out of 8000000 for 9000
  87 hyphenation exceptions out of 8191
- 75i,11n,79p,1480b,706s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,11n,79p,1440b,672s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr
 /share/texmf/fonts/type1/public/lm/lmbx12.pfb></usr/share/texmf/fonts/type1/pub
 lic/lm/lmbxi10.pfb></usr/share/texmf/fonts/type1/public/lm/lmmi10.pfb></usr/sha
@@ -756,10 +748,10 @@ lmsy8.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt10.pfb></usr/share/texmf/
 fonts/type1/public/lm/lmtt12.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw
 /times/utmb8a.pfb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmr8a.p
 fb></usr/share/texlive/texmf-dist/fonts/type1/urw/times/utmri8a.pfb>
-Output written on main.pdf (34 pages, 675575 bytes).
+Output written on main.pdf (31 pages, 653630 bytes).
 PDF statistics:
- 951 PDF objects out of 1000 (max. 8388607)
- 747 compressed objects within 8 object streams
- 197 named destinations out of 1000 (max. 500000)
- 40777 words of extra memory for PDF output out of 42996 (max. 10000000)
+ 913 PDF objects out of 1000 (max. 8388607)
+ 726 compressed objects within 8 object streams
+ 192 named destinations out of 1000 (max. 500000)
+ 42839 words of extra memory for PDF output out of 42996 (max. 10000000)
 

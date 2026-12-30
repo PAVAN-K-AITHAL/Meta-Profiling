@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.28)  30 DEC 2026 11:17
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.28)  30 DEC 2026 12:50
 entering extended mode
 **appendix
 (./appendix.tex
@@ -592,9 +592,9 @@ Underfull \hbox (badness 7344) in paragraph at lines 11--11
 
 
 {/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}{/usr/share/texmf/fonts/enc/
-dvips/lm/lm-ec.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-rm.enc}{/usr/share/t
-exmf/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-m
-athit.enc}] (./tables/hypotheses.tex
+dvips/lm/lm-ec.enc}] [2{/usr/share/texmf/fonts/enc/dvips/lm/lm-rm.enc}{/usr/sha
+re/texmf/fonts/enc/dvips/lm/lm-mathsy.enc}{/usr/share/texmf/fonts/enc/dvips/lm/
+lm-mathit.enc}] [3] (./tables/hypotheses.tex
 pdfTeX warning (ext4): destination with the same identifier (name{table.1}) has
  been already used, duplicate ignored
 <to be read again> 
@@ -617,7 +617,7 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `lmtt' (encoding: T1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
-) [2] (./tables/calibration.tex
+) (./tables/calibration.tex
 pdfTeX warning (ext4): destination with the same identifier (name{table.2}) has
  been already used, duplicate ignored
 <to be read again> 
@@ -629,35 +629,63 @@ pdfTeX warning (ext4): destination with the same identifier (name{table.2}) has
 <to be read again> 
                    \relax 
 l.4 ...d with $\Delta$ from 999~Hz (cal.), in \%.}
-                                                  )) [3{/usr/share/texmf/fonts/
-enc/dvips/lm/lm-ts1.enc}] (./appendix.aux)
+                                                  ) [4
+
+{/usr/share/texmf/fonts/enc/dvips/lm/lm-ts1.enc}] (./tables/experiments.tex
+pdfTeX warning (ext4): destination with the same identifier (name{table.1}) has
+ been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.4 ...atory, designed after seeing earlier data.}
+                                                  
+pdfTeX warning (ext4): destination with the same identifier (name{table.1}) has
+ been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.4 ...atory, designed after seeing earlier data.}
+                                                  ) (./tables/unwinding.tex
+pdfTeX warning (ext4): destination with the same identifier (name{table.2}) has
+ been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.4 ...depths and two sampling periods in cycles.}
+                                                  
+pdfTeX warning (ext4): destination with the same identifier (name{table.2}) has
+ been already used, duplicate ignored
+<to be read again> 
+                   \relax 
+l.4 ...depths and two sampling periods in cycles.}
+                                                  
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <10.95> on input line 7.
+)) [5] [6] (./appendix.aux)
  ***********
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
  ***********
 Package rerunfilecheck Info: File `appendix.out' has not changed.
-(rerunfilecheck)             Checksum: 0DC441F56A25D608ECD9C9F05D36058E;411.
+(rerunfilecheck)             Checksum: 28ADA3E080EE4414C42DD0EA1A5124E5;675.
  ) 
 Here is how much of TeX's memory you used:
- 13517 strings out of 476003
- 211250 string characters out of 5790135
- 1946975 words of memory out of 5000000
- 35204 multiletter control sequences out of 15000+600000
- 606379 words of font info for 123 fonts, out of 8000000 for 9000
+ 13577 strings out of 476003
+ 212242 string characters out of 5790135
+ 1951975 words of memory out of 5000000
+ 35225 multiletter control sequences out of 15000+600000
+ 618576 words of font info for 142 fonts, out of 8000000 for 9000
  87 hyphenation exceptions out of 8191
- 75i,11n,79p,1001b,456s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,11n,79p,1001b,463s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texmf/fonts/type1/public/lm/lmbx12.pfb></usr/share/texmf/fonts/ty
 pe1/public/lm/lmmi10.pfb></usr/share/texmf/fonts/type1/public/lm/lmmi12.pfb></u
 sr/share/texmf/fonts/type1/public/lm/lmr10.pfb></usr/share/texmf/fonts/type1/pu
 blic/lm/lmr12.pfb></usr/share/texmf/fonts/type1/public/lm/lmr17.pfb></usr/share
 /texmf/fonts/type1/public/lm/lmr8.pfb></usr/share/texmf/fonts/type1/public/lm/l
-mri10.pfb></usr/share/texmf/fonts/type1/public/lm/lmsy10.pfb></usr/share/texmf/
-fonts/type1/public/lm/lmsy8.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt10.
-pfb>
-Output written on appendix.pdf (3 pages, 219682 bytes).
+mri10.pfb></usr/share/texmf/fonts/type1/public/lm/lmri12.pfb></usr/share/texmf/
+fonts/type1/public/lm/lmsy10.pfb></usr/share/texmf/fonts/type1/public/lm/lmsy8.
+pfb></usr/share/texmf/fonts/type1/public/lm/lmtt10.pfb>
+Output written on appendix.pdf (6 pages, 236658 bytes).
 PDF statistics:
- 114 PDF objects out of 1000 (max. 8388607)
- 82 compressed objects within 1 object stream
- 9 named destinations out of 1000 (max. 500000)
- 27153 words of extra memory for PDF output out of 29859 (max. 10000000)
+ 140 PDF objects out of 1000 (max. 8388607)
+ 102 compressed objects within 2 object streams
+ 13 named destinations out of 1000 (max. 500000)
+ 33305 words of extra memory for PDF output out of 35830 (max. 10000000)
 

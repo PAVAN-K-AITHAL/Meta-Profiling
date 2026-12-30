@@ -22,8 +22,7 @@ def inline(path):
     return re.sub(r"\\input\{([^}]*)\}", lambda m: inline(PAPER / (m[1] + ".tex")), text)
 
 
-tex = inline(PAPER / "main.tex")
-app = inline(PAPER / "appendix.tex")   # the appendix is a separate document, linked by xr-hyper
+tex, app = inline(PAPER / "main.tex").split("\\appendix\n")   # the appendix follows the references
 abstract = re.sub(r"\\,|~", " ", (PAPER / "sections/00_abstract.tex").read_text(encoding="utf-8"))
 n = len(abstract.split())
 expect(n <= 250 and r"\cite" not in abstract, f"abstract: {n} words (at most 250), no references")
@@ -32,7 +31,7 @@ expect(1 <= len(keys) <= 7 and not re.search(r"\b(and|of)\b", " ".join(keys)), f
 lines = (PAPER / "submission/highlights.txt").read_text(encoding="utf-8").splitlines()
 expect(3 <= len(lines) <= 5 and max(map(len, lines)) <= 85, f"highlights: {len(lines)} (3 to 5), longest {max(map(len, lines))} characters (at most 85)")
 
-for name, body in (("paper", tex), ("appendix", app[app.index(r"\appendix"):])):
+for name, body in (("paper", tex), ("appendix", app)):
   for kind in ("fig", "tab"):
     # floats by position; first mention outside captions
     labels = [l for l in re.findall(rf"\\label\{{({kind}:[^}}]*)\}}", body)]
@@ -61,7 +60,7 @@ expect(all(t.strip("[") in listed for t in set(todo)), f"{len(todo)} placeholder
 british = re.findall(r"\b(?:behaviour|colour|optimi[sz]ed|modell\w+|organis\w+|randomis\w+|analyse[dr]?|utilis\w+|characteris\w+|summaris\w+|grey)\b", re.sub(r"\\cite\{[^}]*\}", "", both), re.I)
 british = [w for w in british if "optimiz" not in w]
 expect(not british, f"American spelling {british or ''}")
-log = "".join((PAPER / f).read_text(encoding="utf-8", errors="replace") for f in ("main.log", "appendix.log"))
+log = "".join((PAPER / f).read_text(encoding="utf-8", errors="replace") for f in ("main.log",))
 wide = [float(w) for w in re.findall(r"Overfull \\hbox \(([\d.]+)pt", log)]
 expect("undefined" not in log.lower().replace("undefinedfonterror", "") and not re.search(r"^! ", log, re.M), "LaTeX logs: no error, no undefined reference or citation")
 expect(max(wide, default=0) < 5, f"widest overfull line {max(wide, default=0):.1f} pt")

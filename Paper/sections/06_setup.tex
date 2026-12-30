@@ -4,7 +4,7 @@
 \subsection{Servers}
 \label{sec:server}
 
-Table~\ref{tab:setup} describes the two servers. The study was designed and first carried out on the Intel server, and then repeated on the AMD server. Unless we say otherwise, methods, numbers and statements refer to the Intel server; Section~\ref{sec:q6} gives the results of the AMD server. The profiled program and the profiler run on isolated cores that share an L3 cache, as they would in normal use. The ruler runs on the other socket or, on the AMD server, which has only one, on another die. The sibling hardware threads of the isolated cores are isolated and idle as well, and device interrupts are directed elsewhere. We recorded the kernel, the microcode, the mitigations and the settings at every boot. Within the main run on the Intel server, they were identical on all 16 boots apart from the GHES setting, which was varied on purpose. On the AMD server, a regular update replaced the kernel by a later build of the same version between the main run and the 15 boots that followed; the slowdown of the reference program differs by 0.1 points between the builds.
+Table~\ref{tab:setup} describes the two servers. The study was first carried out on the Intel server and then repeated on the AMD server. Unless we say otherwise, methods, numbers and statements refer to the Intel server; Section~\ref{sec:q6} gives the results of the AMD server. The profiled program and the profiler run on isolated cores that share an L3 cache, as they would in normal use. The sibling hardware threads of these cores are idle, and device interrupts are directed elsewhere. The state of the system was recorded at every boot.
 
 \input{tables/setup}
 
@@ -13,7 +13,7 @@ Table~\ref{tab:setup} describes the two servers. The study was designed and firs
 
 \paragraph{Synthetic programs} A small C program sets stack depth, stack layout, working set and instruction mix independently of each other, which no real program allows. It has four modes: integer arithmetic without memory access, dependent loads in random order over 16~KB to 256~MB (\emph{pointer chase}), loads over 16~MB with an unpredictable branch, and a loop of system calls. Depths range from 1 to 120 frames. The \emph{reference program} is the pointer chase over 1~MB with four frames. It is built with frame pointers.
 
-\paragraph{Real programs} Four programs were never used for fitting: compression with xz, GNU sort, JSON encoding and decoding in Python, and queries on an in-memory SQLite database. Each performs a fixed amount of work. They were measured twice. The first time we used the binaries of the Linux distribution (Ubuntu 22.04: xz 5.2.5, GNU coreutils 8.32, Python 3.10.12 with SQLite 3.37.2), in which perf finds almost no frames. The second time we built xz 5.4.7, sort from GNU coreutils 9.4 and Python 3.12.8 with SQLite 3.45.3 from source, with frame pointers.
+\paragraph{Real programs} Four programs were never used for fitting: compression with xz, GNU sort, JSON encoding and decoding in Python, and queries on an in-memory SQLite database. Each performs a fixed amount of work. They were measured twice. The first time we used the binaries of Ubuntu 22.04 (xz 5.2.5, coreutils 8.32, Python 3.10.12 with SQLite 3.37.2), in which perf finds almost no frames. The second time we built xz 5.4.7, coreutils 9.4 and Python 3.12.8 with SQLite 3.45.3 from source, with frame pointers.
 
 \paragraph{Services} Table~\ref{tab:services_setup} lists the five network services: nginx, Redis, PostgreSQL and two small web services that we wrote in Go and in Java. Each runs alone in a container on two CPUs, and the load generator on the other socket uses 32 connections. Load levels are nominal, that is, relative to the capacity found in one calibration run.
 
@@ -22,13 +22,9 @@ Table~\ref{tab:setup} describes the two servers. The study was designed and firs
 \subsection{Profiler configurations}
 \label{sec:profilers}
 
-Unless stated otherwise, perf samples the event \texttt{cycles} in user and kernel mode, records call stacks by frame pointers and profiles one CPU. Periods are given in cycles, with K for thousand and M for million. A period of 100K corresponds to about 20,000 samples per second. Frequency mode is used at 99, 999 and 4,999~Hz, which are common in practice because they avoid running in step with periodic activity.
+Unless stated otherwise, perf samples the event \texttt{cycles} in user and kernel mode, records call stacks by frame pointers and profiles one CPU. Periods are given in cycles, with K for thousand and M for million. A period of 100K corresponds to about 20,000 samples per second. Frequency mode is used at 99, 999 and 4,999~Hz.
 
 \subsection{Experiments}
 \label{sec:experiments}
 
-Table~\ref{tab:experiments} lists the 19 experiments on the Intel server with their questions, status and boots. Most ran on a single boot. Two later exploratory sessions repeated the services on three further boots of Linux 6.8, which gives five boots of per-CPU profiling at saturation, and \textit{replicate} and \textit{mitigations} on Linux 7.3. In total these data comprise 18,969 measurement attempts on 50 boots. The service experiment of the main run was interrupted by a network failure and resumed on the same boot; unprofiled throughput before and after differed by at most 0.4\%.
-
-The repetition on the AMD server adds 12,839 attempts on 16 boots. It uses the same programs, configurations and numbers of blocks. It leaves out \textit{uncore} and the LBR runs, which this processor does not support, and boots without the GHES handler, which is not called for the interrupts of the counters there.
-
-\input{tables/experiments}
+The study has 19 experiments, listed with their boots and attempts in Table~\ref{tab:experiments} of \ref{app:experiments}. Most ran on a single boot. The services at saturation were repeated on further boots, which gives five boots of per-CPU profiling, and two of the reboot experiments were repeated on Linux 7.3. In total these data comprise 18,969 measurement attempts on 50 boots. The repetition on the AMD server adds 12,839 attempts on 16 boots. It uses the same programs, configurations and numbers of blocks, but leaves out what the processor does not support (LBR and control of the uncore clock) and boots without the GHES handler, which does not run for the interrupts of the counters there.

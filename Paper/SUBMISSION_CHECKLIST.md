@@ -13,11 +13,11 @@ State of 30 December 2026. "Checked" means by `make check` or by looking at the 
 | Graphical abstract | Not applicable: optional, and generative AI may not make it |
 | Sections numbered and referred to by number | Done, checked |
 | Equations editable, numbered; appendix Eq. (B.1) | Done |
-| Appendix as a separate document | Done: `appendix.tex` gives `appendix.pdf`; references between the two by `xr-hyper`, so `make` compiles both in turn |
-| Tables editable, cited in order, captions, notes below, no vertical rules | Done: 13, plus A.1, A.2, B.1, B.2, checked |
-| Figures cited in order, captions explain symbols | Done: 11, checked |
-| Figures as separate vector files with embedded fonts | Done: `Figure_1.pdf` to `Figure_11.pdf`; 4, 5, 6, 8 and 11 have parts a and b |
-| Figures readable without color | Series also differ by marker, line style or position. In the stacked bars (Figs. 5b, 8a, 10, 11a) the legend order gives the order of the segments; check a grayscale print |
+| Appendix | Done: Appendices A to C follow the references in `main.pdf` |
+| Tables editable, cited in order, captions, notes below, no vertical rules | Done: 10, plus A.1, A.2, B.1, B.2, C.1, C.2, checked |
+| Figures cited in order, captions explain symbols | Done: 9, checked |
+| Figures as separate vector files with embedded fonts | Done: `Figure_1.pdf` to `Figure_9.pdf`; 4, 5, 6, 7 and 9 have parts a and b |
+| Figures readable without color | Series also differ by marker, line style or position. In the stacked bars (Figs. 5b, 7a, 9a) the legend order gives the order of the segments; check a grayscale print |
 | Consistent American English | Done: list of British forms, checked; no full spelling check |
 | Inclusive language | Done |
 | References numbered in order of first citation, both ways complete | Done: 34 published papers (14 journal, 20 conference), checked |
@@ -44,4 +44,4 @@ State of 30 December 2026. "Checked" means by `make check` or by looking at the 
 - [ ] Decide on open access; if chosen, settle who pays the publication charge
 - [ ] Optional: let Elsevier post a preprint on SSRN
 - [ ] Confirm that the paper is not under review elsewhere
-- [ ] Upload: `.tex`, `.bbl`, `.bib`, `.bst`, `.cls` as Manuscript, figures as Figure, highlights as Highlights, `appendix.pdf` (or its sources) as supplementary material or appendix as the system asks
+- [ ] Upload: `.tex`, `.bbl`, `.bib`, `.bst`, `.cls` as Manuscript, figures as Figure, highlights as Highlights. The appendix is part of the manuscript

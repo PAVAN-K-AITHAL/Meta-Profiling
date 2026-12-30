@@ -10,9 +10,8 @@
 \usepackage{booktabs}
 \usepackage{xcolor}
 \PassOptionsToPackage{hyphens}{url}
-\usepackage{xr-hyper}
+\usepackage{placeins}
 \usepackage[hidelinks]{hyperref}
-\externaldocument{appendix}[appendix.pdf]   % the appendix is a separate PDF, see appendix.tex
 \biboptions{sort&compress}
 \newcommand{\missingstyle}{\color{red}\bfseries}
 \newcommand{\todo}[1]{{\protect\missingstyle[#1]}}   % every use is listed in MISSING.md
@@ -20,6 +19,10 @@
 \setlength{\tabcolsep}{4pt}
 \setlength{\belowcaptionskip}{4pt}
 \emergencystretch=1.5em
+% Let text fill the pages that hold tables and figures, instead of pages of floats with gaps.
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.88}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{4}
 
 \journal{Performance Evaluation}
 
@@ -65,5 +68,12 @@ Profiling \sep Sampling overhead \sep Hardware performance counters \sep Interru
 \renewcommand{\bibfont}{\raggedright}
 \bibliographystyle{elsarticle-num}
 \bibliography{references}
+
+\clearpage
+\appendix
+% Own link targets, since tables and equations are numbered from 1 again
+\renewcommand{\theHtable}{app.\thesection.\arabic{table}}
+\renewcommand{\theHequation}{app.\thesection.\arabic{equation}}
+\input{12_appendix}
 
 \end{document}

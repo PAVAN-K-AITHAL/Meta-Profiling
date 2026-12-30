@@ -26,6 +26,7 @@ According to `research.md`, these cited works were checked by abstract or search
 
 ## Added on 30 December 2026 with the AMD server: please check
 
+- **To decide before the final version:** the AMD server ran Ubuntu kernel build 149 in the main run and build 163 in the 15 later boots. Table 1 names both builds; the sentence in Appendix A that explained the update was removed for now.
 - The text of Sections 2, 4.6, 6.1, 6.4 and 7.7, the abstract, the discussion, the limitations and the conclusions was changed or written with Claude; so were `scripts/make_figures.py`, the diagrams and `scripts/counted_frames_model.py`. This belongs in the declaration on AI.
 - The model with a counted cost per frame has seen the data it is judged on. A run on another AMD processor would test it.
 

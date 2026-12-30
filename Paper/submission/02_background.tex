@@ -18,4 +18,4 @@
 
 \paragraph{Timer-driven profilers} Profilers built on eBPF, such as the \texttt{profile} tool of BCC and bpftrace, can use a timer instead of a hardware counter. The timer raises an ordinary interrupt, the PMU keeps running, and stacks are counted inside the kernel. Perf offers the same trigger as the event \texttt{cpu-clock}.
 
-\paragraph{Platform handlers} The kernel may call more than one handler for each NMI. One is the handler for the Generic Hardware Error Source (GHES) of the ACPI standard, which asks the platform whether it has reported a hardware error. We call it the \emph{platform GHES NMI handler}. It is kernel code that reads a status block supplied by the platform, and on affected systems it runs for every sample.
+\paragraph{Platform handlers} The kernel may call more than one handler for each NMI. One is the handler for the Generic Hardware Error Source (GHES) of the ACPI standard, which asks the platform whether it has reported a hardware error. On affected systems this \emph{GHES handler} runs for every sample.
