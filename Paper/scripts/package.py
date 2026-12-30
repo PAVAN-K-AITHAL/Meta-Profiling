@@ -5,7 +5,7 @@
 
 Figures are renamed Figure_1.pdf, Figure_4a.pdf, ... in order of appearance; the
 contents of sections/ and tables/ are copied with their names; paths are adjusted.
-elsarticle.cls and elsarticle-num.bst are copied if kpsewhich finds them.
+elsarticle.cls and elsarticle-num.bst are copied if kpsewhich finds them, and otherwise kept as they are.
 """
 import re
 import shutil
@@ -16,7 +16,7 @@ PAPER = Path(__file__).resolve().parents[1]
 OUT = PAPER / "submission"
 OUT.mkdir(exist_ok=True)
 for old in OUT.iterdir():
-    if old.name != "highlights.txt":
+    if old.name not in ("highlights.txt", "elsarticle.cls", "elsarticle-num.bst"):
         old.unlink()
 
 names, n = {}, 0

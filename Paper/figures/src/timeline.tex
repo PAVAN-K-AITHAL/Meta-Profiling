@@ -1,0 +1,50 @@
+% One sample on both processors (Fig. 1). Build: pdflatex timeline.tex (needs TikZ); result: ../timeline.pdf
+\documentclass[border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{tikz}
+\usetikzlibrary{patterns,arrows.meta,decorations.pathreplacing}
+\definecolor{counted}{HTML}{A9C4DC}
+\definecolor{hidden}{HTML}{A63446}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>={Stealth[length=4pt]},line width=0.5pt]
+% #1 y, #2 style of the handler, #3 text color in the handler
+\newcommand{\cpurow}[3]{%
+  \draw (0,#1) rectangle node {program} (2.6,#1+0.75);
+  \draw[fill=counted] (2.6,#1) rectangle node {entry} (4.2,#1+0.75);
+  \draw[#2] (4.2,#1) rectangle node[text=#3] {perf's handler: record IP, walk stack} (10.2,#1+0.75);
+  \draw[fill=counted] (10.2,#1) rectangle node {exit} (11.4,#1+0.75);
+  \draw (11.4,#1) rectangle node {program} (14,#1+0.75);}
+% counters line: on / off
+\newcommand{\lab}[2]{\node[anchor=east,align=right] at (-0.2,#1) {#2};}
+% Intel
+\node[anchor=west,font=\footnotesize\bfseries] at (2.75,5.0) {(a) Intel Broadwell: the handler stops the counters};
+\cpurow{3.95}{fill=hidden}{white}
+\lab{4.32}{CPU}
+\lab{3.35}{counters}
+\draw[line width=0.9pt] (0,3.55) -- (4.2,3.55) -- (4.2,3.1) -- (10.2,3.1) -- (10.2,3.55) -- (14,3.55);
+\node[anchor=south] at (1.3,3.52) {\scriptsize running};
+\node[anchor=south] at (7.2,3.07) {\scriptsize stopped};
+\node[anchor=south] at (12.7,3.52) {\scriptsize running};
+% AMD
+\node[anchor=west,font=\footnotesize\bfseries] at (2.75,2.3) {(b) AMD Zen 1: the counters keep running};
+\cpurow{1.25}{fill=counted}{black}
+\lab{1.62}{CPU}
+\lab{0.65}{counters}
+\draw[line width=0.9pt] (0,0.85) -- (14,0.85);
+\node[anchor=south] at (7.2,0.82) {\scriptsize running};
+% overflow
+\draw[->,densely dashed] (2.6,5.35) -- (2.6,4.75);
+\node[anchor=south] at (2.6,5.3) {counter overflows (NMI)};
+\draw[densely dashed] (2.6,3.95) -- (2.6,2.0);
+% braces: one sample
+\draw[decorate,decoration={brace,mirror,amplitude=4pt}] (2.6,0.5) -- (11.4,0.5)
+  node[midway,below=4pt] {cost of one sample, $k+x$};
+\draw[->] (0,-0.55) -- (14,-0.55) node[anchor=west] {time};
+% legend
+\draw[fill=counted] (3.0,-1.15) rectangle (3.5,-0.88);
+\node[anchor=west] at (3.55,-1.02) {counted cycles, $k$};
+\draw[fill=hidden] (7.6,-1.15) rectangle (8.1,-0.88);
+\node[anchor=west] at (8.15,-1.02) {uncounted cycles, $x$};
+\end{tikzpicture}
+\end{document}

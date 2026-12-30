@@ -38,7 +38,7 @@ which runs from 0, when the handler is still in the caches, to 1, when it has be
 \label{eq:model}
 k = k_0 + k_1 g, \qquad x = x_0 + x_1 g + m d .
 \end{equation}
-The model has seven parameters: $k_0$, $k_1$, $x_0$, $x_1$, $m$, $h$ and $r_0$. It is used for a program by measuring $r$ without a profiler and taking $c$ and $d$ from the profiler's configuration and output. In frequency mode we set $c = f/F$.
+The model has seven parameters: $k_0$, $k_1$, $x_0$, $x_1$, $m$, $h$ and $r_0$. It is used for a program by measuring $r$ without a profiler and taking $c$ and $d$ from the profiler's configuration and output. In frequency mode we set $c = f/F$. Equation~\eqref{eq:model} was designed on the Intel server, where frames cost uncounted cycles; Section~\ref{sec:q6} tests it on the AMD server and gives the version for processors that count them.
 
 \subsection{Fitting, selection and rivals}
 \label{sec:fitting}

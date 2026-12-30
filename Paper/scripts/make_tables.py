@@ -22,6 +22,10 @@ ADD = (ROOT / "results/addendum/report.md").read_text(encoding="utf-8")
 CAL = (ROOT / "results/addendum/service_calibration.md").read_text(encoding="utf-8")
 # Linux 7.3.10 with perf 7.3.10: replicate and mitigations on 10 boots (5 as shipped, 5 GHES off)
 KER = (ROOT / "results/kernel7/report.md").read_text(encoding="utf-8")
+# Second server, AMD EPYC 7301: planned repetition, the BCC runs repeated, and the exploratory model
+AMD = (ROOT / "results/machine2/report.md").read_text(encoding="utf-8")
+BCC2 = (ROOT / "results/machine2-bcc/report.md").read_text(encoding="utf-8")
+EXT = (ROOT / "results/machine2/counted_frames_model.md").read_text(encoding="utf-8")
 SVC_BOOTS = [(ROOT / f"results/services-boot{i}/report.md").read_text(encoding="utf-8") for i in (3, 4, 5)]
 SVC = {"nginx": "nginx", "redis": "Redis", "postgres": "PostgreSQL", "goapi": "Go API", "javaapi": "Java API"}
 
@@ -97,6 +101,7 @@ def derived(name, text, how):
 # -- setup ---------------------------------------------------------------------
 
 cal = json.loads((ROOT / "results/main/calibration.json").read_text())
+cal2 = json.loads((ROOT / "results/machine2/calibration.json").read_text())
 depth = defaultdict(list)
 for r in csv_rows("results/addendum/scope.csv"):
     if r["mean_depth"]:
@@ -106,10 +111,11 @@ derived("frame offset", f"{offset:.1f}", "results/main/stopwatch.csv: mean recor
 request = {"nginx": ("nginx 1.27", "static page"), "redis": ("Redis 7.4", r"90\% GET, 10\% SET"),
            "postgres": ("PostgreSQL 16", "indexed aggregate over 400,000 rows"),
            "goapi": ("Go API", "200 SHA-256 hashes"), "javaapi": ("Java 21 API", "sort, filter and join 2,000 integers")}
-write("services_setup", "Services under test. Capacity is from one calibration run; stack depth is the mean number of "
-      "frames per sample over whole runs, less the frames that perf adds.", "llrr",
-      ["Service & Request & Capacity & Stack depth", r" & & (requests/s) & (frames)"],
-      [f"{n} & {q} & {cal['capacity_' + s]:,.0f} & {mean(depth[s]) - offset:.0f}" for s, (n, q) in request.items()])
+write("services_setup", "Services under test. Capacity is from one calibration run on each server; stack depth is the mean "
+      "number of frames per sample over whole runs on the Intel server, less the frames that perf adds.", "llrrr",
+      [r" & & \multicolumn{2}{c}{Capacity (requests/s)} & Stack depth \\", r"\cmidrule(lr){3-4}",
+       "Service & Request & Intel & AMD & (frames)"],
+      [f"{n} & {q} & {cal['capacity_' + s]:,.0f} & {cal2['capacity_' + s]:,.0f} & {mean(depth[s]) - offset:.0f}" for s, (n, q) in request.items()])
 
 quality = {r["Experiment"].strip("`"): r for rep in (ADD, MAIN) for r in table(rep, "## Data quality")}
 quality_add = {r["Experiment"].strip("`"): r for r in table(ADD, "## Data quality")}
@@ -176,9 +182,10 @@ GROUPS = [("Handler time rises one-for-one with uncounted time", r"slope $1 \pm 
           (r"A service loses less than 1\% at 99 Hz", r"1\%", lambda c: "throughput" in c["Check"], "%"),
           ("The model predicts deep-stack programs", r"10\%, relative", lambda c: c.get("new"), "%")]
 rows = []
-for label, margin, pick, unit in GROUPS:
-    g = [c for c in checks if pick(c)]
-    ok = [c for c in g if c["Verdict"] == "Confirmed"]
+
+
+def estimates(g, margin, unit, label):
+    """Smallest and largest estimate of a group of checks, as printed."""
     v = [float(re.search(r"-?[\d.]+(?=%|$)", c["Estimate"]).group()) for c in g]
     if "relative" in margin:
         # The checks test measured/predicted - 1. Elsewhere the paper reports the error of the prediction,
@@ -187,7 +194,13 @@ for label, margin, pick, unit in GROUPS:
     dec = 3 if unit != "%" else (2 if "99 Hz" in label else 1)
     lo, hi = min(v), max(v)
     span = (f"{lo:.{dec}f}" if lo == hi else f"{lo:.{dec}f} to {hi:.{dec}f}") + (r"\%" if unit == "%" else " points" if unit == "points" else "")
-    rows.append(f"{label} & {margin} & {tex(span).replace(chr(92) * 2, chr(92))} & {len(ok)} of {len(g)}")
+    return tex(span).replace(chr(92) * 2, chr(92))
+
+
+for label, margin, pick, unit in GROUPS:
+    g = [c for c in checks if pick(c)]
+    ok = [c for c in g if c["Verdict"] == "Confirmed"]
+    rows.append(f"{label} & {margin} & {estimates(g, margin, unit, label)} & {len(ok)} of {len(g)}")
 write("confirm", r"Confirmatory checks. Each is an equivalence test with a margin fixed before the data, at "
       r"$\alpha = 0.05$ after Holm's correction within each family: 29 checks for the main experiments and 4 for the follow-up experiments.", "llll",
       [r"Claim & Margin & Estimates & Confirmed"], [r.replace(r"\\%", r"\%") for r in rows], size=r"\footnotesize",
@@ -477,6 +490,160 @@ derived("per-task gap without PostgreSQL", "{:.2f} points, with the covariate {:
 k = [num(cell[w, c, "default"]["k"]) for w in DEPTH for c in PER]
 g = [100 * (1 - num(cell[w, c, "ghes-off"]["k"]) / num(cell[w, c, "default"]["k"])) for w in DEPTH for c in PER]
 derived("GHES share of the counted part, replicate", f"{min(g):.0f}-{max(g):.0f}%", "main-reanalysis section 13 (not used as a share in the paper)")
+
+# -- the second server ---------------------------------------------------------------------
+
+q2, qb = ({r["Experiment"].strip("`"): r for r in table(t, "## Data quality")} for t in (AMD, BCC2))
+total = [sum(int(r["Attempts"]) for r in q.values()) for q in (q2, qb)]
+wrong = [sum(int(r["Invalid attempts"]) for r in q.values()) for q in (q2, qb)]
+short = sum(int(q2[e]["Invalid attempts"]) for e in ("rate", "selfsample", "gaps"))
+short_lost = sum(int(q2[e]["Cells lost after retries"]) for e in ("rate", "selfsample", "gaps"))
+n_boots = len(list((ROOT / "results/machine2").glob("state_*.json")))
+derived("AMD attempts", f"{sum(total):,} = " + " + ".join(f"{t:,}" for t in total), "Data quality of machine2 and machine2-bcc")
+derived("AMD rejected", f"{sum(wrong):,}: {short:,} in rate, selfsample and gaps, {q2['mechanism']['Invalid attempts']} BCC, "
+        f"{q2['scope']['Invalid attempts']} service starts", "same")
+n20 = sum(1 for e in ("rate", "selfsample", "gaps") for r in csv.DictReader(open(ROOT / f"results/machine2/{e}.csv", newline=""))
+          if r["valid"] != "1" and r["period"] and float(r["period"]) > 10000)
+derived("AMD rejected at periods up to 10K", f"{short - n20:,}, and {n20} at 20K", "raw CSVs of rate, selfsample and gaps")
+derived("AMD cells lost", f"{short_lost} of periods up to 10K, {q2['mechanism']['Cells lost after retries']} of BCC", "same")
+derived("AMD boots", f"{n_boots}", "state files in results/machine2")
+
+kernels = {f.stem[6:]: json.loads(f.read_text())["kernel"] for f in (ROOT / "results/machine2").glob("state_*.json")}
+blocks = defaultdict(dict)
+for r in csv_rows("results/machine2/replicate.csv"):
+    if r["workload"] == "chase_d4_1024k" and r["config"] in ("none", "c100K") and r["mitigations"] == "on":
+        blocks[kernels[r["boot_id"][:8]], r["gid"]][r["config"]] = float(r["instr_u"]) / float(r["window_ns"])
+by = defaultdict(list)
+for (k, _), g in blocks.items():
+    by[k].append(100 * (1 - g["c100K"] / g["none"]))
+derived("AMD kernels", "; ".join(f"{k}: {sum(v == k for v in kernels.values())} boots, slowdown at 100K {mean(by[k]):.2f}%" for k in sorted(by)),
+        "state files and replicate.csv of machine2")
+
+# The planned family of 33 checks: 32 from the session, and the BCC check from its repetition. The p value of the
+# latter is the smallest of all, so adding it changes no other verdict under Holm's method.
+bcc = [c for c in table(BCC2, "## Confirmatory checks") if "bcc" in c["Check"]]
+checks2 = table(AMD, "## Confirmatory checks") + bcc
+order = sorted(float(c["p"]) for c in checks2)
+assert float(bcc[0]["p"]) == order[0]
+stop = next((i for i, p in enumerate(order) if p > 0.05 / (len(order) - i)), len(order))
+for c in checks2:
+    assert (c["Verdict"] == "Confirmed") == (float(c["p"]) in order[:stop]), c
+rows = []
+for label, margin, pick, unit in GROUPS:
+    fp2 = "deep-stack" in label
+    g = [c for c in checks2 if (c["Check"].startswith("Model predicts the CPU") if fp2 else pick(c))]
+    n_ok = sum(c["Verdict"] == "Confirmed" for c in g)
+    rows.append(f"{label} & {margin} & {estimates(g, margin, unit, label)} & {n_ok} of {len(g)}")
+write("confirm_amd", r"The same checks on the AMD server, with the same margins, in one family of 33 ($\alpha = 0.05$, Holm's "
+      "correction).", "llll", [r"Claim & Margin & Estimates & Confirmed"], rows, size=r"\footnotesize",
+      notes="The first check was declared not applicable to this processor before the data were collected, since hardly any time is "
+            "uncounted; it was kept in the family. The BCC check comes from the repeated runs (Section~\\ref{sec:q6}).")
+n_ok = sum(c["Verdict"] == "Confirmed" for c in checks2)
+derived("AMD checks confirmed", f"{n_ok} of {len(checks2)}", "Confirmatory checks of machine2 and the BCC check of machine2-bcc")
+
+GHZ2 = json.loads((ROOT / "results/machine2/model.json").read_text())["ghz"]
+d1 = [r for r in table(MAIN, "## 6.") if r["Pad (B)"] == "0"]
+d2 = [r for r in table(AMD, "## 6.") if r["Pad (B)"] == "0"]
+
+
+def slope(rows, col):
+    x, y = [num(r["Depth"]) for r in rows], [num(r[col]) for r in rows]
+    mx, my = mean(x), mean(y)
+    return sum((a - mx) * (b - my) for a, b in zip(x, y)) / sum((a - mx) ** 2 for a in x)
+
+
+def per_sample(rows, depth):
+    r = next(r for r in rows if r["Depth"] == str(depth))
+    return num(r["k"]) + num(r["x"]), value(r["Uncounted share"])
+
+
+assert round(slope(d1, "x"), 1) == 100.2  # as in the report
+derived("AMD counted cycles per frame", f"{slope(d2, 'k'):.0f}", "machine2 section 6: slope of k over the depth, adjacent frames")
+derived("AMD cost per frame over Intel", f"{(slope(d2, 'k') + slope(d2, 'x')) / (slope(d1, 'k') + slope(d1, 'x')):.1f} times", "slopes of k + x, both servers")
+derived("cost per sample at 120 frames, AMD over Intel", f"{per_sample(d2, 120)[0] / per_sample(d1, 120)[0]:.1f} times", "section 6 of both reports")
+derived("cost per sample, 1 frame, AMD against Intel", f"{100 * (per_sample(d2, 1)[0] / per_sample(d1, 1)[0] - 1):.0f}% more", "section 6 of both reports")
+in2 = {(r["Workload"], r["Boot kind"]): r for r in table(AMD, "**Inside and outside the handler**", "Workload")}
+lev2 = {(r["Workload"], r["Config"], r["Boot kind"]): r for r in table(AMD, "## 17.")}
+v = [100 * num(in2[w, "default"]["Handler"]) * GHZ2 / num(lev2[w, "c100K_traced", "default"]["k"]) for w in DEPTH]
+derived("AMD handler share of the counted cycles", f"{v[0]:.0f}% with 4 frames, {v[1]:.0f}% with 64", "machine2 section 17: handler time x clock / k of the traced runs")
+dif2 = [r for r in table(AMD, "**Difference from the boots as shipped**", "Workload") if r["Config"] in PER]
+v2 = [-num(r["Change in cost per sample"]) for r in dif2]
+derived("AMD mitigations share of total cost per sample", f"{min(v2):.1f} to {max(v2):.1f}%; rounded {min(v2):.0f}--{max(v2):.0f}%", "machine2 section 17, untraced cells")
+self2 = table(AMD, "## 5.")
+v = [abs(num(r["CPU taken, cycles:u"]) - num(r["cycles:u predicted"])) for r in self2]
+derived("AMD cycles:u, largest difference from the prediction", f"{max(v):.2f} points over {len(v)} periods", "machine2 section 5")
+sv2 = {(r["Service"], r["Profiler"]): r for r in table(AMD, "## 12.", "Service")}
+sx = {(r["Service"], r["Profiler"]): r for r in table(EXT, "## 12.", "Service")}
+for prof, name in (("perf_99", "perf at 99 Hz"), ("perf_999", "perf at 999 Hz"), ("perf_4999", "perf at 4,999 Hz"), ("bpftrace_99", "bpftrace at 99 Hz")):
+    v = [num(sv2[s, prof]["Throughput loss"]) for s in SVC]
+    derived(f"AMD service loss, {name}", f"{min(v):.2f}-{max(v):.2f}%", "machine2 section 12")
+    if prof != "bpftrace_99":
+        v = [num(sv2[s, prof]["Throughput loss"]) / num(sx[s, prof]["Predicted + fixed"]) for s in SVC]
+        derived(f"AMD loss over the extended prediction, {name}", f"{min(v):.1f} to {max(v):.1f}", "machine2 section 12 over counted_frames_model.md")
+ex2 = {(r["Service"], r["Hz"]): num(r["Extra loss"]) for r in table(AMD, "**Per task minus per CPU**", "Service")}
+for s in ("postgres", "javaapi"):
+    v = [ex2[s, h] for h in ("99", "999", "4999")]
+    derived(f"AMD extra loss per task, {SVC[s]}", f"{min(v):.2f}-{max(v):.2f} points", "machine2 section 18")
+v = [-ex2[s, h] for s in ("nginx", "redis", "goapi") for h in ("99", "999", "4999")]
+derived("AMD per task cheaper for nginx, Redis and Go", f"{min(v):.1f}-{max(v):.1f} points", "machine2 section 18")
+lat2 = table(AMD, "## 16.")
+for load in ("80%", "90%"):
+    v = [num(r["Mean latency ratio"]) for r in lat2 if r["Load"] == load]
+    derived(f"AMD mean latency ratio at {load} nominal load", f"{min(v):.1f} to {max(v):,.0f}", "machine2 section 16")
+v = [num(r["Relative error"]) for r in table(AMD, "## 20.") if num(r["Period"]) == 100000]
+derived("AMD planned model, deep stacks at 100K", f"{min(v)} to {max(v)}%", "machine2 section 20")
+v = [num(r["Relative error"]) for r in table(EXT, "## 20.") if num(r["Period"]) == 100000]
+derived("AMD extended model, deep stacks at 100K", f"{min(v)} to {max(v)}%", "counted_frames_model.md")
+yes = [c for c in table(EXT, "## Checks of the model") if c["Within the margin"] == "yes"]
+derived("AMD extended model, checks within the margin", f"{len(yes)} of {len(table(EXT, '## Checks of the model'))}", "counted_frames_model.md")
+
+# side by side
+r1 = {(r["Workload"], r["Config"], r["Boot variant"]): r for r in rep}
+r2 = {(r["Workload"], r["Config"], r["Boot variant"]): r for r in table(AMD, "## 13.")}
+tk1, tk2 = ({(r["Boot kind"], r["Mode"]): r for r in table(t, "**Fixed cost of -F**", "Boot kind")} for t in (ADD, AMD))
+fm1, fm2 = ({r["Mode"]: r for r in table(t, "## 14.")} for t in (MAIN, AMD))
+lo1, lo2, lox = ({r["Model"]: r for r in table(t, "**Leave-one-program-out", "Model")} for t in (MAIN, AMD, EXT))
+P = "proposed (covariate chosen inside each fold)"
+weighted = [re.search(r"weighted by size: \*\*([\d.]+)%", t[t.index("## 20."):]).group(1) for t in (ADD, AMD, EXT)]
+one, deep = (per_sample(d1, 1), per_sample(d2, 1)), (per_sample(d1, 120), per_sample(d2, 120))
+loss1 = [float(pool[s, "perf_99"]["pooled"]) for s in SVC]
+loss2 = [num(sv2[s, "perf_99"]["Throughput loss"]) for s in SVC]
+bcc2 = {(r["Profiler"], r["Hz"]): r for r in table(BCC2, "## 9.")}
+bcc1 = {(r["Profiler"], r["Hz"]): r for r in tm}
+
+def head(text):
+    return rf"\multicolumn{{3}}{{l}}{{\textit{{{text}}}}} \\"
+
+
+pg2 = next(r for r in table(AMD, "**Per task minus per CPU**", "Service") if (r["Service"], r["Hz"]) == ("postgres", "99"))
+m1 = share["mitigations-off"]
+rows = [head("Fixed period of 100K cycles, 1 MB pointer chase"),
+        f"Cycles per sample, 1 frame & {one[0][0]:,.0f} & {one[1][0]:,.0f}",
+        rf"\quad uncounted share (\%) & {one[0][1]} & {one[1][1]}",
+        f"Cycles per sample, 120 frames & {deep[0][0]:,.0f} & {deep[1][0]:,.0f}",
+        rf"\quad uncounted share (\%) & {deep[0][1]} & {deep[1][1]}",
+        f"Counted cycles per frame & {slope(d1, 'k'):.1f} & {slope(d2, 'k'):.1f}",
+        f"Uncounted cycles per frame & {slope(d1, 'x'):.1f} & {slope(d2, 'x'):.1f}",
+        rf"Slowdown, 4 frames, over boots (\%) & {ci(r1['chase_d4_1024k', 'c100K', 'default']['Slowdown'])} & "
+        f"{ci(r2['chase_d4_1024k', 'c100K', 'default']['Slowdown'])}",
+        rf"Saving per sample without mitigations (\%) & {min(m1):.0f}--{max(m1):.0f} & {min(v2):.0f}--{max(v2):.0f}",
+        r"\midrule", head("Frequency mode"),
+        rf"Fixed cost, as shipped (\% of a CPU) & {ci(tk1['default', '-F 10']['Fixed cost'])} & {ci(tk2['default', '-F 10']['Fixed cost'])}",
+        rf"Fixed cost, \texttt{{nohz\_full}} (\% of a CPU) & {ci(tk1['nohz-full', '-F 10']['Fixed cost'])} & {ci(tk2['nohz-full', '-F 10']['Fixed cost'])}",
+        rf"Uncounted share of the cost at 99 Hz (\%) & {value(fm1['-F 99']['Uncounted share'])} & {value(fm2['-F 99']['Uncounted share'])}",
+        r"\midrule", head(r"Slowdown at 99 Hz, 16 frames (\%)"),
+        rf"perf, \texttt{{cycles}} & {value(bcc1['perf cycles', '99']['Slowdown'])} & {value(bcc2['perf cycles', '99']['Slowdown'])}",
+        f"bpftrace & {value(bcc1['bpftrace', '99']['Slowdown'])} & {value(bcc2['bpftrace', '99']['Slowdown'])}",
+        rf"BCC \texttt{{profile}} & {value(bcc1['bcc', '99']['Slowdown'])} & {value(bcc2['bcc', '99']['Slowdown'])}",
+        r"\midrule", head("Services with perf at 99 Hz"),
+        rf"Throughput lost, five services (\%) & {min(loss1):.2f}--{max(loss1):.2f} & {min(loss2):.2f}--{max(loss2):.2f}",
+        f"Extra loss per task, PostgreSQL (points) & {ci(ex['postgres', '99']['Extra loss'])} & {ci(pg2['Extra loss'])}",
+        r"\midrule", head("Prediction error of the model"),
+        rf"Programs left out (\%) & {value(lo1[P]['Mean relative error'])} & {value(lo2[P]['Mean relative error'])} / {value(lox[P]['Mean relative error'])}",
+        rf"Real programs with deep stacks, weighted (\%) & {weighted[0]} & {weighted[1]} / {weighted[2]}"]
+write("machines", r"The two servers side by side (exploratory). Brackets: 95\% intervals.", "lrr", ["Quantity & Intel & AMD"], rows,
+      size=r"\footnotesize", notes="Fixed cost of frequency mode: at 10 Hz. Prediction error on the AMD server: planned model / model with a "
+      "counted cost per frame. The services were measured on five boots of the Intel server and on one boot of the AMD server.")
 
 (OUT / "derived_numbers.txt").write_text("\n".join(f"{n} | {t} | {h}" for n, t, h in D) + "\n", encoding="utf-8")
 print((OUT / "derived_numbers.txt").read_text(encoding="utf-8"))

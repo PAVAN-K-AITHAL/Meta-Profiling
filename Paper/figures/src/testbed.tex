@@ -1,0 +1,31 @@
+% The measurement from outside (Fig. 2). Build: pdflatex testbed.tex (needs TikZ); result: ../testbed.pdf
+\documentclass[border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\begin{document}
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=4.5pt]},line width=0.5pt,
+  cpu/.style={draw,minimum width=3.3cm,minimum height=1.55cm,align=center,fill=white},
+  sock/.style={draw,fill=black!5},
+  lab/.style={font=\scriptsize,align=center,fill=black!5,inner sep=1.5pt}]
+% left: socket of the program
+\draw[sock] (-2.0,-2.05) rectangle (6.85,1.15);
+\node[anchor=south,font=\footnotesize\itshape] at (2.42,-1.95) {measured side, shared L3 cache};
+\node[cpu] (prog) at (0,0) {\textbf{profiled program}\\ user cycles $U$\\ kernel cycles $K$};
+\node[cpu] (prof) at (4.85,0) {\textbf{profiler}\\ \texttt{perf record}\\ load on its own core};
+\draw[->] ([yshift=9pt]prof.west) -- node[lab,above] {sets period} ([yshift=9pt]prog.east);
+\draw[->] ([yshift=-9pt]prog.east) -- node[lab,below] {$N$ samples} ([yshift=-9pt]prof.west);
+\node[font=\scriptsize] at (0,-1.05) {CPU 6 (Intel), CPU 4 (AMD)};
+\node[font=\scriptsize] at (4.85,-1.05) {CPU 7 (Intel), CPU 5 (AMD)};
+% right: ruler
+\draw[sock] (8.1,-2.05) rectangle (12.7,1.15);
+\node[anchor=south,font=\footnotesize\itshape] at (10.4,-1.98) {observing side};
+\node[cpu,minimum width=3.7cm] (ruler) at (10.4,0) {\textbf{external ruler}\\ two \texttt{perf stat}\\ counting only, no samples};
+\node[font=\scriptsize,align=center] at (10.4,-1.18) {CPU 14, other socket (Intel)\\ CPU 12, other die (AMD)};
+% arrows of the ruler
+\draw[->,densely dashed] (ruler.south west) ++(0,0.25) -- (prof.east |- 0,-0.525);
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (7.47,-0.28) {counts};
+\draw[->,densely dashed] (ruler.north) -- (10.4,1.65) -- node[above,font=\scriptsize] {counts} (0,1.65) -- (prog.north);
+\end{tikzpicture}
+\end{document}

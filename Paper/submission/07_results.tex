@@ -1,7 +1,7 @@
 \section{Results}
 \label{sec:results}
 
-After a look at the quality of the data, we take the five questions in turn. Within each, confirmatory results come first. Table~\ref{tab:confirm} summarizes all 33 confirmatory checks: 26 of the 29 checks of the main experiments and all four of the follow-up experiments are confirmed. The three that are not concern services at 99~Hz.
+After a look at the quality of the data, we take the six questions in turn. Within each, confirmatory results come first. Sections~\ref{sec:quality} to~\ref{sec:q5} report the Intel server and Section~\ref{sec:q6} the AMD server. Table~\ref{tab:confirm} summarizes the 33 confirmatory checks on the Intel server: 26 of the 29 checks of the main experiments and all four of the follow-up experiments are confirmed. The three that are not concern services at 99~Hz.
 
 \input{confirm}
 
@@ -19,7 +19,7 @@ The placebo shows no systematic difference. In the 18 placebo comparisons of the
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.55\linewidth]{Figure_1}
+\includegraphics[width=0.55\linewidth]{Figure_3}
 \caption{Uncounted time and the interrupt handler. Vertical axis: time in perf's handler for non-maskable interrupts (NMI), measured by the kernel's clock. Horizontal axis: time that no counter on the profiled CPU saw. Each point is one window. The dashed line marks equality.}
 \label{fig:handler}
 \end{figure}
@@ -37,8 +37,8 @@ The placebo shows no systematic difference. In the 18 placebo comparisons of the
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.49\linewidth]{Figure_2a}\hfill
-\includegraphics[width=0.49\linewidth]{Figure_2b}
+\includegraphics[width=0.49\linewidth]{Figure_4a}\hfill
+\includegraphics[width=0.49\linewidth]{Figure_4b}
 \caption{(a) Left: CPU time taken from the reference program (pointer chase over 1~MB, four stack frames) at 11 sampling periods, on logarithmic scales. Points: mean over 30 blocks; line: the fitted cost model. (b) Right: the saturation cliff. CPU time taken from the arithmetic program when sampling on all cycles (\texttt{cycles}, which includes perf's own kernel work) and on user cycles only (\texttt{cycles:u}); dashed line: the second series as predicted from the first by Eq.~\eqref{eq:user}. In both panels the 95\% intervals are smaller than the symbols.}
 \label{fig:rate}
 \end{figure}
@@ -47,8 +47,8 @@ The placebo shows no systematic difference. In the 18 placebo comparisons of the
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.49\linewidth]{Figure_3a}\hfill
-\includegraphics[width=0.49\linewidth]{Figure_3b}
+\includegraphics[width=0.49\linewidth]{Figure_5a}\hfill
+\includegraphics[width=0.49\linewidth]{Figure_5b}
 \caption{Effect of the stack depth at a period of 100K. (a) Left: uncounted cycles per sample, with frames adjacent or 512~bytes apart. (b) Right: cost in percent of one core for adjacent frames, split into the perf process, which runs on another core, counted kernel work, and uncounted time in the interrupt handler.}
 \label{fig:depth}
 \end{figure}
@@ -71,8 +71,8 @@ A second experiment tested whether this is the period adjustment at each schedul
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.49\linewidth]{Figure_4a}\hfill
-\includegraphics[width=0.49\linewidth]{Figure_4b}
+\includegraphics[width=0.49\linewidth]{Figure_6a}\hfill
+\includegraphics[width=0.49\linewidth]{Figure_6b}
 \caption{The fixed cost of frequency mode (exploratory), for the 1~MB pointer chase with 16 frames. (a) Left: CPU time taken in frequency mode (\texttt{-F}) and with fixed periods (\texttt{-c}) at the same sampling rates, on logarithmic scales. (b) Right: CPU time taken by frequency mode beyond the cost of its samples at 10, 99 and 999~Hz, on five boots as shipped and five boots with the tick stopped on the CPU of the program (\texttt{nohz\_full}).}
 \label{fig:freqmode}
 \end{figure}
@@ -100,8 +100,8 @@ Since perf records almost no frames for the distribution binaries, the second ca
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.55\linewidth]{Figure_5}
-\caption{Relative error of the predicted CPU time taken at a period of 100K for four real programs built with frame pointers (JSON in Python, GNU sort, SQLite, xz; the suffix \texttt{\_fp} marks these builds). Circles: the model fitted to the synthetic programs. Squares: the same model with the cost per frame set to zero. Gray band: the margin of 10\% fixed in advance. In brackets: mean stack depth.}
+\includegraphics[width=0.55\linewidth]{Figure_7}
+\caption{Relative error of the predicted CPU time taken at a period of 100K for four real programs built with frame pointers (JSON in Python, GNU sort, SQLite, xz). Circles: the model fitted to the synthetic programs. Squares: the same model with the cost per frame set to zero. Gray band: the margin of 10\% fixed in advance. In brackets: mean stack depth.}
 \label{fig:heldout}
 \end{figure}
 
@@ -122,9 +122,9 @@ Per-task profiling itself is expensive for PostgreSQL, which switches about 3,10
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.49\linewidth]{Figure_6a}\hfill
-\includegraphics[width=0.49\linewidth]{Figure_6b}
-\caption{Services at 4,999~Hz. (a) Left: throughput lost at saturation on the first boot, by cause: slower execution of the service's own code, additional kernel work seen by the counters, and cycles that no counter saw; black marks: prediction of the model plus the fixed cost of frequency mode. (b) Right: loss beyond the prediction against context switches per second on each CPU without a profiler (exploratory); circles: per CPU (\texttt{-C}); squares: per task (\texttt{-p}); error bars: 95\% intervals within one boot. \textit{goapi}, \textit{javaapi} and \textit{postgres} are the Go and Java services and PostgreSQL.}
+\includegraphics[width=0.49\linewidth]{Figure_8a}\hfill
+\includegraphics[width=0.49\linewidth]{Figure_8b}
+\caption{Services at 4,999~Hz. (a) Left: throughput lost at saturation on the first boot, by cause: slower execution of the service's own code, additional kernel work seen by the counters, and cycles that no counter saw; black marks: prediction of the model plus the fixed cost of frequency mode. (b) Right: loss beyond the prediction against context switches per second on each CPU without a profiler (exploratory); circles: per CPU (\texttt{-C}); squares: per task (\texttt{-p}); error bars: 95\% intervals within one boot.}
 \label{fig:split}
 \end{figure}
 
@@ -134,7 +134,7 @@ Per-task profiling itself is expensive for PostgreSQL, which switches about 3,10
 
 \begin{figure*}[tbp]
 \centering
-\includegraphics[width=0.85\linewidth]{Figure_7}
+\includegraphics[width=0.85\linewidth]{Figure_9}
 \caption{Mean latency with perf at 4,999~Hz divided by mean latency without a profiler, on a logarithmic scale, against the nominal load for five services. Points: measurements with 95\% intervals within one boot. Lines: M/M/c and M/G/c queues with $n$ servers (Section~\ref{sec:latencymodel}), whose capacity is reduced by the measured throughput loss.}
 \label{fig:latency}
 \end{figure*}
@@ -152,9 +152,51 @@ Per-task profiling itself is expensive for PostgreSQL, which switches about 3,10
 
 \begin{figure}[tbp]
 \centering
-\includegraphics[width=0.55\linewidth]{Figure_8}
-\caption{Counted ($k$) and uncounted ($x$) cycles per sample at a period of 100K for the 1~MB pointer chase with 4 and with 64 frames, on Linux 6.8: boots as shipped, with the platform error handler disabled (\textit{ghes-off}) and with the processor's security mitigations disabled (\textit{mitigations-off}). Mean of five boots of each kind; error bars are 95\% intervals.}
+\includegraphics[width=0.55\linewidth]{Figure_10}
+\caption{Counted ($k$) and uncounted ($x$) cycles per sample at a period of 100K for the 1~MB pointer chase with 4 and with 64 frames, on Linux 6.8: boots as shipped, with the platform GHES NMI handler disabled and with the processor's security mitigations disabled. Mean of five boots of each kind; error bars are 95\% intervals.}
 \label{fig:platform}
 \end{figure}
 
 \paragraph{Security mitigations (exploratory)} Without the mitigations, a sample costs 15--25\% less. We had expected the saving mostly in the uncounted part, because page-table isolation and buffer clearing act on kernel entry and exit. Instead, the counted part falls by 2,017 to 2,170 cycles and the uncounted part by 504 to 608: kernel entry and exit lie outside the span in which perf stops the counters, so most of their cost is counted. Other NMI handlers become 0.37~\us{} faster and perf's own handler 0.26--0.28~\us{} faster. The data agree with the hypothesis that the saving does not depend on the stack depth. The savings from disabling GHES and the mitigations may overlap, since we did not combine them.
+
+\subsection{Q6: What holds on a processor of another vendor?}
+\label{sec:q6}
+
+We repeated the study on the AMD server under a plan fixed before its main run (Section~\ref{sec:plans}). Table~\ref{tab:confirm_amd} gives the outcome of the confirmatory checks and Table~\ref{tab:machines} compares the two servers. Only 12 of the 33 checks are confirmed. Most of the others fail for two reasons, which we take first: the cost of a stack frame is counted, and frequency mode has a much larger fixed cost.
+
+\input{confirm_amd}
+
+\paragraph{Data quality} Of the 12,839 attempts, 2,259 were rejected. Of these, 2,070 are all the attempts at periods of 10K or less: with about 11,000 counted cycles per sample, such a period asks for more than the whole CPU, and perf was throttled or lost samples. The pilot had predicted this. All 180 attempts with BCC in the main session failed because of the way we had launched it, which left the stop signal ignored. We corrected this and repeated the experiment \textit{mechanism} on the same boot; all 280 attempts were valid, and we use its BCC check. The remaining rejections are six failed starts of a service and three windows at 20K.
+
+\paragraph{Hardly anything is hidden at a fixed period (exploratory)} At a period of 100K, 0.5\% of the cost per sample is uncounted with one stack frame and 0.2\% with 120, against 44.2\% and 74.4\% on the Intel server (Fig.~\ref{fig:machines}a). The handler still does its work, but the counters see it, in agreement with the source code (Section~\ref{sec:background}). Its duration, measured by the tracepoint, corresponds to 74\% of the counted cycles with 4 frames and to 90\% with 64. The planned check, which compares handler time with uncounted time, has therefore nothing to compare.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.49\linewidth]{Figure_11a}\hfill
+\includegraphics[width=0.49\linewidth]{Figure_11b}
+\caption{The two servers compared (exploratory). (a) Left: cycles per sample at a period of 100K for the 1~MB pointer chase, by stack depth, counted and uncounted. On the AMD server the uncounted part is too small to be visible. (b) Right: CPU time taken in frequency mode (\texttt{-F}) and with fixed periods (\texttt{-c}) at the same sampling rates, for the same program with 16 frames, on logarithmic scales.}
+\label{fig:machines}
+\end{figure}
+
+\input{machines}
+
+\paragraph{Deep stacks cost more (exploratory)} With one frame, a sample costs 9\% more cycles than on the Intel server. Each further frame adds 406 counted cycles, 4.0 times the cost on the Intel server, so that a sample with 120 frames costs 2.7 times as much. As on the Intel server, DWARF costs the same at any depth and is cheaper than frame pointers for deep stacks: at 100K and 64 frames the slowdown is 19.85\% against 39.12\%.
+
+\paragraph{The cliff has the same cause} Sampling on user cycles again removes the self-sampling. Eq.~\eqref{eq:user} predicts the result within 0.11 points at the three periods that could be measured, from 20K to 100K. The cliff lies at a longer period, because the whole cost of a sample is counted.
+
+\paragraph{Frequency mode is more expensive, and half of it is hidden} The fixed cost of frequency mode is 2.167\% of a CPU [2.165, 2.170] over six boots, about eight times the value of the Intel server (Fig.~\ref{fig:machines}b). The perf function called from the scheduler tick takes 22.4~\us{} per call with frequency mode at 99~Hz, or 2.24\% of a CPU at 1,000 ticks per second, so the tick explains the cost here as well. With \texttt{nohz\_full} the cost rises to 2.72--2.73\%, and the tick comes back, as on the Intel server. Of the cost at 99~Hz, 53\% is uncounted, although fixed periods hide nothing. This contradicts the expectation in our plan that no profiler would have uncounted time on this processor, but it agrees with the source code, in which the adjustment of the period stops the counters outside the interrupt handler. We did not find out why one adjustment takes so much longer than on the Intel server.
+
+\paragraph{Other profilers} BCC and bpftrace are confirmed to hide almost nothing, with 0.3\% and 2.4\% of their cost uncounted at 4,999~Hz. The check fails for perf with \texttt{cpu-clock} (13.4\%). At 99~Hz the eBPF profilers slow the program down by 0.13\% and 0.20\%, perf with its default event by 2.45\%.
+
+\paragraph{The planned model fails} The model of Eq.~\eqref{eq:model} was fitted to the data of the AMD server. It misses the decision rule: the error for programs left out is 14.6\%, against 5.7\% for the model that is linear in the rate. Four of the five checks of the cost per sample and all four checks of the real programs with deep stacks are not confirmed. The reason is the term $md$, which assigns the cost of the frames to the uncounted part. As an exploratory change, made after the results were known, we let the frames contribute to both parts,
+\begin{equation}
+\label{eq:extended}
+k = k_0 + k_1 g + m_k d, \qquad x = x_0 + x_1 g + m d ,
+\end{equation}
+with one more parameter, $m_k$. The fit gives $m_k = 414$ cycles per frame on the AMD server and $-1.4$ on the Intel server, where the change makes no difference. On the AMD server, the errors of the predictions for the four real programs with deep stacks now lie between $-3.6$\% and $-0.1$\% at 100K, the weighted error over all periods falls from 17.6\% to 2.9\%, and all nine model checks would be passed. The decision rule is still not met: the error for programs left out falls to 7.9\%, but the linear model keeps its 5.7\%. This is no accident. With $x$ close to 0, Eq.~\eqref{eq:cycles} becomes $s = k/c$, which is linear in the rate except for the effect of the caches. The folk model is thus adequate on this processor, provided that it includes the stack depth.
+
+\paragraph{Services lose more} Perf at 99~Hz costs the five services 1.77--2.78\% of their throughput, most of which is the fixed cost of frequency mode. None of the five stays below the margin of 1\%. For bpftrace, whose losses are 0.19--1.75\%, the claim is confirmed for Redis and the Go service. At 4,999~Hz the services lose 7.15--15.51\%. Compared with the extended model plus the fixed cost, the measured loss is 1.1 to 1.6 times the prediction at 4,999~Hz but 0.8 to 1.2 times at 99~Hz, so the prediction is not a lower bound at low rates. Per-task profiling is again very expensive for PostgreSQL, which loses 8.76--10.04 points more than with per-CPU profiling, and it costs the Java service 1.16--1.39 points more. For the other three services it is 0.5 to 1.1 points cheaper. A constant cost per context switch does not explain the gap here either. At 90\% load and 4,999~Hz, nginx and Redis are overloaded, since they lose more than the remaining 10\% of their capacity.
+
+\paragraph{Reboots and mitigations} Over six boots the slowdown of the reference program at 100K is 14.95\% [14.90, 15.01], with a standard deviation of 0.07 points between boots. Without the security mitigations a sample costs 26--48\% less, against 15--25\% on the Intel server. Unlike there, the saving grows with the stack depth, from 5,777 counted cycles with 4 frames to 9,321 with 64 at 100K. Two of the mitigations of this processor act on function returns, which may be why each frame becomes cheaper; we did not test them one by one.
+
+\paragraph{What holds on both servers} By the rule of our plan, the following is confirmed on both: the ruler costs nothing, BCC and bpftrace hide almost none of their cost, and bpftrace at 99~Hz costs Redis and the Go service less than 1\%. Counters and clock agree within the margin in five of the eight cases on the AMD server; the largest difference is 0.64 points. Several other findings recur with different numbers: self-sampling causes the cliff, deeper stacks cost more, frequency mode has a fixed cost that is paid at every tick, per-task profiling is expensive for PostgreSQL, and services lose more at high rates than predicted. The size of the hidden part, the cost per frame and the parameters of the model do not carry over.

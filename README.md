@@ -4,7 +4,7 @@ How much does a sampling profiler slow down the program it profiles, why, and ca
 
 This repository measures the cost of `perf record` (and, for comparison, two eBPF profilers) on Linux, explains where the cost comes from, and tests a model that predicts it. It holds the code, the raw data, the analysis and the figures.
 
-**Status (16 December 2026).** All planned experiments on the first machine are complete except the optional one with CPU security mitigations off: 10,014 measurement attempts, 85 of them rejected and kept on record. A second machine has not been measured, so the numbers below describe one server.
+**Status (30 December 2026).** All planned experiments are complete on both machines. Machine 1 is a dual Intel Xeon E5-2620 v4, machine 2 an AMD EPYC 7301. Sections 2 to 7.15 describe the main run on machine 1 (10,014 measurement attempts, 85 of them rejected and kept on record); [7.16](#716-the-second-machine-amd-epyc-7301) summarizes machine 2, and `Paper/` compares the two.
 
 ## Main findings
 
@@ -41,6 +41,7 @@ A sampling profiler interrupts a program at regular intervals and records where 
 | Q3 | Can the cost be predicted for a program that has not been profiled? | [7.4](#74-cost-against-sampling-rate), [7.9](#79-real-programs-the-model-never-saw) |
 | Q4 | What do real services lose, in throughput and latency? | [7.10](#710-real-services), [7.12](#712-latency) |
 | Q5 | How much of the cost belongs to the platform, and does it hold across reboots? | [7.13](#713-reboots-and-firmware) |
+| Q6 | Which findings hold on a processor of another vendor? | [7.16](#716-the-second-machine-amd-epyc-7301) |
 
 ## 2. Experimental setup
 
@@ -52,7 +53,7 @@ A sampling profiler interrupts a program at regular intervals and records where 
 | Caches | 32 KB L1D and 256 KB L2 per core; 20 MB L3 per socket |
 | NUMA | 2 nodes: CPUs 0-7 and 16-23; CPUs 8-15 and 24-31 |
 | Kernel | Linux 6.8.0-149-generic, microcode 0xb000040 |
-| Profilers | perf 6.8.12, BCC `profile`, bpftrace |
+| Profilers | perf 6.8.12, BCC `profile` 0.18.0, bpftrace 0.14.0 |
 | Security mitigations | On, as shipped (PTI, retpolines, MDS buffer clearing) |
 
 Every boot's full state (kernel, microcode, mitigations, settings, git commit) is in `results/main/state_<boot>.json`. It was identical on all 16 boots, apart from the GHES setting that was varied on purpose and the commit: the first boot ran the earlier, tagged version of the code.
@@ -477,6 +478,25 @@ At the shortest periods, some runs recorded far too few samples: 17% of `rate` a
 | Timer-driven profilers hide nothing | 3 | 3 |
 | Services lose less than 1% at 99 Hz | 10 | 7 |
 
+### 7.16 The second machine (AMD EPYC 7301)
+
+The study was repeated under a plan fixed in advance ([ANALYSIS_PLAN_MACHINE2.md](ANALYSIS_PLAN_MACHINE2.md)): 12,839 attempts on 16 boots. The planned report is in `results/machine2`, the repeated BCC runs in `results/machine2-bcc`.
+
+| | Machine 1 (Intel) | Machine 2 (AMD) |
+|---|---|---|
+| Confirmatory checks confirmed | 30 of 33 | 12 of 33 |
+| Uncounted share of a sample at a period of 100K, 1 to 120 frames | 44-74% | 0.5-0.2% |
+| Cost of one stack frame | 100 cycles, uncounted | 406 cycles, counted |
+| Fixed cost of `-F` | 0.275% of a CPU | 2.167% of a CPU |
+| Services with perf at 99 Hz | lose 0.5-1.2% | lose 1.8-2.8% |
+| Cost per sample saved without mitigations | 15-25% | 26-48% |
+
+- **The counters keep running in perf's interrupt handler on this processor**, so fixed periods hide almost nothing. The kernel source agrees. In frequency mode about half of the cost at 99 Hz is still hidden, because the adjustment at each scheduler tick stops the counters.
+- **The planned model fails**, because it puts the cost of a stack frame into the uncounted part. With a counted cost per frame (`scripts/counted_frames_model.py`, exploratory, results in `results/machine2/counted_frames_model.md`) the error for the real programs with deep stacks falls from 17.6% to 2.9%. The decision rule is still not met.
+- **Periods of 10K cycles or less cannot be measured here**: a sample costs about 11,000 counted cycles.
+- **The BCC runs were repeated.** All of them had failed in the main session, because the background launch left SIGINT ignored; `profilers.py` now resets it.
+- **The kernel changed after the main run**, from 6.8.0-149 to 6.8.0-163 (a regular update). The slowdown at 100K differs by 0.1 points between them.
+
 ## 8. Discussion
 
 **Why the hidden cost matters.** Anyone who judges perf's overhead from hardware counters, or from the profile itself, misses the part spent in its interrupt handler. Deep stacks are both dearer and harder to see, so the error is largest for the programs where profiles are most useful. Measuring from outside, against an unprofiled run, avoids this.
@@ -502,9 +522,9 @@ At the shortest periods, some runs recorded far too few samples: 17% of `rate` a
 
 **Scope**
 
-- **One machine, with a 2016 CPU.** The numbers will differ on others, as the GHES result shows. A second machine with a different CPU (ideally AMD Zen or a recent Intel) is the main missing piece.
-- **Only `replicate` covers several boots.** Every other interval describes one boot.
-- **The effect of CPU security mitigations is not measured.** All boots had them on.
+- **Two machines, with CPUs of 2016 and 2017.** The numbers differ between them (7.16) and will differ on others. A recent CPU of either vendor is the main missing piece.
+- **In the main run, only `replicate` covers several boots.** Every other interval describes one boot.
+- **CPU security mitigations were on in all boots of the main run.** Their effect was measured later (`results/addendum`, `results/machine2`).
 - **The follow-ups are exploratory.** `freqmode`, `gaps`, `loadcurve` and the longer `xz` run were designed after seeing the main results.
 - **The profiled program uses one CPU** (two for services). Profiling many busy CPUs into one perf process may add contention that we do not measure.
 - **Bare-metal x86 Linux only.** VMs and ARM handle these interrupts differently.
@@ -599,9 +619,9 @@ sudo scripts/isolate.sh undo          # optional; needs a reboot
 
 ### 8. The second machine
 
-Not done yet. [MACHINE1_RUNBOOK.md](MACHINE1_RUNBOOK.md) records the commands used for the follow-ups and reboots on the first. For the AMD EPYC 7301 server, follow [MACHINE2_RUNBOOK.md](MACHINE2_RUNBOOK.md) on the branch `machine2`.
+Done: see [7.16](#716-the-second-machine-amd-epyc-7301). [MACHINE1_RUNBOOK.md](MACHINE1_RUNBOOK.md) records the commands used for the follow-ups and reboots on the first. For the AMD EPYC 7301 server, follow [MACHINE2_RUNBOOK.md](MACHINE2_RUNBOOK.md) on the branch `machine2`.
 
-Repeat steps 1-7 there with its own `testbed.toml` and `--session machine2`. Copy `results/machine2` back and compare the fitted models:
+To repeat it, follow steps 1-7 there with its own `testbed.toml` and `--session machine2`. Then compare the fitted models:
 
 ```bash
 .venv/bin/python -m metaprof compare main machine2

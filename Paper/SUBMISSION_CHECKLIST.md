@@ -1,6 +1,6 @@
 # Submission checklist
 
-State of 22 December 2026. "Checked" means by `make check` or by looking at the rendered pages.
+State of 30 December 2026. "Checked" means by `make check` or by looking at the rendered pages.
 
 | Requirement | State |
 |---|---|
@@ -9,15 +9,15 @@ State of 22 December 2026. "Checked" means by `make check` or by looking at the 
 | Author names, affiliations, corresponding author, email | **Placeholder for the authors** |
 | Abstract at most 250 words, no references, abbreviations avoided | Done: 249 words, checked |
 | Keywords 1 to 7 | Done: 7, checked |
-| Highlights 3 to 5, at most 85 characters | Done: 5, longest 84, checked. `submission/highlights.txt`; convert to Word if the system asks |
+| Highlights 3 to 5, at most 85 characters | Done: 5, longest 83, checked. `submission/highlights.txt`; convert to Word if the system asks |
 | Graphical abstract | Not applicable: optional, and generative AI may not make it |
 | Sections numbered and referred to by number | Done, checked |
 | Equations editable, numbered; appendix Eq. (B.1) | Done |
 | Appendix as a separate document | Done: `appendix.tex` gives `appendix.pdf`; references between the two by `xr-hyper`, so `make` compiles both in turn |
-| Tables editable, cited in order, captions, notes below, no vertical rules | Done: 11, plus A.1, A.2, B.1, B.2, checked |
-| Figures cited in order, captions explain symbols | Done: 8, checked |
-| Figures as separate vector files with embedded fonts | Done: `Figure_1.pdf` to `Figure_8.pdf`; 2, 3, 4 and 6 have parts a and b |
-| Figures readable without color | Series also differ by marker, line style or position. In the stacked bars (Figs. 3b, 6a, 8) the legend order gives the order of the segments; check a grayscale print |
+| Tables editable, cited in order, captions, notes below, no vertical rules | Done: 13, plus A.1, A.2, B.1, B.2, checked |
+| Figures cited in order, captions explain symbols | Done: 11, checked |
+| Figures as separate vector files with embedded fonts | Done: `Figure_1.pdf` to `Figure_11.pdf`; 4, 5, 6, 8 and 11 have parts a and b |
+| Figures readable without color | Series also differ by marker, line style or position. In the stacked bars (Figs. 5b, 8a, 10, 11a) the legend order gives the order of the segments; check a grayscale print |
 | Consistent American English | Done: list of British forms, checked; no full spelling check |
 | Inclusive language | Done |
 | References numbered in order of first citation, both ways complete | Done: 34 published papers (14 journal, 20 conference), checked |

@@ -2,7 +2,9 @@
 \label{app:changes}
 \setcounter{table}{0}\renewcommand{\thetable}{\Alph{section}.\arabic{table}}
 
-Table~\ref{tab:changes_before} lists what was changed in the draft analysis after the pilot and the check, before the confirmatory checks were fixed. Table~\ref{tab:changes_after} lists what was changed or added after the main run.
+Table~\ref{tab:changes_before} lists what was changed in the draft analysis after the pilot and the check, before the confirmatory checks were fixed. Table~\ref{tab:changes_after} lists what was changed or added after the main run on the Intel server.
+
+On the AMD server two things were changed after the main run. The runs with BCC were repeated, because all of them had failed: the experiment had been started in the background in a way that left the interrupt signal ignored, so BCC never stopped. The repaired version differs only in resetting this signal, and the check of BCC uses the repeated runs. The failed attempts remain in the published data. The model with a counted cost per frame, Eq.~\eqref{eq:extended} of the paper, was added after its planned version had failed; it changes no verdict.
 
 \input{changes_before}
 \input{changes_after}

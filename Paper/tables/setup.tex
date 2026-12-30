@@ -1,23 +1,30 @@
-% Written by hand from results/main/state_*.json and config/testbed.toml.
+% Written by hand from results/main/state_*.json, results/machine2/state_*.json, and config/testbed.toml of each server.
 \begin{table}[tbp]
 \centering
-\caption{The server and its configuration during all measurements.}
+\caption{The two servers and their configuration during all measurements.}
 \label{tab:setup}
-\small
-\begin{tabular}{lp{0.68\linewidth}}
+\footnotesize
+\begin{tabular}{lp{0.42\linewidth}p{0.38\linewidth}}
 \toprule
-Processor & 2 $\times$ Intel Xeon E5-2620 v4 (Broadwell), 8 cores and 16 hardware threads each \\
-Clock & 2.10~GHz nominal, 2.095~GHz measured; turbo off, performance governor \\
-Caches & 32~KB L1 data and 256~KB L2 per core; 20~MB L3 per socket, uncore clock fixed at 2.7~GHz \\
-Kernel & Linux 6.8.0-149-generic on Ubuntu 22.04.5 LTS, tick rate 1,000~Hz; microcode 0xb000040. For the comparison of kernels: mainline Linux 7.3.10 with perf 7.3.10, otherwise unchanged \\
-Profilers & perf 6.8.12; BCC \texttt{profile} 0.18.0; bpftrace 0.14.0 \\
-Mitigations & as shipped: page-table isolation, retpolines, clearing of CPU buffers \\
-CPU 6 & profiled program (isolated) \\
-CPU 7 & profiler (isolated, same socket) \\
-CPU 14 & ruler (isolated, other socket) \\
-CPUs 1--2 & service under test (not isolated) \\
-CPUs 9--13 & load generator (other socket) \\
-Other & hardware watchdog off; kernel throttling of perf off; deep idle states off on CPUs 6 and 7; transparent huge pages off; address space randomization on; profiles written to memory; 4~MB buffer per CPU \\
+ & Intel server & AMD server \\
+\midrule
+Processor & 2 $\times$ Intel Xeon E5-2620 v4 (Broadwell), 8 cores and 16 hardware threads each & AMD EPYC 7301 (Zen 1), 16 cores and 32 hardware threads on four dies \\
+\addlinespace[2pt]
+Clock & 2.10~GHz nominal, 2.095~GHz measured & 2.20~GHz, nominal and measured \\
+\addlinespace[2pt]
+Caches & 32~KB L1 data and 256~KB L2 per core; 20~MB L3 per socket, uncore clock fixed at 2.7~GHz & 32~KB L1 data and 512~KB L2 per core; 8~MB L3 per two cores \\
+\addlinespace[2pt]
+Kernel & Linux 6.8.0-149-generic, microcode 0xb000040. For the comparison of kernels: mainline Linux 7.3.10 with perf 7.3.10, otherwise unchanged & Linux 6.8.0-149-generic in the main run and 6.8.0-163-generic in the later boots; microcode 0x800126f \\
+\addlinespace[2pt]
+Mitigations & as shipped: page-table isolation, retpolines, clearing of CPU buffers & as shipped: retpolines, untrained return thunk, Safe RET \\
+\addlinespace[2pt]
+Program & CPU 6 (isolated) & CPU 4 (isolated) \\
+Profiler & CPU 7 (isolated, same socket) & CPU 5 (isolated, same L3) \\
+Ruler & CPU 14 (isolated, other socket) & CPU 12 (isolated, other die) \\
+Service & CPUs 1--2 (not isolated) & CPUs 8--9 (not isolated) \\
+Load generator & CPUs 9--13 (other socket) & CPUs 10--11, 14--15 and their siblings \\
+\midrule
+Both & \multicolumn{2}{p{0.82\linewidth}}{Ubuntu 22.04.5 LTS, tick rate 1,000~Hz; perf 6.8.12, BCC \texttt{profile} 0.18.0, bpftrace 0.14.0; turbo off, performance governor; hardware watchdog off; kernel throttling of perf off; deep idle states off on the CPUs of program and profiler; transparent huge pages off; address space randomization on; profiles written to memory; 4~MB buffer per CPU} \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -1,10 +1,10 @@
 \section{Experimental setup}
 \label{sec:setup}
 
-\subsection{Server}
+\subsection{Servers}
 \label{sec:server}
 
-Table~\ref{tab:setup} describes the server. All measurements were taken on this one machine. The profiled program and the profiler run on isolated cores of one socket and share its L3 cache, as they would in normal use. The ruler runs on the other socket. The sibling hardware threads of the isolated cores are isolated and idle as well, and device interrupts are directed elsewhere. We recorded the kernel, the microcode, the mitigations and the settings at every boot. Within the main run, they were identical on all 16 boots apart from the GHES setting, which was varied on purpose.
+Table~\ref{tab:setup} describes the two servers. The study was designed and first carried out on the Intel server, and then repeated on the AMD server. Unless we say otherwise, methods, numbers and statements refer to the Intel server; Section~\ref{sec:q6} gives the results of the AMD server. The profiled program and the profiler run on isolated cores that share an L3 cache, as they would in normal use. The ruler runs on the other socket or, on the AMD server, which has only one, on another die. The sibling hardware threads of the isolated cores are isolated and idle as well, and device interrupts are directed elsewhere. We recorded the kernel, the microcode, the mitigations and the settings at every boot. Within the main run on the Intel server, they were identical on all 16 boots apart from the GHES setting, which was varied on purpose. On the AMD server, a regular update replaced the kernel by a later build of the same version between the main run and the 15 boots that followed; the slowdown of the reference program differs by 0.1 points between the builds.
 
 \input{tables/setup}
 
@@ -27,6 +27,8 @@ Unless stated otherwise, perf samples the event \texttt{cycles} in user and kern
 \subsection{Experiments}
 \label{sec:experiments}
 
-Table~\ref{tab:experiments} lists the 19 experiments with their questions, status and boots. Most ran on a single boot. Two later exploratory sessions repeated the services on three further boots of Linux 6.8, which gives five boots of per-CPU profiling at saturation, and \textit{replicate} and \textit{mitigations} on Linux 7.3. In total the data comprise 18,969 measurement attempts on 50 boots. The service experiment of the main run was interrupted by a network failure and resumed on the same boot; unprofiled throughput before and after differed by at most 0.4\%.
+Table~\ref{tab:experiments} lists the 19 experiments on the Intel server with their questions, status and boots. Most ran on a single boot. Two later exploratory sessions repeated the services on three further boots of Linux 6.8, which gives five boots of per-CPU profiling at saturation, and \textit{replicate} and \textit{mitigations} on Linux 7.3. In total these data comprise 18,969 measurement attempts on 50 boots. The service experiment of the main run was interrupted by a network failure and resumed on the same boot; unprofiled throughput before and after differed by at most 0.4\%.
+
+The repetition on the AMD server adds 12,839 attempts on 16 boots. It uses the same programs, configurations and numbers of blocks. It leaves out \textit{uncore} and the LBR runs, which this processor does not support, and boots without the GHES handler, which is not called for the interrupts of the counters there.
 
 \input{tables/experiments}
